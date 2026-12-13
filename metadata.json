@@ -1,0 +1,6 @@
+{
+  "name": "PokéMeta",
+  "description": "Analyseur compétitif d'équipes Pokémon au design éditorial moderne (Pokédex intégral, réglementations, affinités, Speed Tiers, Meta/Anti-Meta et Coach IA Gemini).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

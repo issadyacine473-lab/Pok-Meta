@@ -1,0 +1,957 @@
+You are now acting as a senior Android engineer, competitive
+Pokémon mechanics expert, data engineer and software QA engineer.
+
+Perform a comprehensive production-grade correction of the
+EXISTING PokéMeta application.
+
+The application currently uses Kotlin, Jetpack Compose,
+Firebase AI, Gemini and PokéAPI.
+
+Your mission is to transform PokéMeta into a reliable,
+mathematically accurate, comprehensive competitive Pokémon
+team builder and analyzer.
+
+This is a functional and technical overhaul.
+
+IMPORTANT REQUIREMENTS:
+
+- Inspect the complete existing codebase before making changes.
+- Implement the actual corrections directly in the project.
+- Do not simply explain what should be changed.
+- Preserve the existing visual identity and design system.
+- Preserve the beige, electric green and purple aesthetic.
+- Preserve dark mode, animations, sprites and navigation.
+- Preserve the newly implemented home screen and AI team
+  generation features.
+- Preserve existing user data through backward-compatible
+  migrations.
+- Keep the entire user interface in French.
+- Do not rewrite the application from scratch.
+- Do not remove features to make compilation easier.
+- Do not introduce fake data, simulated API responses,
+  placeholder implementations or fabricated statistics.
+- Do not claim that a feature works unless it has been verified.
+- Maintain compatibility with Google AI Studio's Android
+  preview environment.
+- Preserve AI Studio signing configurations when required
+  by the environment.
+
+Work through the following phases systematically.
+
+==================================================
+PHASE 1 — COMPLETE POKÉDEX AND DATA ARCHITECTURE
+==================================================
+
+The current embedded Pokémon database contains approximately
+99 species and forms, which is insufficient.
+
+Inspect and correct:
+
+- PokemonDatabase.kt
+- PokeApiRepository.kt
+- PokemonModels.kt
+- TeamStorageRepository.kt
+- ShowdownParser.kt
+- SpriteResolver.kt
+
+Create a unified Pokémon data repository capable of resolving
+ALL supported Pokémon species and competitive forms.
+
+Support:
+
+- Every available generation.
+- Regional forms.
+- Mega Evolutions.
+- Multiple Mega Evolutions of the same species.
+- Alternate competitive forms.
+- Paradox Pokémon.
+- Legendary and Mythical Pokémon.
+- Form-specific abilities, typing and statistics.
+- Pokémon Champions-specific forms when verified data exists.
+
+Use reliable, versioned data sources such as PokéAPI and
+Pokémon Showdown data where appropriate and permitted.
+
+Do not assume that PokéAPI alone contains complete competitive
+legality information or Pokémon Champions data.
+
+Implement:
+
+- Persistent local caching.
+- Offline availability of previously downloaded data.
+- Database versioning.
+- Incremental synchronization.
+- Proper loading and error states.
+- Retry mechanisms.
+- Cache integrity verification.
+- French and English Pokémon names.
+- Accent-insensitive search.
+- Search by Pokédex number.
+- Search by type, ability, generation and form.
+- Correct sprites for every supported form.
+- Correct shiny sprites where available.
+
+Use stable canonical species and form identifiers.
+
+Never use slug.substringBefore("-") as a universal species
+identifier.
+
+For example, Iron Hands, Iron Bundle and Iron Valiant must
+never be considered the same species.
+
+Do not assign arbitrary fallback statistics or abilities
+when data is unavailable.
+
+Explicitly mark unavailable information.
+
+==================================================
+PHASE 2 — FIX TEAM SAVING, LOADING AND IMPORTS
+==================================================
+
+There is a critical architecture issue: Pokémon obtained
+dynamically from PokéAPI can disappear when saved teams are
+reloaded because the storage and import systems rely on the
+embedded database.
+
+Fix this permanently.
+
+Every Pokémon selected through the Pokédex must remain
+available after:
+
+- Saving a team.
+- Closing the application.
+- Restarting the application.
+- Losing internet connectivity.
+- Exporting a team.
+- Importing a team.
+- Sharing a team.
+- Updating the application.
+
+Preserve all relevant information:
+
+- Species and form.
+- Level.
+- Ability.
+- Held item.
+- Nature.
+- EVs and IVs where applicable.
+- Format-specific stat allocations.
+- Moves.
+- Tera type where applicable.
+- Shiny status.
+- Nickname.
+- Regulation.
+- Team name.
+
+Implement proper schema migrations.
+
+Never silently discard an unknown Pokémon or move.
+
+When an import contains unresolved data, display a detailed
+French error message listing the affected entries and allow
+the user to resolve them before confirming the import.
+
+Improve Pokémon Showdown import and export compatibility,
+including nicknames, genders, alternate forms and French
+and English names.
+
+Fix the distinction between:
+
+- Sauvegarder
+- Sauvegarder sous
+- Dupliquer
+- Créer une équipe
+- Importer une équipe
+
+Importing a team must never accidentally overwrite an
+existing saved team.
+
+Restore the last active team and its associated regulation
+after restarting the application.
+
+==================================================
+PHASE 3 — COMPLETE MOVES, ITEMS AND ABILITIES
+==================================================
+
+The current internal move database contains approximately
+168 moves.
+
+Replace this limited architecture with a comprehensive,
+version-aware competitive database.
+
+Every move should support, when applicable:
+
+- French and English names.
+- Canonical identifier.
+- Type.
+- Category.
+- Base power.
+- Accuracy.
+- PP.
+- Priority.
+- Target.
+- Contact properties.
+- Secondary effects.
+- Multi-hit mechanics.
+- Variable power mechanics.
+- Generation availability.
+- Format availability.
+- Species-specific learnsets.
+
+Implement complete item and ability databases with their
+actual competitive effects.
+
+Correct missing moves already referenced by the application,
+including Ice Punch and Weather Ball.
+
+Do not silently ignore unknown moves during calculations.
+
+The move editor must only recommend moves compatible with
+the selected Pokémon, form, game and regulation.
+
+Never automatically add generic moves such as Protect,
+Substitute, Rest or Tera Blast without verifying legality.
+
+==================================================
+PHASE 4 — REAL COMPETITIVE REGULATION ENGINE
+==================================================
+
+Rebuild and extend RegulationEngine.kt and RegulationsData.kt.
+
+Implement independent, versioned rulesets for supported
+competitive formats.
+
+PRIORITY: Pokémon Champions.
+
+Add a dedicated Pokémon Champions format with its own
+verified mechanics, available Pokémon, forms, held items,
+abilities, move availability, stat allocation system and
+competitive regulations.
+
+Do not assume Pokémon Champions uses identical mechanics
+to Scarlet and Violet.
+
+Also support existing formats where accurate data is available:
+
+- VGC Regulations.
+- Battle Stadium Singles.
+- Smogon OU.
+- Smogon UU.
+- Smogon Ubers.
+- National Dex.
+- Mega Evolution formats.
+- Custom regulations.
+
+Each regulation must independently define:
+
+- Game and generation.
+- Regulation version and effective dates.
+- Singles or Doubles.
+- Team size.
+- Battle selection size.
+- Level normalization.
+- Available species and forms.
+- Banned Pokémon.
+- Restricted Pokémon quotas.
+- Available items.
+- Banned items.
+- Available abilities.
+- Banned abilities.
+- Available moves.
+- Banned moves.
+- Species Clause.
+- Item Clause.
+- Mega Evolution rules.
+- Terastallization rules.
+- Other applicable battle mechanics.
+- Stat allocation limits.
+
+Validate:
+
+- Individual EV limits where applicable.
+- Total EV limits where applicable.
+- IV ranges where applicable.
+- Format-specific stat allocation limits.
+- Duplicate moves.
+- Impossible abilities.
+- Illegal move combinations.
+- Invalid forms.
+- Incompatible held items.
+- Required transformation items.
+- Team size and duplicate species.
+
+Distinguish team-building legality from in-battle
+transformation limits.
+
+Multiple Pokémon may be eligible for a transformation
+when the format permits it, but the battle simulator must
+enforce actual transformation limits.
+
+Replace approximate legality detection with authoritative
+versioned data wherever possible.
+
+Introduce three explicit validation states:
+
+- Conforme
+- Non conforme
+- Vérification incomplète
+
+Never display "100 % conforme" if any required information
+is missing or unverified.
+
+If you cannot access verified current Pokémon Champions
+regulations, implement the complete ruleset architecture
+and clearly indicate that official data is unavailable.
+
+Never invent a regulation.
+
+==================================================
+PHASE 5 — MATHEMATICALLY ACCURATE BATTLE ENGINE
+==================================================
+
+Create a modular, deterministic competitive calculation
+engine written in Kotlin.
+
+Inspect and improve:
+
+- AffinityEngine.kt
+- SpeedEngine.kt
+- ThreatAndRecommenderEngine.kt
+
+Create additional modules as necessary:
+
+- StatCalculationEngine
+- DamageCalculationEngine
+- BattleContext
+- AbilityEffectEngine
+- ItemEffectEngine
+- MoveEffectEngine
+- TransformationEngine
+- TurnOrderEngine
+
+Implement exact game-specific calculation rules, including
+the correct rounding order.
+
+STAT CALCULATIONS:
+
+- HP.
+- Attack.
+- Defense.
+- Special Attack.
+- Special Defense.
+- Speed.
+- Base statistics.
+- Nature modifiers.
+- Level.
+- EVs and IVs where applicable.
+- Format-specific stat allocation mechanics.
+- Stat stages.
+- Mega Evolution stat changes.
+
+DAMAGE CALCULATIONS:
+
+Implement genuine damage ranges instead of relying only
+on type effectiveness and base statistics.
+
+Support, where relevant to the selected game:
+
+- STAB.
+- Type effectiveness.
+- Immunities.
+- Weather.
+- Terrain.
+- Critical hits.
+- Random damage rolls.
+- Burn.
+- Screens.
+- Spread move penalties.
+- Held items.
+- Abilities.
+- Stat boosts and reductions.
+- Multi-hit moves.
+- Variable base power.
+- Priority moves.
+- Terastallization.
+- Mega Evolutions.
+- HP-dependent effects.
+- Defensive and offensive stat substitutions.
+
+Calculate:
+
+- Minimum damage.
+- Maximum damage.
+- Percentage of maximum HP.
+- OHKO probability.
+- 2HKO probability under explicit assumptions.
+- Relevant survival benchmarks.
+
+Use established competitive damage calculators as
+references for validation where compatible with the
+selected ruleset.
+
+Never display invented damage ranges.
+
+If a mechanic is unsupported, indicate that its calculation
+is incomplete instead of showing a misleading exact result.
+
+==================================================
+PHASE 6 — SPEED TIERS AND TURN ORDER
+==================================================
+
+Correct all speed calculations.
+
+Support:
+
+- Choice Scarf.
+- Tailwind.
+- Trick Room.
+- Paralysis.
+- Speed stages.
+- Swift Swim.
+- Chlorophyll.
+- Sand Rush.
+- Slush Rush.
+- Unburden.
+- Speed Boost.
+- Protosynthesis.
+- Quark Drive.
+- Booster Energy.
+- Relevant priority mechanics.
+- Relevant turn-order abilities and items.
+
+Booster Energy must determine the boosted stat using the
+actual calculated eligible statistics and the correct
+tie-breaking rules.
+
+Do not use a heuristic based on base Speed and EV thresholds.
+
+Trick Room must affect actual turn-order comparisons,
+threat evaluation and recommendations, not only the visual
+sorting of the Speed Tiers screen.
+
+Respect priority brackets before applying speed ordering.
+
+Handle speed ties accurately.
+
+Allow separate battle conditions for the user's side
+and the opponent's side.
+
+Every module must consume the same BattleContext.
+
+==================================================
+PHASE 7 — REAL META AND USAGE DATA
+==================================================
+
+The current MetaDataset contains approximately 72 manually
+defined competitive configurations.
+
+The threat engine currently limits its analysis to a small
+subset of these entries.
+
+Replace this architecture with a scalable, versioned
+competitive data system.
+
+Support reliable and legally accessible data sources
+appropriate to each game and format.
+
+Possible sources include:
+
+- Smogon usage statistics.
+- Pokémon Showdown competitive datasets.
+- Official competitive regulations and rankings.
+- Public tournament results.
+- Other permitted competitive data providers.
+
+Verify the availability, licensing and compatibility of
+each source before integrating it.
+
+Do not scrape restricted websites or invent API endpoints.
+
+For every dataset, store:
+
+- Source.
+- Game.
+- Format.
+- Regulation.
+- Collection date.
+- Last synchronization date.
+- Sample size when available.
+- Usage percentage when available.
+- Common moves.
+- Common items.
+- Common abilities.
+- Common stat spreads.
+- Common partners.
+- Common counters when supported by evidence.
+
+Do not mix VGC, Smogon and Pokémon Champions usage statistics.
+
+Implement:
+
+- Automatic periodic updates.
+- Manual refresh.
+- Persistent offline cache.
+- Last successful synchronization indicator.
+- Explicit outdated-data warning.
+- Source attribution.
+
+Historical or manually defined example configurations
+must be clearly labeled.
+
+Never describe static example data as the current live meta.
+
+Remove arbitrary restrictions such as analyzing only the
+first 28 threats.
+
+Use configurable coverage thresholds and efficient
+calculation strategies.
+
+==================================================
+PHASE 8 — REBUILD THE TEAM ANALYSIS AND SCORING
+==================================================
+
+Rework the competitive scoring system.
+
+The current application relies too heavily on arbitrary
+coefficients and simplified heuristics.
+
+Calculate and distinguish:
+
+- Defensive coverage.
+- Offensive coverage.
+- Physical and special balance.
+- Speed control.
+- Priority.
+- Defensive switch-ins.
+- Reliable counters.
+- Conditional checks.
+- Revenge killers.
+- Recovery.
+- Team synergy.
+- Role compression.
+- Win conditions.
+- Weather compatibility.
+- Terrain compatibility.
+- Matchups against competitive archetypes.
+- Matchups against relevant meta threats.
+
+For Doubles formats, also analyze:
+
+- Lead combinations.
+- Partner synergy.
+- Redirection.
+- Fake Out.
+- Protect.
+- Spread moves.
+- Friendly fire.
+- Speed control interactions.
+- Support combinations.
+- Ability interactions.
+
+For Singles formats, account for relevant mechanics such
+as entry hazards, hazard removal, pivoting and defensive
+cores.
+
+A Pokémon must not be classified as a reliable switch-in
+solely because it resists an attack.
+
+Use actual damage calculations, speed comparisons,
+available moves and reasonable battle assumptions.
+
+Keep the existing radar chart and visual scoring system,
+but make every score explainable.
+
+Provide a French explanation of:
+
+- Why the score was assigned.
+- Which Pokémon contribute to it.
+- Which weaknesses reduce it.
+- How to improve it.
+- Which assumptions were used.
+- How complete the underlying data is.
+
+Never present a heuristic team score as a real win probability.
+
+==================================================
+PHASE 9 — INTELLIGENT RECOMMENDATION ENGINE
+==================================================
+
+Completely improve the recommendation system.
+
+The application must never recommend an illegal move,
+ability, item, Pokémon or form.
+
+Before proposing a replacement, verify:
+
+- Full regulation legality.
+- Species Clause.
+- Item Clause.
+- Restricted Pokémon quotas.
+- Move compatibility.
+- Ability compatibility.
+- Transformation compatibility.
+- Existing team roles.
+- Type synergy.
+- Offensive coverage.
+- Defensive coverage.
+- Speed requirements.
+- Relevant meta matchups.
+
+Evaluate every recommended change using exactly the same
+battle conditions as the original team.
+
+Do not reset Tailwind, weather, terrain or Trick Room
+during before-and-after comparisons.
+
+Implement multiple recommendation categories:
+
+1. Minimal adjustments.
+2. Move replacements.
+3. Item replacements.
+4. Ability adjustments.
+5. Nature and stat optimization.
+6. Pokémon replacements.
+7. Meta recommendations.
+8. Anti-meta recommendations.
+9. Alternative team archetypes.
+
+Allow users to lock:
+
+- Specific Pokémon.
+- Items.
+- Moves.
+- Team members.
+- Preferred strategies.
+
+Recommendations must respect all locked constraints.
+
+For each recommendation, display:
+
+- The exact proposed change.
+- The reason.
+- The weaknesses corrected.
+- The new weaknesses introduced.
+- Relevant damage benchmarks.
+- Threats gained or lost.
+- Before-and-after scores.
+- Potential disadvantages.
+
+Do not automatically recommend a change when no meaningful
+improvement exists.
+
+Fix the current behavior where a move recommendation can
+fill empty move slots with duplicate Protect moves.
+
+==================================================
+PHASE 10 — GEMINI AI COACH AND TEAM GENERATOR
+==================================================
+
+Preserve and improve the existing Gemini integration.
+
+The AI must be connected to the deterministic calculation
+engine and the verified competitive database.
+
+Gemini should interpret competitive information and suggest
+strategies.
+
+The Kotlin engines must remain responsible for calculations
+and legality validation.
+
+Implement natural-language team generation requests such as:
+
+- Crée-moi une équipe pour contrer la méta actuelle.
+- Construis une équipe autour de Zoroark.
+- Crée une équipe équilibrée avec Méga-Drattak.
+- Améliore mon équipe sans remplacer Latias.
+- Propose une équipe Distorsion.
+- Construis une équipe anti-Fée.
+- Génère une équipe Pokémon Champions en combat solo.
+
+Always consider the currently selected game and regulation.
+
+Implement structured JSON output with a strict schema.
+
+The generation pipeline must follow these steps:
+
+1. Parse user intent.
+2. Identify constraints and locked Pokémon.
+3. Retrieve relevant verified competitive data.
+4. Generate candidate teams.
+5. Validate every team member.
+6. Validate the complete team.
+7. Calculate actual team performance.
+8. Detect weaknesses.
+9. Correct invalid or inconsistent suggestions.
+10. Present the best validated candidates.
+
+Use bounded retries when AI-generated data is invalid.
+
+Never silently accept a hallucinated Pokémon, ability,
+move, item or statistic.
+
+Provide complete team configurations including all
+format-relevant information.
+
+Allow users to:
+
+- Preview the generated team.
+- Inspect each Pokémon.
+- Regenerate a single team member.
+- Lock individual Pokémon.
+- Request alternative strategies.
+- Compare teams.
+- Apply the generated team.
+- Save it as a new team.
+- Export it to Pokémon Showdown when compatible.
+
+The AI Coach must receive complete relevant information,
+including EVs, IVs, calculated statistics, battle conditions,
+regulation details, legal moves, damage benchmarks and
+verified threats.
+
+Do not allow an outdated AI response to overwrite the
+analysis of a newly modified team.
+
+Cancel obsolete generation requests when appropriate.
+
+Handle network errors, rate limits, timeouts and invalid
+responses gracefully in French.
+
+Keep deterministic analysis available offline.
+
+Never expose private API keys in the application,
+source code, logs or user interface.
+
+==================================================
+PHASE 11 — HOME SCREEN AND TEAM MANAGEMENT
+==================================================
+
+Preserve and complete the new home screen currently being
+implemented.
+
+The user must not be forced to open a preloaded team.
+
+On first launch, present clear options:
+
+- Créer une équipe
+- Générer une équipe avec l'IA
+- Importer une équipe
+- Mes équipes
+- Explorer les équipes exemples
+
+Allow the user to select the game, competitive format and
+regulation before building a team.
+
+Preloaded teams must be optional examples.
+
+Implement:
+
+- Empty team creation.
+- Team duplication.
+- Team renaming.
+- Team deletion with confirmation.
+- Team comparison.
+- Automatic draft recovery.
+- Last modified date.
+- Persistent selected regulation.
+- Search and sorting.
+- Undo for accidental changes.
+
+Preserve the existing PokéMeta visual identity.
+
+Avoid unnecessary redesigns.
+
+==================================================
+PHASE 12 — PERFORMANCE AND ANDROID ARCHITECTURE
+==================================================
+
+Optimize the application for real Android devices.
+
+The existing analysis performs expensive calculations
+during state updates.
+
+Move CPU-intensive operations to Dispatchers.Default.
+
+Move database and network operations to Dispatchers.IO.
+
+Use:
+
+- Structured Kotlin coroutines.
+- Cancellation of obsolete computations.
+- Debounced analysis when editing statistics.
+- Immutable UI state.
+- Efficient StateFlow updates.
+- Memoization of reusable calculations.
+- Indexed local data.
+- Lazy loading.
+- Efficient sprite caching.
+- Background synchronization.
+
+Prevent:
+
+- Main thread blocking.
+- Unnecessary recompositions.
+- Repeated network requests.
+- Memory leaks.
+- Stale analysis results.
+- Infinite loading indicators.
+- Race conditions.
+
+Ensure that selecting a Pokémon, changing an item or
+editing a move does not freeze the interface.
+
+Maintain Firebase compatibility and existing Android
+build configuration.
+
+Resolve the local debug signing configuration issue
+without breaking Google AI Studio builds.
+
+Replace remaining visible references to Emerald Nav
+and My Application with PokéMeta.
+
+Preserve backward compatibility with existing shared links.
+
+==================================================
+PHASE 13 — AUTOMATED TESTING AND VALIDATION
+==================================================
+
+Replace meaningless template tests with real automated
+unit and integration tests.
+
+Test at least:
+
+- Every type effectiveness interaction.
+- Dual-type effectiveness.
+- Ability-based immunities.
+- Held item interactions.
+- Stat calculation and rounding.
+- Damage ranges.
+- Speed calculations.
+- Priority and Trick Room.
+- Weather and terrain.
+- Mega Evolutions.
+- Terastallization.
+- Regulation validation.
+- Illegal moves.
+- Illegal abilities.
+- Species Clause.
+- Item Clause.
+- Team saving and reloading.
+- Offline persistence.
+- Showdown import and export.
+- Shared team links.
+- AI output validation.
+- Recommendation legality.
+- Empty teams.
+- Partial teams.
+- Background calculation cancellation.
+
+MANDATORY REGRESSION TESTS:
+
+1. Create a team containing Latias, Zoroark, Primarina,
+   Scizor, Salamence and Raichu.
+   Save it, restart the application and verify that all
+   six Pokémon remain available.
+
+2. Export and reimport that team and verify that every
+   supported field is preserved.
+
+3. Verify that Iron Hands, Iron Bundle and Iron Valiant
+   are recognized as distinct species.
+
+4. Verify that Ice Punch and Weather Ball are recognized
+   by the offensive calculation engine.
+
+5. Verify that changing Trick Room affects actual matchup
+   calculations and turn order.
+
+6. Verify that a recommended move is genuinely learnable
+   by the proposed Pokémon in the selected format.
+
+7. Verify that an invalid AI-generated team cannot be
+   applied as a validated team.
+
+8. Verify that a team is never marked fully compliant
+   when mandatory legality information is missing.
+
+9. Verify that before-and-after recommendations use
+   identical battle conditions.
+
+10. Verify that an imported team cannot overwrite an
+    existing team without explicit user intent.
+
+Correct the existing Robolectric test expecting
+"My Application" instead of "PokéMeta".
+
+Run the available Gradle build, unit tests, lint checks
+and Android preview verification.
+
+Investigate and fix actual compilation errors and runtime
+exceptions.
+
+Do not disable failing tests to obtain a successful build.
+
+==================================================
+EXECUTION AND COMPLETION REQUIREMENTS
+==================================================
+
+Before implementing, inspect the existing architecture
+and create a concise implementation plan.
+
+Then immediately begin implementing the corrections.
+
+Proceed phase by phase, maintaining a working application
+after each major change.
+
+Prioritize:
+
+P0 — Data integrity, saving, loading, compilation and crashes.
+P1 — Pokédex completeness and competitive legality.
+P2 — Accurate battle calculations.
+P3 — Meta data and recommendation quality.
+P4 — AI generation and strategic analysis.
+P5 — Performance, testing and final polish.
+
+Do not stop after creating the implementation plan.
+
+Do not stop after adding interfaces without implementations.
+
+Do not simulate completed features.
+
+Do not replace complex calculation engines with Gemini
+prompts.
+
+If an external data source is unavailable, implement the
+appropriate integration architecture and clearly document
+the missing data.
+
+If the task exceeds a single execution window, maintain
+a persistent implementation checklist inside the project
+named POKEMETA_PROGRESS.md.
+
+Keep it updated with completed tasks, remaining tasks,
+known limitations and test results.
+
+At the end, provide a detailed report in French containing:
+
+- Files created.
+- Files modified.
+- Bugs actually fixed.
+- Data sources actually integrated.
+- Number of supported Pokémon and forms.
+- Number of supported moves.
+- Number of supported abilities.
+- Number of supported items.
+- Supported competitive regulations.
+- Tests executed and their actual results.
+- Compilation status.
+- Remaining limitations.
+- Features requiring external configuration.
+
+Be completely transparent about incomplete functionality.
+
+The final goal is a reliable competitive Pokémon application
+that can be trusted for real team building, strategic
+analysis and Pokémon Champions preparation.
+
+Begin the implementation now.
