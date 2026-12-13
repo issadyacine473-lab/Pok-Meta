@@ -1,0 +1,951 @@
+10000000voltthunderbolt	10,000,000 Volt Thunderbolt	Giga-Tonnerre	0	0	Very high critical hit ratio.	10-000-000-volt-thunderbolt	Electric	Special	195	0	1	true	normal	0		0				7
+absorb	Absorb	Vole-Vie	1	0	User recovers 50% of the damage dealt.	absorb	Grass	Special	20	0	25	100	normal	0		0				1
+accelerock	Accelerock	Vif Roc	1	1	Usually goes first.	accelerock	Rock	Physical	40	1	20	100	normal	1		0				7
+acid	Acid	Acide	1	0	10% chance to lower the foe(s) Sp. Def by 1.	acid	Poison	Special	40	0	30	100	allAdjacentFoes	0		0				1
+acidarmor	Acid Armor	Acidarmure	1	1	Raises the user's Defense by 2.	acid-armor	Poison	Status	0	0	20	true	self	0		0				1
+aciddownpour	Acid Downpour	Déluge Causti-Toxique	0	0	Power is equal to the base move's Z-Power.	acid-downpour	Poison	Physical	1	0	1	true	normal	0		0				
+acidspray	Acid Spray	Bombe Acide	1	1	100% chance to lower the target's Sp. Def by 2.	acid-spray	Poison	Special	40	0	20	100	normal	0		0				5
+acrobatics	Acrobatics	Acrobatie	1	1	Power doubles if the user has no held item.	acrobatics	Flying	Physical	55	0	15	100	any	1		1				5
+acupressure	Acupressure	Acupression	1	1	Raises a random stat of the user or an ally by 2.	acupressure	Normal	Status	0	0	30	true	adjacentAllyOrSelf	0		0				4
+aerialace	Aerial Ace	Aéropique	1	1	This move does not check accuracy.	aerial-ace	Flying	Physical	60	0	20	true	any	1		0				3
+aeroblast	Aeroblast	Aéroblast	1	0	High critical hit ratio.	aeroblast	Flying	Special	100	0	5	95	any	0		0				2
+afteryou	After You	Après Vous	1	1	The target makes its move right after the user.	after-you	Normal	Status	0	0	15	true	normal	0		0				5
+agility	Agility	Hâte	1	1	Raises the user's Speed by 2.	agility	Psychic	Status	0	0	30	true	self	0		0				1
+aircutter	Air Cutter	Tranch’Air	1	1	High critical hit ratio. Hits adjacent foes.	air-cutter	Flying	Special	60	0	25	95	allAdjacentFoes	0		0				3
+airslash	Air Slash	Lame d’Air	1	1	30% chance to make the target flinch.	air-slash	Flying	Special	75	0	15	95	any	0		0				4
+alloutpummeling	All-Out Pummeling	Combo Hyper-Furie	0	0	Power is equal to the base move's Z-Power.	all-out-pummeling	Fighting	Physical	1	0	1	true	normal	0		0				
+alluringvoice	Alluring Voice	Voix Envoûtante	1	1	100% confuse target that had a stat rise this turn.	alluring-voice	Fairy	Special	80	0	10	100	normal	0		0				9
+allyswitch	Ally Switch	Interversion	1	1	User and ally swap positions; using again can fail.	ally-switch	Psychic	Status	0	2	15	true	self	0		0				5
+amnesia	Amnesia	Amnésie	1	1	Raises the user's Sp. Def by 2.	amnesia	Psychic	Status	0	0	20	true	self	0		0				1
+anchorshot	Anchor Shot	Ancrage	0	0	Prevents the target from switching out.	anchor-shot	Steel	Physical	80	0	20	100	normal	1		0	90			7
+ancientpower	Ancient Power	Pouvoir Antique	1	1	10% chance to raise all stats by 1 (not acc/eva).	ancient-power	Rock	Special	60	0	5	100	normal	0		0				2
+appleacid	Apple Acid	Acide Malique	1	1	100% chance to lower the target's Sp. Def by 1.	apple-acid	Grass	Special	80	0	10	100	normal	0		0	90			8
+aquacutter	Aqua Cutter	Tranch'Aqua	1	1	High critical hit ratio.	aqua-cutter	Water	Physical	70	0	20	100	normal	0		0				9
+aquajet	Aqua Jet	Aqua-Jet	1	1	Usually goes first.	aqua-jet	Water	Physical	40	1	20	100	normal	1		0				4
+aquaring	Aqua Ring	Anneau Hydro	1	1	User recovers 1/16 max HP per turn.	aqua-ring	Water	Status	0	0	20	true	self	0		0				4
+aquastep	Aqua Step	Danse Aquatique	1	1	100% chance to raise the user's Speed by 1.	aqua-step	Water	Physical	80	0	10	100	normal	1		0				9
+aquatail	Aqua Tail	Hydro-Queue	1	1	No additional effect.	aqua-tail	Water	Physical	90	0	10	90	normal	1		0				4
+armorcannon	Armor Cannon	Canon Blindé	1	1	Lowers the user's Defense and Sp. Def by 1.	armor-cannon	Fire	Special	120	0	5	100	normal	0		0				9
+armthrust	Arm Thrust	Cogne	1	0	Hits 2-5 times in one turn.	arm-thrust	Fighting	Physical	15	0	20	100	normal	1	[2, 5]	0				3
+aromatherapy	Aromatherapy	Aromathérapie	0	0	Cures the user's party of all status conditions.	aromatherapy	Grass	Status	0	0	5	true	allyTeam	0		0				3
+aromaticmist	Aromatic Mist	Brume Capiteuse	1	1	Raises an ally's Sp. Def by 1.	aromatic-mist	Fairy	Status	0	0	20	true	adjacentAlly	0		0				6
+assist	Assist	Assistance	0	0	Uses a random move known by a team member.	assist	Normal	Status	0	0	20	true	self	0		0				3
+assurance	Assurance	Assurance	1	1	Power doubles if target was damaged this turn.	assurance	Dark	Physical	60	0	10	100	normal	1		1				4
+astonish	Astonish	Étonnement	1	0	30% chance to make the target flinch.	astonish	Ghost	Physical	30	0	15	100	normal	1		0				3
+astralbarrage	Astral Barrage	Éclat Spectral	1	0	No additional effect. Hits adjacent foes.	astral-barrage	Ghost	Special	120	0	5	100	allAdjacentFoes	0		0	110			8
+attackorder	Attack Order	Appel Attaque	1	0	High critical hit ratio.	attack-order	Bug	Physical	90	0	15	100	normal	0		0				4
+attract	Attract	Attraction	1	1	A target of the opposite gender gets infatuated.	attract	Normal	Status	0	0	15	100	normal	0		0				2
+aurasphere	Aura Sphere	Aurasphère	1	1	This move does not check accuracy.	aura-sphere	Fighting	Special	80	0	20	true	any	0		0				4
+aurawheel	Aura Wheel	Roue Libre	1	1	Morpeko: Electric; Hangry: Dark; 100% +1 Spe.	aura-wheel	Electric	Physical	110	0	10	100	normal	0		1				8
+aurorabeam	Aurora Beam	Onde Boréale	1	0	10% chance to lower the target's Attack by 1.	aurora-beam	Ice	Special	65	0	20	100	normal	0		0				1
+auroraveil	Aurora Veil	Voile Aurore	1	1	For 5 turns, damage to allies halved. Snow only.	aurora-veil	Ice	Status	0	0	20	true	allySide	0		0				7
+autotomize	Autotomize	Allègement	0	0	Raises the user's Speed by 2; user loses 100 kg.	autotomize	Steel	Status	0	0	15	true	self	0		0				5
+avalanche	Avalanche	Avalanche	1	1	Power doubles if user is damaged by the target.	avalanche	Ice	Physical	60	-4	10	100	normal	1		1				4
+axekick	Axe Kick	Talon-Marteau	1	1	30% confusion. User loses 50% max HP if miss.	axe-kick	Fighting	Physical	120	0	10	90	normal	1		0				9
+babydolleyes	Baby-Doll Eyes	Regard Touchant	1	1	Lowers the target's Attack by 1.	baby-doll-eyes	Fairy	Status	0	1	30	100	normal	0		0				6
+baddybad	Baddy Bad	Évo-Ténébro	0	0	Summons Reflect.	baddy-bad	Dark	Special	80	0	15	95	normal	0		0				7
+banefulbunker	Baneful Bunker	Blockhaus	1	1	Protects from moves. Contact: poison.	baneful-bunker	Poison	Status	0	4	10	true	self	0		0			5	7
+barbbarrage	Barb Barrage	Multitoxik	1	1	50% psn. 2× power if target already poisoned.	barb-barrage	Poison	Physical	60	0	10	100	normal	0		1				8
+barrage	Barrage	Pilonnage	0	0	Hits 2-5 times in one turn.	barrage	Normal	Physical	15	0	20	85	normal	0	[2, 5]	0				1
+barrier	Barrier	Bouclier	0	0	Raises the user's Defense by 2.	barrier	Psychic	Status	0	0	20	true	self	0		0				1
+batonpass	Baton Pass	Relais	1	1	User switches, passing stat changes and more.	baton-pass	Normal	Status	0	0	40	true	self	0		0				2
+beakblast	Beak Blast	Bec-Canon	1	1	Burns on contact with the user before it moves.	beak-blast	Flying	Physical	100	-3	15	100	normal	0		0	120		5	7
+beatup	Beat Up	Baston	1	1	All healthy allies aid in damaging the target.	beat-up	Dark	Physical	0	0	10	100	normal	0		1				2
+behemothbash	Behemoth Bash	Aegis Maxima	1	0	No additional effect.	behemoth-bash	Steel	Physical	100	0	5	100	normal	1		0				8
+behemothblade	Behemoth Blade	Gladius Maximus	1	0	No additional effect.	behemoth-blade	Steel	Physical	100	0	5	100	normal	1		0				8
+belch	Belch	Éructation	1	1	Cannot be selected until the user eats a Berry.	belch	Poison	Special	120	0	10	90	normal	0		0				6
+bellydrum	Belly Drum	Cognobidon	1	1	User loses 50% max HP. Maximizes Attack.	belly-drum	Normal	Status	0	0	10	true	self	0		0				2
+bestow	Bestow	Passe-Cadeau	0	0	User passes its held item to the target.	bestow	Normal	Status	0	0	15	true	normal	0		0				5
+bide	Bide	Patience	0	0	Waits 2 turns; deals double the damage taken.	bide	Normal	Physical	0	1	10	true	self	1		1				1
+bind	Bind	Étreinte	1	1	Traps and damages the target for 4-5 turns.	bind	Normal	Physical	15	0	20	85	normal	1		0				1
+bite	Bite	Morsure	1	1	30% chance to make the target flinch.	bite	Dark	Physical	60	0	25	100	normal	1		0				1
+bitterblade	Bitter Blade	Lame en Peine	1	1	User recovers 50% of the damage dealt.	bitter-blade	Fire	Physical	90	0	10	100	normal	1		0				9
+bittermalice	Bitter Malice	Cœur de Rancœur	1	1	100% chance to lower the target's Attack by 1.	bitter-malice	Ghost	Special	75	0	10	100	normal	0		0				8
+blackholeeclipse	Black Hole Eclipse	Trou Noir des Ombres	0	0	Power is equal to the base move's Z-Power.	black-hole-eclipse	Dark	Physical	1	0	1	true	normal	0		0				
+blastburn	Blast Burn	Rafale Feu	1	1	User cannot move next turn.	blast-burn	Fire	Special	150	0	5	90	normal	0		0				3
+blazekick	Blaze Kick	Pied Brûleur	1	1	High critical hit ratio. 10% chance to burn.	blaze-kick	Fire	Physical	85	0	10	90	normal	1		0				3
+blazingtorque	Blazing Torque	Crash Brûlant	0	0	30% chance to burn the target.	blazing-torque	Fire	Physical	80	0	10	100	normal	0		0				9
+bleakwindstorm	Bleakwind Storm	Typhon Hivernal	1	0	30% to lower foe(s) Speed by 1. Rain: can't miss.	bleakwind-storm	Flying	Special	100	0	10	80	allAdjacentFoes	0		1				8
+blizzard	Blizzard	Blizzard	1	1	10% chance to freeze foe(s). Can't miss in Snow.	blizzard	Ice	Special	110	0	5	70	allAdjacentFoes	0		1				1
+block	Block	Barrage	1	1	Prevents the target from switching out.	block	Normal	Status	0	0	5	true	normal	0		0				3
+bloodmoon	Blood Moon	Lune Rouge	1	0	Cannot be selected the turn after it's used.	blood-moon	Normal	Special	140	0	5	100	normal	0		0	130			9
+bloomdoom	Bloom Doom	Pétalexplosion Éblouissante	0	0	Power is equal to the base move's Z-Power.	bloom-doom	Grass	Physical	1	0	1	true	normal	0		0				
+blueflare	Blue Flare	Flamme Bleue	1	0	20% chance to burn the target.	blue-flare	Fire	Special	130	0	5	85	normal	0		0				5
+bodypress	Body Press	Big Splash	1	1	Uses user's Def stat as Atk in damage calculation.	body-press	Fighting	Physical	80	0	10	100	normal	1		0				8
+bodyslam	Body Slam	Plaquage	1	1	30% chance to paralyze the target.	body-slam	Normal	Physical	85	0	15	100	normal	1		0				1
+boltbeak	Bolt Beak	Prise de Bec	0	0	Power doubles if user moves before the target.	bolt-beak	Electric	Physical	85	0	10	100	normal	1		1	80			8
+boltstrike	Bolt Strike	Charge Foudre	1	0	20% chance to paralyze the target.	bolt-strike	Electric	Physical	130	0	5	85	normal	1		0				5
+boneclub	Bone Club	Massd’Os	0	0	10% chance to make the target flinch.	bone-club	Ground	Physical	65	0	20	85	normal	0		0				1
+bonemerang	Bonemerang	Osmerang	0	0	Hits 2 times in one turn.	bonemerang	Ground	Physical	50	0	10	90	normal	0	2	0				1
+bonerush	Bone Rush	Charge Os	1	1	Hits 2-5 times in one turn.	bone-rush	Ground	Physical	25	0	10	90	normal	0	[2, 5]	0	30			2
+boomburst	Boomburst	Bang Sonique	1	1	No additional effect. Hits adjacent Pokemon.	boomburst	Normal	Special	140	0	10	100	allAdjacent	0		0				6
+bounce	Bounce	Rebond	1	1	Bounces turn 1. Hits turn 2. 30% paralyze.	bounce	Flying	Physical	85	0	5	85	any	0		0				3
+bouncybubble	Bouncy Bubble	Évo-Thalasso	0	0	User recovers 50% of the damage dealt.	bouncy-bubble	Water	Special	60	0	20	100	normal	0		0				7
+branchpoke	Branch Poke	Tapotige	1	0	No additional effect.	branch-poke	Grass	Physical	40	0	40	100	normal	1		0				8
+bravebird	Brave Bird	Rapace	1	1	Has 33% recoil.	brave-bird	Flying	Physical	120	0	15	100	any	1		0				4
+breakingswipe	Breaking Swipe	Abattage	1	1	100% chance to lower the foe(s) Attack by 1.	breaking-swipe	Dragon	Physical	60	0	15	100	allAdjacentFoes	1		0				8
+breakneckblitz	Breakneck Blitz	Turbo-Charge Bulldozer	0	0	Power is equal to the base move's Z-Power.	breakneck-blitz	Normal	Physical	1	0	1	true	normal	0		0				
+brickbreak	Brick Break	Casse-Brique	1	1	Destroys screens, unless the target is immune.	brick-break	Fighting	Physical	75	0	15	100	normal	1		0				3
+brine	Brine	Saumure	1	0	Power doubles if the target's HP is 50% or less.	brine	Water	Special	65	0	10	100	normal	0		1				4
+brutalswing	Brutal Swing	Centrifugifle	1	1	No additional effect. Hits adjacent Pokemon.	brutal-swing	Dark	Physical	60	0	20	100	allAdjacent	1		0				7
+bubble	Bubble	Écume	0	0	10% chance to lower the foe(s) Speed by 1.	bubble	Water	Special	40	0	30	100	allAdjacentFoes	0		0				1
+bubblebeam	Bubble Beam	Bulles d’O	1	0	10% chance to lower the target's Speed by 1.	bubble-beam	Water	Special	65	0	20	100	normal	0		0				1
+bugbite	Bug Bite	Piqûre	1	1	User steals and eats the target's Berry.	bug-bite	Bug	Physical	60	0	20	100	normal	1		0				4
+bugbuzz	Bug Buzz	Bourdon	1	1	10% chance to lower the target's Sp. Def by 1.	bug-buzz	Bug	Special	90	0	10	100	normal	0		0				4
+bulkup	Bulk Up	Gonflette	1	1	Raises the user's Attack and Defense by 1.	bulk-up	Fighting	Status	0	0	20	true	self	0		0				3
+bulldoze	Bulldoze	Piétisol	1	1	100% chance lower adjacent Pkmn Speed by 1.	bulldoze	Ground	Physical	60	0	20	100	allAdjacent	0		0				5
+bulletpunch	Bullet Punch	Pisto-Poing	1	1	Usually goes first.	bullet-punch	Steel	Physical	40	1	30	100	normal	1		0				4
+bulletseed	Bullet Seed	Balle Graine	1	1	Hits 2-5 times in one turn.	bullet-seed	Grass	Physical	25	0	30	100	normal	0	[2, 5]	0				3
+burningbulwark	Burning Bulwark	Rempart Brûlant	1	0	Protects from damaging attacks. Contact: burn.	burning-bulwark	Fire	Status	0	4	10	true	self	0		0				9
+burningjealousy	Burning Jealousy	Feu Envieux	1	1	100% burns a target that had a stat rise this turn.	burning-jealousy	Fire	Special	70	0	5	100	allAdjacentFoes	0		0				8
+burnup	Burn Up	Flamme Ultime	0	1	User's Fire type becomes typeless; must be Fire.	burn-up	Fire	Special	130	0	5	100	normal	0		0				7
+buzzybuzz	Buzzy Buzz	Évo-Dynamo	0	0	100% chance to paralyze the foe.	buzzy-buzz	Electric	Special	60	0	20	100	normal	0		0				7
+calmmind	Calm Mind	Plénitude	1	1	Raises the user's Sp. Atk and Sp. Def by 1.	calm-mind	Psychic	Status	0	0	20	true	self	0		0				3
+camouflage	Camouflage	Camouflage	0	0	Changes user's type by terrain (default Normal).	camouflage	Normal	Status	0	0	20	true	self	0		0				3
+captivate	Captivate	Séduction	0	0	Lowers the foe(s) Sp. Atk by 2 if opposite gender.	captivate	Normal	Status	0	0	20	100	allAdjacentFoes	0		0				4
+catastropika	Catastropika	Pikachute Foudroyante	0	0	No additional effect.	catastropika	Electric	Physical	210	0	1	true	normal	1		0				7
+ceaselessedge	Ceaseless Edge	Vagues à Lames	1	1	Sets a layer of Spikes on the opposing side.	ceaseless-edge	Dark	Physical	65	0	15	90	normal	1		0				8
+celebrate	Celebrate	Célébration	1	0	No competitive use.	celebrate	Normal	Status	0	0	40	true	self	0		0				6
+charge	Charge	Chargeur	1	1	+1 SpD, user's next Electric move 2× power.	charge	Electric	Status	0	0	20	true	self	0		1				3
+chargebeam	Charge Beam	Rayon Chargé	1	1	70% chance to raise the user's Sp. Atk by 1.	charge-beam	Electric	Special	50	0	10	90	normal	0		0				4
+charm	Charm	Charme	1	1	Lowers the target's Attack by 2.	charm	Fairy	Status	0	0	20	100	normal	0		0				2
+chatter	Chatter	Babil	0	0	100% chance to confuse the target.	chatter	Flying	Special	65	0	20	100	any	0		0				4
+chillingwater	Chilling Water	Douche Froide	1	1	100% chance to lower the target's Attack by 1.	chilling-water	Water	Special	50	0	20	100	normal	0		0				9
+chillyreception	Chilly Reception	Neigeux de Mots	1	1	Starts Snow. User switches out.	chilly-reception	Ice	Status	0	0	10	true	all	0		0				9
+chipaway	Chip Away	Attrition	0	0	Ignores the target's stat stage changes.	chip-away	Normal	Physical	70	0	20	100	normal	1		0				5
+chloroblast	Chloroblast	Herblast	1	0	User loses 50% max HP.	chloroblast	Grass	Special	150	0	5	95	normal	0		0				8
+circlethrow	Circle Throw	Projection	1	1	Forces the target to switch to a random ally.	circle-throw	Fighting	Physical	60	-6	10	90	normal	1		0				5
+clamp	Clamp	Claquoir	0	0	Traps and damages the target for 4-5 turns.	clamp	Water	Physical	35	0	15	85	normal	1		0				1
+clangingscales	Clanging Scales	Vibrécaille	1	1	Lowers the user's Defense by 1.	clanging-scales	Dragon	Special	110	0	5	100	allAdjacentFoes	0		0				7
+clangoroussoul	Clangorous Soul	Dracacophonie	1	1	User loses 33% of its max HP. +1 to all stats.	clangorous-soul	Dragon	Status	0	0	5	100	self	0		0		true		8
+clangoroussoulblaze	Clangorous Soulblaze	Dracacophonie Flamboyante	0	0	Raises the user's Atk/Def/SpAtk/SpDef/Spe by 1.	clangorous-soulblaze	Dragon	Special	185	0	1	true	allAdjacentFoes	0		0				7
+clearsmog	Clear Smog	Bain de Smog	1	1	Resets all of the target's stat stages to 0.	clear-smog	Poison	Special	50	0	15	true	normal	0		0				5
+closecombat	Close Combat	Close Combat	1	1	Lowers the user's Defense and Sp. Def by 1.	close-combat	Fighting	Physical	120	0	5	100	normal	1		0				4
+coaching	Coaching	Coaching	1	1	Raises an ally's Attack and Defense by 1.	coaching	Fighting	Status	0	0	10	true	adjacentAlly	0		0				8
+coil	Coil	Enroulement	1	1	Raises user's Attack, Defense, accuracy by 1.	coil	Poison	Status	0	0	20	true	self	0		0				5
+collisioncourse	Collision Course	Nitro Crash	1	0	Deals 1.3333× damage with supereffective hits.	collision-course	Fighting	Physical	100	0	5	100	normal	1		1				9
+combattorque	Combat Torque	Crash Musclé	0	0	30% chance to paralyze the target.	combat-torque	Fighting	Physical	100	0	10	100	normal	0		0				9
+cometpunch	Comet Punch	Poing Comète	0	0	Hits 2-5 times in one turn.	comet-punch	Normal	Physical	18	0	15	85	normal	1	[2, 5]	0				1
+comeuppance	Comeuppance	Vindicte	1	1	If hit by an attack, returns 1.5× damage.	comeuppance	Dark	Physical	0	0	10	100	scripted	1		1				9
+confide	Confide	Confidence	1	0	Lowers the target's Sp. Atk by 1.	confide	Normal	Status	0	0	20	true	normal	0		0				6
+confuseray	Confuse Ray	Onde Folie	1	1	Confuses the target.	confuse-ray	Ghost	Status	0	0	10	100	normal	0		0				1
+confusion	Confusion	Choc Mental	1	0	10% chance to confuse the target.	confusion	Psychic	Special	50	0	25	100	normal	0		0				1
+constrict	Constrict	Constriction	0	0	10% chance to lower the target's Speed by 1.	constrict	Normal	Physical	10	0	35	100	normal	1		0				1
+continentalcrush	Continental Crush	Apocalypse Gigalithique	0	0	Power is equal to the base move's Z-Power.	continental-crush	Rock	Physical	1	0	1	true	normal	0		0				
+conversion	Conversion	Conversion	1	1	Changes user's type to match its first move.	conversion	Normal	Status	0	0	30	true	self	0		0				1
+conversion2	Conversion 2	Conversion 2	1	1	Changes user's type to resist target's last move.	conversion-2	Normal	Status	0	0	30	true	normal	0		0				2
+copycat	Copycat	Photocopie	1	1	Uses the last move used in the battle.	copycat	Normal	Status	0	0	20	true	self	0		0				4
+coreenforcer	Core Enforcer	Sanction Suprême	0	0	Nullifies the foe(s) Ability if the foe(s) move first.	core-enforcer	Dragon	Special	100	0	10	100	allAdjacentFoes	0		0				7
+corkscrewcrash	Corkscrew Crash	Vrille Maximum	0	0	Power is equal to the base move's Z-Power.	corkscrew-crash	Steel	Physical	1	0	1	true	normal	0		0				
+corrosivegas	Corrosive Gas	Gaz Corrosif	0	1	Removes adjacent Pokemon's held items.	corrosive-gas	Poison	Status	0	0	40	100	allAdjacent	0		0				8
+cosmicpower	Cosmic Power	Force Cosmique	1	1	Raises the user's Defense and Sp. Def by 1.	cosmic-power	Psychic	Status	0	0	20	true	self	0		0				3
+cottonguard	Cotton Guard	Cotogarde	1	1	Raises the user's Defense by 3.	cotton-guard	Grass	Status	0	0	10	true	self	0		0				5
+cottonspore	Cotton Spore	Spore Coton	1	1	Lowers the target's Speed by 2.	cotton-spore	Grass	Status	0	0	40	100	allAdjacentFoes	0		0				2
+counter	Counter	Riposte	1	1	If hit by physical attack, returns double damage.	counter	Fighting	Physical	0	-5	20	100	scripted	1		1				1
+courtchange	Court Change	Change-Côté	1	1	Swaps user's field effects with the opposing side.	court-change	Normal	Status	0	0	10	100	all	0		0				8
+covet	Covet	Implore	1	1	If the user has no item, it steals the target's.	covet	Normal	Physical	60	0	25	100	normal	1		0				3
+crabhammer	Crabhammer	Pince-Masse	1	1	High critical hit ratio.	crabhammer	Water	Physical	100	0	10	90	normal	1		0		95		1
+craftyshield	Crafty Shield	Vigilance	0	0	Protects allies from Status moves this turn.	crafty-shield	Fairy	Status	0	3	10	true	allySide	0		0				6
+crosschop	Cross Chop	Coup Croix	1	1	High critical hit ratio.	cross-chop	Fighting	Physical	100	0	5	80	normal	1		0				2
+crosspoison	Cross Poison	Poison Croix	1	1	High critical hit ratio. 10% chance to poison.	cross-poison	Poison	Physical	70	0	20	100	normal	1		0				4
+crunch	Crunch	Mâchouille	1	1	20% chance to lower the target's Defense by 1.	crunch	Dark	Physical	80	0	15	100	normal	1		0				2
+crushclaw	Crush Claw	Éclate Griffe	1	1	50% chance to lower the target's Defense by 1.	crush-claw	Normal	Physical	75	0	10	95	normal	1		0				3
+crushgrip	Crush Grip	Presse	1	1	More power the more HP the target has left.	crush-grip	Normal	Physical	0	0	5	100	normal	1		1				4
+curse	Curse	Malédiction	1	1	Curses if Ghost, else -1 Spe, +1 Atk, +1 Def.	curse	Ghost	Status	0	0	10	true	normal	0		1				2
+cut	Cut	Coupe	0	0	No additional effect.	cut	Normal	Physical	50	0	30	95	normal	1		0				1
+darkestlariat	Darkest Lariat	Dark Lariat	1	1	Ignores the target's stat stage changes.	darkest-lariat	Dark	Physical	85	0	10	100	normal	1		0				7
+darkpulse	Dark Pulse	Vibrobscur	1	1	20% chance to make the target flinch.	dark-pulse	Dark	Special	80	0	15	100	any	0		0				4
+darkvoid	Dark Void	Trou Noir	1	0	Darkrai: Causes the foe(s) to fall asleep.	dark-void	Dark	Status	0	0	10	50	allAdjacentFoes	0		0				4
+dazzlinggleam	Dazzling Gleam	Éclat Magique	1	1	No additional effect. Hits adjacent foes.	dazzling-gleam	Fairy	Special	80	0	10	100	allAdjacentFoes	0		0				6
+decorate	Decorate	Nappage	1	1	Raises the target's Attack and Sp. Atk by 2.	decorate	Fairy	Status	0	0	15	true	normal	0		0				8
+defendorder	Defend Order	Appel Défense	1	0	Raises the user's Defense and Sp. Def by 1.	defend-order	Bug	Status	0	0	10	true	self	0		0				4
+defensecurl	Defense Curl	Boul’Armure	1	0	Raises the user's Defense by 1.	defense-curl	Normal	Status	0	0	40	true	self	0		0				1
+defog	Defog	Anti-Brume	1	1	-1 evasion; ends user and target hazards/terrain.	defog	Flying	Status	0	0	15	true	normal	0		0				4
+destinybond	Destiny Bond	Lien du Destin	1	1	If an opponent knocks out the user, it also faints.	destiny-bond	Ghost	Status	0	0	5	true	self	0		0				2
+detect	Detect	Détection	1	1	Prevents moves from affecting the user this turn.	detect	Fighting	Status	0	4	5	true	self	0		0				2
+devastatingdrake	Devastating Drake	Chaos Draconique	0	0	Power is equal to the base move's Z-Power.	devastating-drake	Dragon	Physical	1	0	1	true	normal	0		0				
+diamondstorm	Diamond Storm	Orage Adamantin	1	0	50% chance to raise user's Defense by 2.	diamond-storm	Rock	Physical	100	0	5	95	allAdjacentFoes	0		0				6
+dig	Dig	Tunnel	1	1	Digs underground turn 1, strikes turn 2.	dig	Ground	Physical	80	0	10	100	normal	0		0				1
+direclaw	Dire Claw	Griffes Funestes	1	1	50% chance to sleep, poison, or paralyze target.	dire-claw	Poison	Physical	80	0	15	100	normal	1		0				8
+disable	Disable	Entrave	1	1	For 4 turns, disables the target's last move used.	disable	Normal	Status	0	0	20	100	normal	0		0				1
+disarmingvoice	Disarming Voice	Voix Enjôleuse	1	0	This move does not check accuracy. Hits foes.	disarming-voice	Fairy	Special	40	0	15	true	allAdjacentFoes	0		0				6
+discharge	Discharge	Coup d’Jus	1	1	30% chance to paralyze adjacent Pokemon.	discharge	Electric	Special	80	0	15	100	allAdjacent	0		0				4
+dive	Dive	Plongée	1	1	Dives underwater turn 1, strikes turn 2.	dive	Water	Physical	80	0	10	100	normal	0		0				3
+dizzypunch	Dizzy Punch	Uppercut	0	0	20% chance to confuse the target.	dizzy-punch	Normal	Physical	70	0	10	100	normal	1		0				1
+doodle	Doodle	Décalquage	1	1	User and ally's Abilities become target's Ability.	doodle	Normal	Status	0	0	10	100	adjacentFoe	0		0				9
+doomdesire	Doom Desire	Vœu Destructeur	1	0	Hits two turns after being used.	doom-desire	Steel	Special	140	0	5	100	normal	0		0				3
+doubleedge	Double-Edge	Damoclès	1	1	Has 33% recoil.	double-edge	Normal	Physical	120	0	15	100	normal	1		0				1
+doublehit	Double Hit	Coup Double	1	1	Hits 2 times in one turn.	double-hit	Normal	Physical	35	0	10	90	normal	1	2	0				4
+doubleironbash	Double Iron Bash	Écrous d’Poing	0	0	Hits twice. 30% chance to make the target flinch.	double-iron-bash	Steel	Physical	60	0	5	100	normal	1	2	0				7
+doublekick	Double Kick	Double Pied	1	0	Hits 2 times in one turn.	double-kick	Fighting	Physical	30	0	30	100	normal	1	2	0				1
+doubleshock	Double Shock	Double Décharge	1	1	User's Electric type: typeless; must be Electric.	double-shock	Electric	Physical	120	0	5	100	normal	1		0				9
+doubleslap	Double Slap	Torgnoles	0	0	Hits 2-5 times in one turn.	double-slap	Normal	Physical	15	0	10	85	normal	1	[2, 5]	0				1
+doubleteam	Double Team	Reflet	1	1	Raises the user's evasiveness by 1.	double-team	Normal	Status	0	0	15	true	self	0		0				1
+dracometeor	Draco Meteor	Draco-Météore	1	1	Lowers the user's Sp. Atk by 2.	draco-meteor	Dragon	Special	130	0	5	90	normal	0		0				4
+dragonascent	Dragon Ascent	Draco-Ascension	1	0	Lowers the user's Defense and Sp. Def by 1.	dragon-ascent	Flying	Physical	120	0	5	100	any	1		0				6
+dragonbreath	Dragon Breath	Draco-Souffle	1	0	30% chance to paralyze the target.	dragon-breath	Dragon	Special	60	0	20	100	normal	0		0				2
+dragoncheer	Dragon Cheer	Cri Draconique	1	1	Ally: Crit ratio +1, or +2 if ally is Dragon type.	dragon-cheer	Dragon	Status	0	0	15	true	adjacentAlly	0		0				9
+dragonclaw	Dragon Claw	Draco-Griffe	1	1	No additional effect.	dragon-claw	Dragon	Physical	80	0	15	100	normal	1		0				3
+dragondance	Dragon Dance	Danse Draco	1	1	Raises the user's Attack and Speed by 1.	dragon-dance	Dragon	Status	0	0	20	true	self	0		0				3
+dragondarts	Dragon Darts	Draco-Flèches	1	1	Hits twice. Doubles: Tries to hit each foe once.	dragon-darts	Dragon	Physical	50	0	10	100	normal	0	2	0				8
+dragonenergy	Dragon Energy	Draco-Énergie	1	1	Less power as user's HP decreases. Hits foe(s).	dragon-energy	Dragon	Special	150	0	5	100	allAdjacentFoes	0		1				8
+dragonhammer	Dragon Hammer	Draco-Marteau	1	0	No additional effect.	dragon-hammer	Dragon	Physical	90	0	15	100	normal	1		0	100			7
+dragonpulse	Dragon Pulse	Draco-Choc	1	1	No additional effect.	dragon-pulse	Dragon	Special	85	0	10	100	any	0		0				4
+dragonrage	Dragon Rage	Draco-Rage	0	0	Deals 40 HP of damage to the target.	dragon-rage	Dragon	Special	0	0	10	100	normal	0		1				1
+dragonrush	Dragon Rush	Draco-Charge	1	1	20% chance to make the target flinch.	dragon-rush	Dragon	Physical	100	0	10	75	normal	1		0				4
+dragontail	Dragon Tail	Draco-Queue	1	1	Forces the target to switch to a random ally.	dragon-tail	Dragon	Physical	60	-6	10	90	normal	1		0				5
+drainingkiss	Draining Kiss	Vampibaiser	1	1	User recovers 75% of the damage dealt.	draining-kiss	Fairy	Special	50	0	10	100	normal	1		0				6
+drainpunch	Drain Punch	Vampi-Poing	1	1	User recovers 50% of the damage dealt.	drain-punch	Fighting	Physical	75	0	10	100	normal	1		0				4
+dreameater	Dream Eater	Dévorêve	1	0	User gains 1/2 HP inflicted. Sleeping target only.	dream-eater	Psychic	Special	100	0	15	100	normal	0		0				1
+drillpeck	Drill Peck	Bec Vrille	1	1	No additional effect.	drill-peck	Flying	Physical	80	0	20	100	any	1		0				1
+drillrun	Drill Run	Tunnelier	1	1	High critical hit ratio.	drill-run	Ground	Physical	80	0	10	95	normal	1		0				5
+drumbeating	Drum Beating	Tambour Battant	1	1	100% chance to lower the target's Speed by 1.	drum-beating	Grass	Physical	80	0	10	100	normal	0		0				8
+dualchop	Dual Chop	Double Baffe	0	0	Hits 2 times in one turn.	dual-chop	Dragon	Physical	40	0	15	90	normal	1	2	0				5
+dualwingbeat	Dual Wingbeat	Double Volée	1	1	Hits 2 times in one turn.	dual-wingbeat	Flying	Physical	40	0	10	90	normal	1	2	0				8
+dynamaxcannon	Dynamax Cannon	Canon Dynamax	1	0	No additional effect.	dynamax-cannon	Dragon	Special	100	0	5	100	normal	0		0				8
+dynamicpunch	Dynamic Punch	Dynamo-Poing	1	1	100% chance to confuse the target.	dynamic-punch	Fighting	Physical	100	0	5	50	normal	1		0				2
+earthpower	Earth Power	Telluriforce	1	1	10% chance to lower the target's Sp. Def by 1.	earth-power	Ground	Special	90	0	10	100	normal	0		0				4
+earthquake	Earthquake	Séisme	1	1	Hits adjacent Pokemon. Double damage on Dig.	earthquake	Ground	Physical	100	0	10	100	allAdjacent	0		0				1
+echoedvoice	Echoed Voice	Écho	1	0	Power increases when used on consecutive turns.	echoed-voice	Normal	Special	40	0	15	100	normal	0		1				5
+eerieimpulse	Eerie Impulse	Ondes Étranges	1	1	Lowers the target's Sp. Atk by 2.	eerie-impulse	Electric	Status	0	0	15	100	normal	0		0				6
+eeriespell	Eerie Spell	Sort Sinistre	1	1	Removes 3 PP from the target's last move.	eerie-spell	Psychic	Special	80	0	5	100	normal	0		0				8
+eggbomb	Egg Bomb	Bombe Œuf	0	0	No additional effect.	egg-bomb	Normal	Physical	100	0	10	75	normal	0		0				1
+electricterrain	Electric Terrain	Champ Électrifié	1	1	5 turns. Grounded: +Electric power, can't sleep.	electric-terrain	Electric	Status	0	0	10	true	all	0		1				6
+electrify	Electrify	Électrisation	0	1	Changes the target's move to Electric this turn.	electrify	Electric	Status	0	0	20	true	normal	0		1				6
+electroball	Electro Ball	Boule Élek	1	1	More power the faster the user is than the target.	electro-ball	Electric	Special	0	0	10	100	normal	0		1				5
+electrodrift	Electro Drift	Turbo Volt	1	0	Deals 1.3333× damage with supereffective hits.	electro-drift	Electric	Special	100	0	5	100	normal	1		1				9
+electroshot	Electro Shot	Fulgurayon	1	1	Raises Sp. Atk by 1, hits turn 2. Rain: no charge.	electro-shot	Electric	Special	130	0	10	100	normal	0		0				9
+electroweb	Electroweb	Toile Élek	1	1	100% chance to lower the foe(s) Speed by 1.	electroweb	Electric	Special	55	0	15	95	allAdjacentFoes	0		0				5
+embargo	Embargo	Embargo	0	0	For 5 turns, the target's item has no effect.	embargo	Dark	Status	0	0	15	100	normal	0		0				4
+ember	Ember	Flammèche	1	0	10% chance to burn the target.	ember	Fire	Special	40	0	25	100	normal	0		0				1
+encore	Encore	Encore	1	1	Target repeats its last move for its next 3 turns.	encore	Normal	Status	0	0	5	100	normal	0		0				2
+endeavor	Endeavor	Effort	1	1	Lowers the target's HP to the user's HP.	endeavor	Normal	Physical	0	0	5	100	normal	1		1				3
+endure	Endure	Ténacité	1	1	User survives attacks this turn with at least 1 HP.	endure	Normal	Status	0	4	10	true	self	0		0				2
+energyball	Energy Ball	Éco-Sphère	1	1	10% chance to lower the target's Sp. Def by 1.	energy-ball	Grass	Special	90	0	10	100	normal	0		0				4
+entrainment	Entrainment	Ten-Danse	1	1	The target's Ability changes to match the user's.	entrainment	Normal	Status	0	0	15	100	normal	0		0				5
+eruption	Eruption	Éruption	1	1	Less power as user's HP decreases. Hits foe(s).	eruption	Fire	Special	150	0	5	100	allAdjacentFoes	0		1				3
+esperwing	Esper Wing	Ailes Psycho	1	0	100% chance to raise user Speed by 1. High crit.	esper-wing	Psychic	Special	80	0	10	100	normal	0		0				8
+eternabeam	Eternabeam	Laser Infinimax	0	0	User cannot move next turn.	eternabeam	Dragon	Special	160	0	5	90	normal	0		0				8
+expandingforce	Expanding Force	Vaste Pouvoir	1	1	User on Psychic Terrain: 1.5× power, hits foes.	expanding-force	Psychic	Special	80	0	10	100	normal	0		1				8
+explosion	Explosion	Explosion	1	1	Hits adjacent Pokemon. The user faints.	explosion	Normal	Physical	250	0	5	100	allAdjacent	0		0				1
+extrasensory	Extrasensory	Extrasenseur	1	1	10% chance to make the target flinch.	extrasensory	Psychic	Special	80	0	20	100	normal	0		0				3
+extremeevoboost	Extreme Evoboost	Neuf pour Un	0	0	Raises user's Atk, Def, SpA, SpD, and Spe by 2.	extreme-evoboost	Normal	Status	0	0	1	true	self	0		0				7
+extremespeed	Extreme Speed	Vitesse Extrême	1	1	Nearly always goes first.	extreme-speed	Normal	Physical	80	2	5	100	normal	1		0				2
+facade	Facade	Façade	1	1	Power doubles if user is burn/poison/paralyzed.	facade	Normal	Physical	70	0	20	100	normal	1		1				3
+fairylock	Fairy Lock	Verrou Enchanté	1	1	Prevents all Pokemon from switching next turn.	fairy-lock	Fairy	Status	0	0	10	true	all	0		0				6
+fairywind	Fairy Wind	Vent Féérique	1	0	No additional effect.	fairy-wind	Fairy	Special	40	0	30	100	normal	0		0				6
+fakeout	Fake Out	Bluff	1	1	Hits first. First turn out only. 100% flinch chance.	fake-out	Normal	Physical	40	3	10	100	normal	1		0				3
+faketears	Fake Tears	Croco Larme	1	1	Lowers the target's Sp. Def by 2.	fake-tears	Dark	Status	0	0	20	100	normal	0		0				3
+falsesurrender	False Surrender	Fourbette	1	0	This move does not check accuracy.	false-surrender	Dark	Physical	80	0	10	true	normal	1		0				8
+falseswipe	False Swipe	Faux-Chage	1	0	Always leaves the target with at least 1 HP.	false-swipe	Normal	Physical	40	0	40	100	normal	1		0				2
+featherdance	Feather Dance	Danse Plumes	1	1	Lowers the target's Attack by 2.	feather-dance	Flying	Status	0	0	15	100	normal	0		0				3
+feint	Feint	Ruse	1	1	Nullifies Detect, Protect, and Quick/Wide Guard.	feint	Normal	Physical	30	2	10	100	normal	0		0				4
+feintattack	Feint Attack	Feinte	0	0	This move does not check accuracy.	feint-attack	Dark	Physical	60	0	20	true	normal	1		0				2
+fellstinger	Fell Stinger	Dard Mortel	1	1	Raises user's Attack by 3 if this KOes the target.	fell-stinger	Bug	Physical	50	0	25	100	normal	1		0				6
+ficklebeam	Fickle Beam	Laser Hasard	1	1	Has a 30% chance this move's power is doubled.	fickle-beam	Dragon	Special	80	0	5	100	normal	0		1				9
+fierydance	Fiery Dance	Danse du Feu	1	1	50% chance to raise the user's Sp. Atk by 1.	fiery-dance	Fire	Special	80	0	10	100	normal	0		0				5
+fierywrath	Fiery Wrath	Fureur Ardente	1	0	20% chance to make the foe(s) flinch.	fiery-wrath	Dark	Special	90	0	10	100	allAdjacentFoes	0		0				8
+filletaway	Fillet Away	Décharnement	1	0	+2 Attack, Sp. Atk, Speed for 1/2 user's max HP.	fillet-away	Normal	Status	0	0	10	true	self	0		0				9
+finalgambit	Final Gambit	Tout ou Rien	1	1	Does damage equal to the user's HP. User faints.	final-gambit	Fighting	Special	0	0	5	100	normal	0		1				5
+fireblast	Fire Blast	Déflagration	1	1	10% chance to burn the target.	fire-blast	Fire	Special	110	0	5	85	normal	0		0				1
+firefang	Fire Fang	Crocs Feu	1	1	10% chance to burn. 10% chance to flinch.	fire-fang	Fire	Physical	65	0	15	95	normal	1		0				4
+firelash	Fire Lash	Fouet de Feu	1	1	100% chance to lower the target's Defense by 1.	fire-lash	Fire	Physical	80	0	15	100	normal	1		0	90			7
+firepledge	Fire Pledge	Aire de Feu	1	0	Use with Grass or Water Pledge for added effect.	fire-pledge	Fire	Special	80	0	10	100	normal	0		1				5
+firepunch	Fire Punch	Poing Feu	1	1	10% chance to burn the target.	fire-punch	Fire	Physical	75	0	15	100	normal	1		0				1
+firespin	Fire Spin	Danse Flammes	1	1	Traps and damages the target for 4-5 turns.	fire-spin	Fire	Special	35	0	15	85	normal	0		0				1
+firstimpression	First Impression	Escarmouche	1	1	Nearly always goes first. First turn out only.	first-impression	Bug	Physical	90	2	10	100	normal	1		0	100			7
+fishiousrend	Fishious Rend	Branchicrok	0	0	Power doubles if user moves before the target.	fishious-rend	Water	Physical	85	0	10	100	normal	1		1	80			8
+fissure	Fissure	Abîme	1	1	OHKOs the target. Fails if user is a lower level.	fissure	Ground	Physical	0	0	5	30	normal	0		0				1
+flail	Flail	Gigotage	1	1	More power the less HP the user has left.	flail	Normal	Physical	0	0	15	100	normal	1		1				2
+flameburst	Flame Burst	Rebondifeu	0	0	Damages Pokemon next to the target as well.	flame-burst	Fire	Special	70	0	15	100	normal	0		0				5
+flamecharge	Flame Charge	Nitrocharge	1	1	100% chance to raise the user's Speed by 1.	flame-charge	Fire	Physical	50	0	20	100	normal	1		0				5
+flamethrower	Flamethrower	Lance-Flammes	1	1	10% chance to burn the target.	flamethrower	Fire	Special	90	0	15	100	normal	0		0				1
+flamewheel	Flame Wheel	Roue de Feu	1	0	10% chance to burn the target. Thaws user.	flame-wheel	Fire	Physical	60	0	25	100	normal	1		0				2
+flareblitz	Flare Blitz	Boutefeu	1	1	Has 33% recoil. 10% chance to burn. Thaws user.	flare-blitz	Fire	Physical	120	0	15	100	normal	1		0				4
+flash	Flash	Flash	0	0	Lowers the target's accuracy by 1.	flash	Normal	Status	0	0	20	100	normal	0		0				1
+flashcannon	Flash Cannon	Luminocanon	1	1	10% chance to lower the target's Sp. Def by 1.	flash-cannon	Steel	Special	80	0	10	100	normal	0		0				4
+flatter	Flatter	Flatterie	1	1	Raises the target's Sp. Atk by 1 and confuses it.	flatter	Dark	Status	0	0	15	100	normal	0		0				3
+fleurcannon	Fleur Cannon	Canon Floral	1	0	Lowers the user's Sp. Atk by 2.	fleur-cannon	Fairy	Special	130	0	5	90	normal	0		0				7
+fling	Fling	Dégommage	1	1	Flings the user's item at the target. Power varies.	fling	Dark	Physical	0	0	10	100	normal	0		0				4
+flipturn	Flip Turn	Eau Revoir	1	1	User switches out after damaging the target.	flip-turn	Water	Physical	60	0	20	100	normal	1		0				8
+floatyfall	Floaty Fall	Pika-Piqué	0	0	30% chance to make the target flinch.	floaty-fall	Flying	Physical	90	0	15	95	normal	1		0				7
+floralhealing	Floral Healing	Soin Floral	1	0	Heals the target by 50% of its max HP.	floral-healing	Fairy	Status	0	0	10	true	normal	0		0				7
+flowershield	Flower Shield	Garde Florale	0	0	Raises Defense by 1 of all active Grass types.	flower-shield	Fairy	Status	0	0	10	true	all	0		0				6
+flowertrick	Flower Trick	Magie Florale	1	1	Always results in a critical hit; no accuracy check.	flower-trick	Grass	Physical	70	0	10	true	normal	0		0				9
+fly	Fly	Vol	1	1	Flies up on first turn, then strikes the next turn.	fly	Flying	Physical	90	0	15	95	any	0		0				1
+flyingpress	Flying Press	Flying Press	1	1	Combines Flying in its type effectiveness.	flying-press	Fighting	Physical	100	0	10	95	any	1		0				6
+focusblast	Focus Blast	Exploforce	1	1	10% chance to lower the target's Sp. Def by 1.	focus-blast	Fighting	Special	120	0	5	70	normal	0		0				4
+focusenergy	Focus Energy	Puissance	1	1	Raises the user's critical hit ratio by 2.	focus-energy	Normal	Status	0	0	30	true	self	0		0				1
+focuspunch	Focus Punch	Mitra-Poing	1	1	Fails if the user takes damage before it hits.	focus-punch	Fighting	Physical	150	-3	20	100	normal	0		0				3
+followme	Follow Me	Par Ici	1	1	The foes' moves target the user on the turn used.	follow-me	Normal	Status	0	2	20	true	self	0		0				3
+forcepalm	Force Palm	Forte-Paume	1	0	30% chance to paralyze the target.	force-palm	Fighting	Physical	60	0	10	100	normal	1		0				4
+foresight	Foresight	Clairvoyance	0	0	Fighting, Normal hit Ghost. Evasiveness ignored.	foresight	Normal	Status	0	0	40	true	normal	0		0				2
+forestscurse	Forest's Curse	Maléfice Sylvain	1	1	Adds Grass to the target's type(s).	forests-curse	Grass	Status	0	0	20	100	normal	0		0				6
+foulplay	Foul Play	Tricherie	1	1	Uses target's Attack stat in damage calculation.	foul-play	Dark	Physical	95	0	15	100	normal	1		0				5
+freezedry	Freeze-Dry	Lyophilisation	1	1	10% chance to freeze. Super effective on Water.	freeze-dry	Ice	Special	70	0	20	100	normal	0		0				6
+freezeshock	Freeze Shock	Éclair Gelé	1	0	Charges turn 1. Hits turn 2. 30% paralyze.	freeze-shock	Ice	Physical	140	0	5	90	normal	0		0				5
+freezingglare	Freezing Glare	Regard Glaçant	1	0	10% chance to freeze the target.	freezing-glare	Psychic	Special	90	0	10	100	normal	0		0				8
+freezyfrost	Freezy Frost	Évo-Congélo	0	0	Eliminates all stat changes.	freezy-frost	Ice	Special	100	0	10	90	normal	0		0				7
+frenzyplant	Frenzy Plant	Végé-Attaque	1	1	User cannot move next turn.	frenzy-plant	Grass	Special	150	0	5	90	normal	0		0				3
+frostbreath	Frost Breath	Souffle Glacé	1	1	Always results in a critical hit.	frost-breath	Ice	Special	60	0	10	90	normal	0		0		100		5
+frustration	Frustration	Frustration	0	0	Max 102 power at minimum Happiness.	frustration	Normal	Physical	0	0	20	100	normal	1		1				2
+furyattack	Fury Attack	Furie	1	0	Hits 2-5 times in one turn.	fury-attack	Normal	Physical	15	0	20	85	normal	1	[2, 5]	0				1
+furycutter	Fury Cutter	Taillade	1	0	Power doubles with each hit, up to 160.	fury-cutter	Bug	Physical	40	0	20	95	normal	1		1				2
+furyswipes	Fury Swipes	Combo-Griffe	1	0	Hits 2-5 times in one turn.	fury-swipes	Normal	Physical	18	0	15	80	normal	1	[2, 5]	0				1
+fusionbolt	Fusion Bolt	Éclair Croix	1	0	Power doubles if used after Fusion Flare this turn.	fusion-bolt	Electric	Physical	100	0	5	100	normal	0		1				5
+fusionflare	Fusion Flare	Flamme Croix	1	0	Power doubles if used after Fusion Bolt this turn.	fusion-flare	Fire	Special	100	0	5	100	normal	0		1				5
+futuresight	Future Sight	Prescience	1	1	Hits two turns after being used.	future-sight	Psychic	Special	120	0	10	100	normal	0		0				2
+gastroacid	Gastro Acid	Suc Digestif	1	1	Nullifies the target's Ability.	gastro-acid	Poison	Status	0	0	10	100	normal	0		0				4
+geargrind	Gear Grind	Lancécrou	0	0	Hits 2 times in one turn.	gear-grind	Steel	Physical	50	0	15	85	normal	1	2	0	60	90		5
+gearup	Gear Up	Engrenage	0	0	Raises Atk, Sp. Atk of allies with Plus/Minus by 1.	gear-up	Steel	Status	0	0	20	true	allySide	0		0				7
+genesissupernova	Genesis Supernova	Supernova Originelle	0	0	Summons Psychic Terrain.	genesis-supernova	Psychic	Special	185	0	1	true	normal	0		0				7
+geomancy	Geomancy	Géo-Contrôle	0	0	Charges, then raises SpA, SpD, Spe by 2 turn 2.	geomancy	Fairy	Status	0	0	10	true	self	0		0				6
+gigadrain	Giga Drain	Giga-Sangsue	1	1	User recovers 50% of the damage dealt.	giga-drain	Grass	Special	75	0	10	100	normal	0		0				2
+gigaimpact	Giga Impact	Giga Impact	1	1	User cannot move next turn.	giga-impact	Normal	Physical	150	0	5	90	normal	1		0				4
+gigatonhammer	Gigaton Hammer	Marteau Mastoc	1	1	Cannot be selected the turn after it's used.	gigaton-hammer	Steel	Physical	160	0	5	100	normal	0		0				9
+gigavolthavoc	Gigavolt Havoc	Fulguro-Lance Gigavolt	0	0	Power is equal to the base move's Z-Power.	gigavolt-havoc	Electric	Physical	1	0	1	true	normal	0		0				
+glaciallance	Glacial Lance	Lance de Glace	1	0	No additional effect. Hits adjacent foes.	glacial-lance	Ice	Physical	120	0	5	100	allAdjacentFoes	0		0				8
+glaciate	Glaciate	Ère Glaciaire	1	0	100% chance to lower the foe(s) Speed by 1.	glaciate	Ice	Special	65	0	10	95	allAdjacentFoes	0		0				5
+glaiverush	Glaive Rush	Charge Glaive	1	1	User takes sure-hit 2× damage until its next turn.	glaive-rush	Dragon	Physical	120	0	5	100	normal	1		0				9
+glare	Glare	Regard Médusant	1	1	Paralyzes the target.	glare	Normal	Status	0	0	30	100	normal	0		0				1
+glitzyglow	Glitzy Glow	Évo-Psycho	0	0	Summons Light Screen.	glitzy-glow	Psychic	Special	80	0	15	95	normal	0		0				7
+gmaxbefuddle	G-Max Befuddle	G-Max Befuddle	0	0	Base move affects power. Foes: slp or psn or par.	gmaxbefuddle	Bug	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxcannonade	G-Max Cannonade	G-Max Cannonade	0	0	Base move affects power. Foes: -1/6 HP, 4 turns.	gmaxcannonade	Water	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxcentiferno	G-Max Centiferno	G-Max Centiferno	0	0	Base move affects power. Foes: bound 4-5 turns.	gmaxcentiferno	Fire	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxchistrike	G-Max Chi Strike	G-Max Chi Strike	0	0	Base move affects power. Allies: Crit Ratio +1.	gmaxchistrike	Fighting	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxcuddle	G-Max Cuddle	G-Max Cuddle	0	0	Base move affects power. Foes: infatuated.	gmaxcuddle	Normal	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxdepletion	G-Max Depletion	G-Max Depletion	0	0	Base move affects power. Foes: last move -2 PP.	gmaxdepletion	Dragon	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxdrumsolo	G-Max Drum Solo	G-Max Drum Solo	0	0	Always 160 power. Ignores Abilities.	gmaxdrumsolo	Grass	Physical	160	0	5	true	adjacentFoe	0		0				
+gmaxfinale	G-Max Finale	G-Max Finale	0	0	Base move affects power. Allies: +1/6 max HP.	gmaxfinale	Fairy	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxfireball	G-Max Fireball	G-Max Fireball	0	0	Always 160 power. Ignores Abilities.	gmaxfireball	Fire	Physical	160	0	5	true	adjacentFoe	0		0				
+gmaxfoamburst	G-Max Foam Burst	G-Max Foam Burst	0	0	Base move affects power. Foes: -2 Speed.	gmaxfoamburst	Water	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxgoldrush	G-Max Gold Rush	G-Max Gold Rush	0	0	Base move affects power. Foes: confused.	gmaxgoldrush	Normal	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxgravitas	G-Max Gravitas	G-Max Gravitas	0	0	Base move affects power. Starts Gravity.	gmaxgravitas	Psychic	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxhydrosnipe	G-Max Hydrosnipe	G-Max Hydrosnipe	0	0	Always 160 power. Ignores Abilities.	gmaxhydrosnipe	Water	Physical	160	0	5	true	adjacentFoe	0		0				
+gmaxmalodor	G-Max Malodor	G-Max Malodor	0	0	Base move affects power. Foes: poisoned.	gmaxmalodor	Poison	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxmeltdown	G-Max Meltdown	G-Max Meltdown	0	0	Base move affects power. Foes: Tormented.	gmaxmeltdown	Steel	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxoneblow	G-Max One Blow	G-Max One Blow	0	0	Base move affects power. Bypasses Max Guard.	gmaxoneblow	Dark	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxrapidflow	G-Max Rapid Flow	G-Max Rapid Flow	0	0	Base move affects power. Bypasses Max Guard.	gmaxrapidflow	Water	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxreplenish	G-Max Replenish	G-Max Replenish	0	0	Base move affects power. 50% restores Berries.	gmaxreplenish	Normal	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxresonance	G-Max Resonance	G-Max Resonance	0	0	Base move affects power. Allies: Aurora Veil.	gmaxresonance	Ice	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxsandblast	G-Max Sandblast	G-Max Sandblast	0	0	Base move affects power. Foes: bound 4-5 turns.	gmaxsandblast	Ground	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxsmite	G-Max Smite	G-Max Smite	0	0	Base move affects power. Foes: confused.	gmaxsmite	Fairy	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxsnooze	G-Max Snooze	G-Max Snooze	0	0	Base move affects power. Target: 50% Yawn.	gmaxsnooze	Dark	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxsteelsurge	G-Max Steelsurge	G-Max Steelsurge	0	0	Base move affects power. Foes: Steel hazard.	gmaxsteelsurge	Steel	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxstonesurge	G-Max Stonesurge	G-Max Stonesurge	0	0	Base move affects power. Foes: Stealth Rock.	gmaxstonesurge	Water	Physical	10	0	5	true	adjacentFoe	0		0				
+gmaxstunshock	G-Max Stun Shock	G-Max Stun Shock	0	0	Base move affects power. Foes: psn or par.	gmaxstunshock	Electric	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxsweetness	G-Max Sweetness	G-Max Sweetness	0	0	Base move affects power. Allies: status cured.	gmaxsweetness	Grass	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxtartness	G-Max Tartness	G-Max Tartness	0	0	Base move affects power. Foes: -1 evasiveness.	gmaxtartness	Grass	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxterror	G-Max Terror	G-Max Terror	0	0	Base move affects power. Foes: trapped.	gmaxterror	Ghost	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxvinelash	G-Max Vine Lash	G-Max Vine Lash	0	0	Base move affects power. Foes: -1/6 HP, 4 turns.	gmaxvinelash	Grass	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxvolcalith	G-Max Volcalith	G-Max Volcalith	0	0	Base move affects power. Foes: -1/6 HP, 4 turns.	gmaxvolcalith	Rock	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxvoltcrash	G-Max Volt Crash	G-Max Volt Crash	0	0	Base move affects power. Foes: paralyzed.	gmaxvoltcrash	Electric	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxwildfire	G-Max Wildfire	G-Max Wildfire	0	0	Base move affects power. Foes: -1/6 HP, 4 turns.	gmaxwildfire	Fire	Physical	10	0	10	true	adjacentFoe	0		0				
+gmaxwindrage	G-Max Wind Rage	G-Max Wind Rage	0	0	Base move affects power. Ends Terrain, hazards.	gmaxwindrage	Flying	Physical	10	0	10	true	adjacentFoe	0		0				
+grassknot	Grass Knot	Nœud Herbe	1	1	More power the heavier the target.	grass-knot	Grass	Special	0	0	20	100	normal	1		1				4
+grasspledge	Grass Pledge	Aire d’Herbe	1	0	Use with Fire or Water Pledge for added effect.	grass-pledge	Grass	Special	80	0	10	100	normal	0		1				5
+grasswhistle	Grass Whistle	Siffl’Herbe	0	0	Causes the target to fall asleep.	grass-whistle	Grass	Status	0	0	15	55	normal	0		0				3
+grassyglide	Grassy Glide	Gliss’Herbe	1	1	User on Grassy Terrain: +1 priority.	grassy-glide	Grass	Physical	55	0	20	100	normal	1		0				8
+grassyterrain	Grassy Terrain	Champ Herbu	1	1	5 turns. Grounded: +Grass power, +1/16 max HP.	grassy-terrain	Grass	Status	0	0	10	true	all	0		1				6
+gravapple	Grav Apple	Force G	1	1	Target: 100% -1 Def. During Gravity: 1.5× power.	grav-apple	Grass	Physical	80	0	10	100	normal	0		1	90			8
+gravity	Gravity	Gravité	1	1	5 turns: no Ground immunities, 1.67× accuracy.	gravity	Psychic	Status	0	0	5	true	all	0		1				4
+growl	Growl	Rugissement	1	0	Lowers the foe(s) Attack by 1.	growl	Normal	Status	0	0	40	100	allAdjacentFoes	0		0				1
+growth	Growth	Croissance	1	1	Raises user's Attack and Sp. Atk by 1; 2 in Sun.	growth	Normal	Status	0	0	20	true	self	0		1				1
+grudge	Grudge	Rancune	0	0	If the user faints, the attack used loses all its PP.	grudge	Ghost	Status	0	0	5	true	self	0		0				3
+guardianofalola	Guardian of Alola	Colère du Gardien d’Alola	0	0	Does damage equal to 3/4 target's current HP.	guardian-of-alola	Fairy	Special	0	0	1	true	normal	0		1				7
+guardsplit	Guard Split	Partage Garde	1	1	Averages Defense and Sp. Def stats with target.	guard-split	Psychic	Status	0	0	10	true	normal	0		0				5
+guardswap	Guard Swap	Permugarde	1	1	Swaps Defense and Sp. Def changes with target.	guard-swap	Psychic	Status	0	0	10	true	normal	0		0				4
+guillotine	Guillotine	Guillotine	1	1	OHKOs the target. Fails if user is a lower level.	guillotine	Normal	Physical	0	0	5	30	normal	1		0				1
+gunkshot	Gunk Shot	Détricanon	1	1	30% chance to poison the target.	gunk-shot	Poison	Physical	120	0	5	80	normal	0		0				4
+gust	Gust	Tornade	1	0	Power doubles during Bounce, Fly, and Sky Drop.	gust	Flying	Special	40	0	35	100	any	0		0				1
+gyroball	Gyro Ball	Gyroballe	1	1	More power the slower the user than the target.	gyro-ball	Steel	Physical	0	0	5	100	normal	1		1				4
+hail	Hail	Grêle	0	0	For 5 turns, hail crashes down.	hail	Ice	Status	0	0	10	true	all	0		0				3
+hammerarm	Hammer Arm	Marto-Poing	1	1	Lowers the user's Speed by 1.	hammer-arm	Fighting	Physical	100	0	10	90	normal	1		0				4
+happyhour	Happy Hour	Étrennes	1	0	No competitive use.	happy-hour	Normal	Status	0	0	30	true	allySide	0		0				6
+harden	Harden	Armure	1	0	Raises the user's Defense by 1.	harden	Normal	Status	0	0	30	true	self	0		0				1
+hardpress	Hard Press	Pression Extrême	1	1	More power the more HP the target has left.	hard-press	Steel	Physical	0	0	10	100	normal	1		1				9
+haze	Haze	Buée Noire	1	1	Eliminates all stat changes.	haze	Ice	Status	0	0	30	true	all	0		0				1
+headbutt	Headbutt	Coup d’Boule	1	0	30% chance to make the target flinch.	headbutt	Normal	Physical	70	0	15	100	normal	1		0				1
+headcharge	Head Charge	Peignée	0	0	Has 1/4 recoil.	head-charge	Normal	Physical	120	0	15	100	normal	1		0				5
+headlongrush	Headlong Rush	Assaut Frontal	1	1	Lowers the user's Defense and Sp. Def by 1.	headlong-rush	Ground	Physical	120	0	5	100	normal	1		0				8
+headsmash	Head Smash	Fracass’Tête	1	1	Has 1/2 recoil.	head-smash	Rock	Physical	150	0	5	80	normal	1		0				4
+healbell	Heal Bell	Glas de Soin	1	1	Cures the user's party of all status conditions.	heal-bell	Normal	Status	0	0	5	true	allyTeam	0		0				2
+healblock	Heal Block	Anti-Soin	0	0	For 5 turns, the foe(s) is prevented from healing.	heal-block	Psychic	Status	0	0	15	100	allAdjacentFoes	0		1				4
+healingwish	Healing Wish	Vœu Soin	1	1	User faints. Next hurt Pokemon is fully healed.	healing-wish	Psychic	Status	0	0	10	true	self	0		0				4
+healorder	Heal Order	Appel Soins	0	0	Heals the user by 50% of its max HP.	heal-order	Bug	Status	0	0	10	true	self	0		0				4
+healpulse	Heal Pulse	Vibra Soin	1	1	Heals the target by 50% of its max HP.	heal-pulse	Psychic	Status	0	0	10	true	any	0		0				5
+heartstamp	Heart Stamp	Crève-Cœur	0	0	30% chance to make the target flinch.	heart-stamp	Psychic	Physical	60	0	25	100	normal	1		0				5
+heartswap	Heart Swap	Permucœur	1	0	Swaps all stat changes with target.	heart-swap	Psychic	Status	0	0	10	true	normal	0		0				4
+heatcrash	Heat Crash	Tacle Feu	1	1	More power the heavier the user than the target.	heat-crash	Fire	Physical	0	0	10	100	normal	1		1				5
+heatwave	Heat Wave	Canicule	1	1	10% chance to burn the foe(s).	heat-wave	Fire	Special	95	0	10	90	allAdjacentFoes	0		0				3
+heavyslam	Heavy Slam	Tacle Lourd	1	1	More power the heavier the user than the target.	heavy-slam	Steel	Physical	0	0	10	100	normal	1		1				5
+helpinghand	Helping Hand	Coup d’Main	1	1	One adjacent ally's move power is 1.5× this turn.	helping-hand	Normal	Status	0	5	20	true	adjacentAlly	0		1				3
+hex	Hex	Châtiment	1	1	Power doubles if the target has a status ailment.	hex	Ghost	Special	65	0	10	100	normal	0		1				5
+hiddenpower	Hidden Power	Puissance Cachée	0	0	Varies in type based on the user's IVs.	hidden-power	Normal	Special	60	0	15	100	normal	0		1				2
+hiddenpowerbug	Hidden Power Bug	Hidden Power Bug	0	0		hidden-power-bug	Bug	Special	60	0	15	100	normal	0		0				
+hiddenpowerdark	Hidden Power Dark	Hidden Power Dark	0	0		hidden-power-dark	Dark	Special	60	0	15	100	normal	0		0				
+hiddenpowerdragon	Hidden Power Dragon	Hidden Power Dragon	0	0		hidden-power-dragon	Dragon	Special	60	0	15	100	normal	0		0				
+hiddenpowerelectric	Hidden Power Electric	Hidden Power Electric	0	0		hidden-power-electric	Electric	Special	60	0	15	100	normal	0		0				
+hiddenpowerfighting	Hidden Power Fighting	Hidden Power Fighting	0	0		hidden-power-fighting	Fighting	Special	60	0	15	100	normal	0		0				
+hiddenpowerfire	Hidden Power Fire	Hidden Power Fire	0	0		hidden-power-fire	Fire	Special	60	0	15	100	normal	0		0				
+hiddenpowerflying	Hidden Power Flying	Hidden Power Flying	0	0		hidden-power-flying	Flying	Special	60	0	15	100	normal	0		0				
+hiddenpowerghost	Hidden Power Ghost	Hidden Power Ghost	0	0		hidden-power-ghost	Ghost	Special	60	0	15	100	normal	0		0				
+hiddenpowergrass	Hidden Power Grass	Hidden Power Grass	0	0		hidden-power-grass	Grass	Special	60	0	15	100	normal	0		0				
+hiddenpowerground	Hidden Power Ground	Hidden Power Ground	0	0		hidden-power-ground	Ground	Special	60	0	15	100	normal	0		0				
+hiddenpowerice	Hidden Power Ice	Hidden Power Ice	0	0		hidden-power-ice	Ice	Special	60	0	15	100	normal	0		0				
+hiddenpowerpoison	Hidden Power Poison	Hidden Power Poison	0	0		hidden-power-poison	Poison	Special	60	0	15	100	normal	0		0				
+hiddenpowerpsychic	Hidden Power Psychic	Hidden Power Psychic	0	0		hidden-power-psychic	Psychic	Special	60	0	15	100	normal	0		0				
+hiddenpowerrock	Hidden Power Rock	Hidden Power Rock	0	0		hidden-power-rock	Rock	Special	60	0	15	100	normal	0		0				
+hiddenpowersteel	Hidden Power Steel	Hidden Power Steel	0	0		hidden-power-steel	Steel	Special	60	0	15	100	normal	0		0				
+hiddenpowerwater	Hidden Power Water	Hidden Power Water	0	0		hidden-power-water	Water	Special	60	0	15	100	normal	0		0				
+highhorsepower	High Horsepower	Cavalerie Lourde	1	1	No additional effect.	high-horsepower	Ground	Physical	95	0	10	95	normal	1		0				7
+highjumpkick	High Jump Kick	Pied Voltige	1	1	User is hurt by 50% of its max HP if it misses.	high-jump-kick	Fighting	Physical	130	0	10	90	normal	1		0				1
+holdback	Hold Back	Retenue	0	0	Always leaves the target with at least 1 HP.	hold-back	Normal	Physical	40	0	40	100	normal	1		0				6
+holdhands	Hold Hands	Mains Jointes	0	0	No competitive use.	hold-hands	Normal	Status	0	0	40	true	adjacentAlly	0		0				6
+honeclaws	Hone Claws	Aiguisage	1	0	Raises the user's Attack and accuracy by 1.	hone-claws	Dark	Status	0	0	15	true	self	0		0				5
+hornattack	Horn Attack	Koud’Korne	1	0	No additional effect.	horn-attack	Normal	Physical	65	0	25	100	normal	1		0				1
+horndrill	Horn Drill	Empal’Korne	1	1	OHKOs the target. Fails if user is a lower level.	horn-drill	Normal	Physical	0	0	5	30	normal	1		0				1
+hornleech	Horn Leech	Encornebois	1	1	User recovers 50% of the damage dealt.	horn-leech	Grass	Physical	75	0	10	100	normal	1		0				5
+howl	Howl	Grondement	1	1	Raises the user's and ally's Attack by 1.	howl	Normal	Status	0	0	40	true	allies	0		0				3
+hurricane	Hurricane	Vent Violent	1	1	30% chance to confuse target. Can't miss in rain.	hurricane	Flying	Special	110	0	10	70	any	0		1				5
+hydrocannon	Hydro Cannon	Hydroblast	1	1	User cannot move next turn.	hydro-cannon	Water	Special	150	0	5	90	normal	0		0				3
+hydropump	Hydro Pump	Hydrocanon	1	1	No additional effect.	hydro-pump	Water	Special	110	0	5	80	normal	0		0				1
+hydrosteam	Hydro Steam	Hydrovapeur	1	0	During Sun: 1.5× damage instead of half.	hydro-steam	Water	Special	80	0	15	100	normal	0		0				9
+hydrovortex	Hydro Vortex	Super Tourbillon Abyssal	0	0	Power is equal to the base move's Z-Power.	hydro-vortex	Water	Physical	1	0	1	true	normal	0		0				
+hyperbeam	Hyper Beam	Ultralaser	1	1	User cannot move next turn.	hyper-beam	Normal	Special	150	0	5	90	normal	0		0				1
+hyperdrill	Hyper Drill	Hyperceuse	1	0	Bypasses protection without breaking it.	hyper-drill	Normal	Physical	100	0	5	100	normal	1		0	120			9
+hyperfang	Hyper Fang	Croc de Mort	0	0	10% chance to make the target flinch.	hyper-fang	Normal	Physical	80	0	15	90	normal	1		0				1
+hyperspacefury	Hyperspace Fury	Furie Dimension	1	0	Hoopa-U: Lowers user's Def by 1; breaks protect.	hyperspace-fury	Dark	Physical	100	0	5	true	normal	0		0				6
+hyperspacehole	Hyperspace Hole	TrouDimensionnel	1	0	Breaks the target's protection for this turn.	hyperspace-hole	Psychic	Special	80	0	5	true	normal	0		0				6
+hypervoice	Hyper Voice	Mégaphone	1	1	No additional effect. Hits adjacent foes.	hyper-voice	Normal	Special	90	0	10	100	allAdjacentFoes	0		0				3
+hypnosis	Hypnosis	Hypnose	1	1	Causes the target to fall asleep.	hypnosis	Psychic	Status	0	0	20	60	normal	0		0				1
+iceball	Ice Ball	Ball’Glace	0	0	Power doubles with each hit. Repeats for 5 turns.	ice-ball	Ice	Physical	30	0	20	90	normal	1		1				3
+icebeam	Ice Beam	Laser Glace	1	1	10% chance to freeze the target.	ice-beam	Ice	Special	90	0	10	100	normal	0		0				1
+iceburn	Ice Burn	Feu Glacé	1	0	Charges turn 1. Hits turn 2. 30% burn.	ice-burn	Ice	Special	140	0	5	90	normal	0		0				5
+icefang	Ice Fang	Crocs Givre	1	1	10% chance to freeze. 10% chance to flinch.	ice-fang	Ice	Physical	65	0	15	95	normal	1		0				4
+icehammer	Ice Hammer	Marteau de Glace	1	1	Lowers the user's Speed by 1.	ice-hammer	Ice	Physical	100	0	10	90	normal	1		0				7
+icepunch	Ice Punch	Poing Glace	1	1	10% chance to freeze the target.	ice-punch	Ice	Physical	75	0	15	100	normal	1		0				1
+iceshard	Ice Shard	Éclats Glace	1	1	Usually goes first.	ice-shard	Ice	Physical	40	1	30	100	normal	0		0				4
+icespinner	Ice Spinner	Cryo-Pirouette	1	1	Ends the effects of terrain.	ice-spinner	Ice	Physical	80	0	15	100	normal	1		0				9
+iciclecrash	Icicle Crash	Chute Glace	1	1	30% chance to make the target flinch.	icicle-crash	Ice	Physical	85	0	10	90	normal	0		0				5
+iciclespear	Icicle Spear	Stalactite	1	1	Hits 2-5 times in one turn.	icicle-spear	Ice	Physical	25	0	30	100	normal	0	[2, 5]	0				3
+icywind	Icy Wind	Vent Glace	1	1	100% chance to lower the foe(s) Speed by 1.	icy-wind	Ice	Special	55	0	15	95	allAdjacentFoes	0		0				2
+imprison	Imprison	Possessif	1	1	No foe can use any move known by the user.	imprison	Psychic	Status	0	0	10	true	self	0		0				3
+incinerate	Incinerate	Calcination	1	0	Destroys the foe(s) Berry/Gem.	incinerate	Fire	Special	60	0	15	100	allAdjacentFoes	0		0				5
+infernalparade	Infernal Parade	Cortège Funèbre	1	1	30% burn. 2× power if target is already statused.	infernal-parade	Ghost	Special	60	0	15	100	normal	0		1	65			8
+inferno	Inferno	Feu d’Enfer	1	1	100% chance to burn the target.	inferno	Fire	Special	100	0	5	50	normal	0		0				5
+infernooverdrive	Inferno Overdrive	Pyro-Explosion Cataclysmique	0	0	Power is equal to the base move's Z-Power.	inferno-overdrive	Fire	Physical	1	0	1	true	normal	0		0				
+infestation	Infestation	Harcèlement	1	1	Traps and damages the target for 4-5 turns.	infestation	Bug	Special	20	0	20	100	normal	1		0				6
+ingrain	Ingrain	Racines	1	1	Traps/grounds user; heals 1/16 max HP per turn.	ingrain	Grass	Status	0	0	20	true	self	0		0				3
+instruct	Instruct	Sommation	1	1	The target immediately uses its last used move.	instruct	Psychic	Status	0	0	15	true	normal	0		0				7
+iondeluge	Ion Deluge	Déluge Plasmique	0	0	Normal moves become Electric type this turn.	ion-deluge	Electric	Status	0	1	25	true	all	0		1				6
+irondefense	Iron Defense	Mur de Fer	1	1	Raises the user's Defense by 2.	iron-defense	Steel	Status	0	0	15	true	self	0		0				3
+ironhead	Iron Head	Tête de Fer	1	1	30% chance to make the target flinch.	iron-head	Steel	Physical	80	0	15	100	normal	1		0				4
+irontail	Iron Tail	Queue de Fer	1	1	30% chance to lower the target's Defense by 1.	iron-tail	Steel	Physical	100	0	15	75	normal	1		0				2
+ivycudgel	Ivy Cudgel	Massue Liane	1	0	High critical hit ratio. Type depends on user's form.	ivy-cudgel	Grass	Physical	100	0	10	100	normal	0		1				9
+jawlock	Jaw Lock	Croque Fort	1	1	Prevents both user and target from switching out.	jaw-lock	Dark	Physical	80	0	10	100	normal	1		0				8
+jetpunch	Jet Punch	Poing Sonique	1	1	Usually goes first.	jet-punch	Water	Physical	60	1	15	100	normal	1		0				9
+judgment	Judgment	Jugement	1	0	Type varies based on the held Plate.	judgment	Normal	Special	100	0	10	100	normal	0		1				4
+jumpkick	Jump Kick	Pied Sauté	0	0	User is hurt by 50% of its max HP if it misses.	jump-kick	Fighting	Physical	100	0	10	95	normal	1		0				1
+junglehealing	Jungle Healing	Selve Salvatrice	1	0	User and allies: healed 1/4 max HP, status cured.	jungle-healing	Grass	Status	0	0	10	true	allies	0		0				8
+karatechop	Karate Chop	Poing Karaté	0	0	High critical hit ratio.	karate-chop	Fighting	Physical	50	0	25	100	normal	1		0				1
+kinesis	Kinesis	Télékinésie	0	0	Lowers the target's accuracy by 1.	kinesis	Psychic	Status	0	0	15	80	normal	0		0				1
+kingsshield	King's Shield	Bouclier Royal	0	1	Protects from damaging attacks. Contact: -1 Atk.	kings-shield	Steel	Status	0	4	10	true	self	0		0			5	6
+knockoff	Knock Off	Sabotage	1	1	1.5× damage if foe holds an item. Removes item.	knock-off	Dark	Physical	65	0	20	100	normal	1		1				3
+kowtowcleave	Kowtow Cleave	Génusection	1	1	This move does not check accuracy.	kowtow-cleave	Dark	Physical	85	0	10	true	normal	1		0				9
+landswrath	Land's Wrath	Force Chtonienne	0	0	No additional effect. Hits adjacent foes.	lands-wrath	Ground	Physical	90	0	10	100	allAdjacentFoes	0		0				6
+laserfocus	Laser Focus	Affilage	0	0	Until the end of the next turn, user's moves crit.	laser-focus	Normal	Status	0	0	30	true	self	0		0				7
+lashout	Lash Out	Cent Rancunes	1	1	2× power if the user had a stat lowered this turn.	lash-out	Dark	Physical	75	0	5	100	normal	1		1				8
+lastresort	Last Resort	Dernier Recours	1	1	Fails unless each known move has been used.	last-resort	Normal	Physical	140	0	5	100	normal	1		0				4
+lastrespects	Last Respects	Hommage Posthume	1	1	+50 power for each time a party member fainted.	last-respects	Ghost	Physical	50	0	10	100	normal	0		1				9
+lavaplume	Lava Plume	Ébullilave	1	1	30% chance to burn adjacent Pokemon.	lava-plume	Fire	Special	80	0	15	100	allAdjacent	0		0				4
+leafage	Leafage	Feuillage	1	0	No additional effect.	leafage	Grass	Physical	40	0	40	100	normal	0		0				7
+leafblade	Leaf Blade	Lame Feuille	1	1	High critical hit ratio.	leaf-blade	Grass	Physical	90	0	15	100	normal	1		0				3
+leafstorm	Leaf Storm	Tempête Verte	1	1	Lowers the user's Sp. Atk by 2.	leaf-storm	Grass	Special	130	0	5	90	normal	0		0				4
+leaftornado	Leaf Tornado	Phytomixeur	0	0	50% chance to lower the target's accuracy by 1.	leaf-tornado	Grass	Special	65	0	10	90	normal	0		0				5
+leechlife	Leech Life	Vampirisme	1	1	User recovers 50% of the damage dealt.	leech-life	Bug	Physical	80	0	10	100	normal	1		0				1
+leechseed	Leech Seed	Vampigraine	1	1	1/8 of target's HP is restored to user every turn.	leech-seed	Grass	Status	0	0	10	90	normal	0		0				1
+leer	Leer	Groz’Yeux	1	0	Lowers the foe(s) Defense by 1.	leer	Normal	Status	0	0	30	100	allAdjacentFoes	0		0				1
+letssnuggleforever	Let's Snuggle Forever	Patati-Patattrape	0	0	No additional effect.	lets-snuggle-forever	Fairy	Physical	190	0	1	true	normal	1		0				7
+lick	Lick	Léchouille	1	0	30% chance to paralyze the target.	lick	Ghost	Physical	30	0	30	100	normal	1		0				1
+lifedew	Life Dew	Fontaine de Vie	1	1	Heals the user and its allies by 1/4 their max HP.	life-dew	Water	Status	0	0	10	true	allies	0		0				8
+lightofruin	Light of Ruin	Lumière du Néant	0	1	Has 1/2 recoil.	light-of-ruin	Fairy	Special	140	0	5	90	normal	0		0				6
+lightscreen	Light Screen	Mur Lumière	1	1	For 5 turns, special damage to allies is halved.	light-screen	Psychic	Status	0	0	30	true	allySide	0		0				1
+lightthatburnsthesky	Light That Burns the Sky	Apocalypsis Luminis	0	0	Physical if user's Atk > Sp. Atk. Ignores Abilities.	light-that-burns-the-sky	Psychic	Special	200	0	1	true	normal	0		1				7
+liquidation	Liquidation	Aqua-Brèche	1	1	20% chance to lower the target's Defense by 1.	liquidation	Water	Physical	85	0	10	100	normal	1		0				7
+lockon	Lock-On	Verrouillage	1	1	User's next move will not miss the target.	lock-on	Normal	Status	0	0	5	true	normal	0		0				2
+lovelykiss	Lovely Kiss	Grobisou	0	0	Causes the target to fall asleep.	lovely-kiss	Normal	Status	0	0	10	75	normal	0		0				1
+lowkick	Low Kick	Balayage	1	1	More power the heavier the target.	low-kick	Fighting	Physical	0	0	20	100	normal	1		1				1
+lowsweep	Low Sweep	Balayette	1	1	100% chance to lower the target's Speed by 1.	low-sweep	Fighting	Physical	65	0	20	100	normal	1		0				5
+luckychant	Lucky Chant	Air Veinard	0	0	For 5 turns, shields user's party from critical hits.	lucky-chant	Normal	Status	0	0	30	true	allySide	0		0				4
+luminacrash	Lumina Crash	Lumino-Impact	1	1	100% chance to lower the target's Sp. Def by 2.	lumina-crash	Psychic	Special	80	0	10	100	normal	0		0				9
+lunarblessing	Lunar Blessing	Prière Lunaire	1	0	User and allies: healed 1/4 max HP, status cured.	lunar-blessing	Psychic	Status	0	0	5	true	allies	0		0				8
+lunardance	Lunar Dance	Danse Lune	1	0	User faints. Next hurt Pkmn is cured, max HP/PP.	lunar-dance	Psychic	Status	0	0	10	true	self	0		0				4
+lunge	Lunge	Furie-Bond	1	1	100% chance to lower the target's Attack by 1.	lunge	Bug	Physical	80	0	15	100	normal	1		0				7
+lusterpurge	Luster Purge	Lumi-Éclat	1	1	50% chance to lower the target's Sp. Def by 1.	luster-purge	Psychic	Special	95	0	5	100	normal	0		0				3
+machpunch	Mach Punch	Mach Punch	1	1	Usually goes first.	mach-punch	Fighting	Physical	40	1	30	100	normal	1		0				2
+magicalleaf	Magical Leaf	Feuille Magik	1	0	This move does not check accuracy.	magical-leaf	Grass	Special	60	0	20	true	normal	0		0				3
+magicaltorque	Magical Torque	Crash Magique	0	0	30% chance to confuse the target.	magical-torque	Fairy	Physical	100	0	10	100	normal	0		0				9
+magiccoat	Magic Coat	Reflet Magik	0	0	Bounces back certain non-damaging moves.	magic-coat	Psychic	Status	0	4	15	true	self	0		0				3
+magicpowder	Magic Powder	Poudre Magique	1	1	Changes the target's type to Psychic.	magic-powder	Psychic	Status	0	0	20	100	normal	0		0				8
+magicroom	Magic Room	Zone Magique	1	1	For 5 turns, all held items have no effect.	magic-room	Psychic	Status	0	0	10	true	all	0		0				5
+magmastorm	Magma Storm	Vortex Magma	1	1	Traps and damages the target for 4-5 turns.	magma-storm	Fire	Special	100	0	5	75	normal	0		0				4
+magnetbomb	Magnet Bomb	Bombe Aimant	0	0	This move does not check accuracy.	magnet-bomb	Steel	Physical	60	0	20	true	normal	0		0				4
+magneticflux	Magnetic Flux	Magné-Contrôle	1	1	Raises Def, Sp. Def of allies with Plus/Minus by 1.	magnetic-flux	Electric	Status	0	0	20	true	allySide	0		0				6
+magnetrise	Magnet Rise	Vol Magnétik	1	1	For 5 turns, the user has immunity to Ground.	magnet-rise	Electric	Status	0	0	10	true	self	0		0				4
+magnitude	Magnitude	Ampleur	0	0	Hits adjacent Pokemon. Power varies; 2× on Dig.	magnitude	Ground	Physical	0	0	30	100	allAdjacent	0		1				2
+makeitrain	Make It Rain	Ruée d'Or	1	1	Lowers the user's Sp. Atk by 1. Hits foe(s).	make-it-rain	Steel	Special	120	0	5	100	allAdjacentFoes	0		0		95		9
+maliciousmoonsault	Malicious Moonsault	Dark Body Press	0	0	Damage doubles if the target used Minimize.	malicious-moonsault	Dark	Physical	180	0	1	true	normal	1		0				7
+malignantchain	Malignant Chain	Chaîne Malsaine	1	0	50% chance to badly poison the target.	malignant-chain	Poison	Special	100	0	5	100	normal	0		0				9
+matblock	Mat Block	Tatamigaeshi	0	0	Protects allies from damaging attacks. Turn 1 only.	mat-block	Fighting	Status	0	0	10	true	allySide	0		0				6
+matchagotcha	Matcha Gotcha	Mortier Matcha	1	1	20% burn. Recovers 50% dmg dealt. Thaws foe(s).	matcha-gotcha	Grass	Special	80	0	15	90	allAdjacentFoes	0		0				9
+maxairstream	Max Airstream	Aéromax	0	0	Base move affects power. Allies: +1 Speed.	max-airstream	Flying	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxdarkness	Max Darkness	Sinistromax	0	0	Base move affects power. Foes: -1 Sp. Def.	max-darkness	Dark	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxflare	Max Flare	Pyromax	0	0	Base move affects power. Starts Sun.	max-flare	Fire	Physical	100	0	10	true	adjacentFoe	0		0				8
+maxflutterby	Max Flutterby	Insectomax	0	0	Base move affects power. Foes: -1 Sp. Atk.	max-flutterby	Bug	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxgeyser	Max Geyser	Hydromax	0	0	Base move affects power. Starts Rain.	max-geyser	Water	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxguard	Max Guard	Gardomax	0	0	Protects user from moves & Max Moves this turn.	max-guard	Normal	Status	0	4	10	true	self	0		0				8
+maxhailstorm	Max Hailstorm	Cryomax	0	0	Base move affects power. Starts Hail.	max-hailstorm	Ice	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxknuckle	Max Knuckle	Pugilomax	0	0	Base move affects power. Allies: +1 Attack.	max-knuckle	Fighting	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxlightning	Max Lightning	Fulguromax	0	0	Base move affects power. Starts Electric Terrain.	max-lightning	Electric	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxmindstorm	Max Mindstorm	Psychomax	0	0	Base move affects power. Starts Psychic Terrain.	max-mindstorm	Psychic	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxooze	Max Ooze	Toxinomax	0	0	Base move affects power. Allies: +1 Sp. Atk.	max-ooze	Poison	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxovergrowth	Max Overgrowth	Phytomax	0	0	Base move affects power. Starts Grassy Terrain.	max-overgrowth	Grass	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxphantasm	Max Phantasm	Spectromax	0	0	Base move affects power. Foes: -1 Defense.	max-phantasm	Ghost	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxquake	Max Quake	Sismomax	0	0	Base move affects power. Allies: +1 Sp. Def.	max-quake	Ground	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxrockfall	Max Rockfall	Lithomax	0	0	Base move affects power. Starts Sandstorm.	max-rockfall	Rock	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxstarfall	Max Starfall	Enchantomax	0	0	Base move affects power. Starts Misty Terrain.	max-starfall	Fairy	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxsteelspike	Max Steelspike	Métallomax	0	0	Base move affects power. Allies: +1 Defense.	max-steelspike	Steel	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxstrike	Max Strike	Normalomax	0	0	Base move affects power. Foes: -1 Speed.	max-strike	Normal	Physical	10	0	10	true	adjacentFoe	0		0				8
+maxwyrmwind	Max Wyrmwind	Dracomax	0	0	Base move affects power. Foes: -1 Attack.	max-wyrmwind	Dragon	Physical	10	0	10	true	adjacentFoe	0		0				8
+meanlook	Mean Look	Regard Noir	1	1	Prevents the target from switching out.	mean-look	Normal	Status	0	0	5	true	normal	0		0				2
+meditate	Meditate	Yoga	0	0	Raises the user's Attack by 1.	meditate	Psychic	Status	0	0	40	true	self	0		0				1
+mefirst	Me First	Moi d’Abord	0	0	Copies a foe at 1.5× power. User must be faster.	me-first	Normal	Status	0	0	20	true	adjacentFoe	0		1				4
+megadrain	Mega Drain	Méga-Sangsue	1	0	User recovers 50% of the damage dealt.	mega-drain	Grass	Special	40	0	15	100	normal	0		0				1
+megahorn	Megahorn	Mégacorne	1	1	No additional effect.	megahorn	Bug	Physical	120	0	10	85	normal	1		0				2
+megakick	Mega Kick	Ultimawashi	1	1	No additional effect.	mega-kick	Normal	Physical	120	0	5	75	normal	1		0				1
+megapunch	Mega Punch	Ultimapoing	1	0	No additional effect.	mega-punch	Normal	Physical	80	0	20	85	normal	1		0				1
+memento	Memento	Souvenir	1	1	Lowers target's Attack, Sp. Atk by 2. User faints.	memento	Dark	Status	0	0	10	100	normal	0		0				3
+menacingmoonrazemaelstrom	Menacing Moonraze Maelstrom	Rayons Séléno-Explosifs	0	0	Ignores the Abilities of other Pokemon.	menacing-moonraze-maelstrom	Ghost	Special	200	0	1	true	normal	0		0				7
+metalburst	Metal Burst	Fulmifer	1	1	If hit by an attack, returns 1.5× damage.	metal-burst	Steel	Physical	0	0	10	100	scripted	0		1				4
+metalclaw	Metal Claw	Griffe Acier	1	0	10% chance to raise the user's Attack by 1.	metal-claw	Steel	Physical	50	0	35	95	normal	1		0				2
+metalsound	Metal Sound	Strido-Son	1	1	Lowers the target's Sp. Def by 2.	metal-sound	Steel	Status	0	0	40	85	normal	0		0		100		3
+meteorassault	Meteor Assault	Joute Astrale	0	1	User cannot move next turn.	meteor-assault	Fighting	Physical	150	0	5	100	normal	0		0	170			8
+meteorbeam	Meteor Beam	Laser Météore	1	1	Raises user's Sp. Atk by 1 on turn 1. Hits turn 2.	meteor-beam	Rock	Special	120	0	10	90	normal	0		0				8
+meteormash	Meteor Mash	Poing Météore	1	1	20% chance to raise the user's Attack by 1.	meteor-mash	Steel	Physical	90	0	10	90	normal	1		0				3
+metronome	Metronome	Métronome	1	0	Picks a random move.	metronome	Normal	Status	0	0	10	true	self	0		0				1
+mightycleave	Mighty Cleave	Lame Puissante	1	0	Bypasses protection without breaking it.	mighty-cleave	Rock	Physical	95	0	5	100	normal	1		0				9
+milkdrink	Milk Drink	Lait à Boire	1	1	Heals the user by 50% of its max HP.	milk-drink	Normal	Status	0	0	5	true	self	0		0				2
+mimic	Mimic	Copie	1	0	The last move the target used replaces this one.	mimic	Normal	Status	0	0	10	true	normal	0		0				1
+mindblown	Mind Blown	Caboche-Kaboum	0	0	User loses 50% max HP. Hits adjacent Pokemon.	mind-blown	Fire	Special	150	0	5	100	allAdjacent	0		0				7
+mindreader	Mind Reader	Lire-Esprit	0	0	User's next move will not miss the target.	mind-reader	Normal	Status	0	0	5	true	normal	0		0				2
+minimize	Minimize	Lilliput	1	1	Raises the user's evasiveness by 2.	minimize	Normal	Status	0	0	10	true	self	0		0				1
+miracleeye	Miracle Eye	Œil Miracle	0	0	Psychic hits Dark. Evasiveness ignored.	miracle-eye	Psychic	Status	0	0	40	true	normal	0		0				4
+mirrorcoat	Mirror Coat	Voile Miroir	1	1	If hit by special attack, returns double damage.	mirror-coat	Psychic	Special	0	-5	20	100	scripted	0		1				2
+mirrormove	Mirror Move	Mimique	0	0	User uses the target's last used move against it.	mirror-move	Flying	Status	0	0	20	true	normal	0		0				1
+mirrorshot	Mirror Shot	Miroi-Tir	0	0	30% chance to lower the target's accuracy by 1.	mirror-shot	Steel	Special	65	0	10	85	normal	0		0				4
+mist	Mist	Brume	1	0	For 5 turns, protects user's party from stat drops.	mist	Ice	Status	0	0	30	true	allySide	0		0				1
+mistball	Mist Ball	Ball’Brume	1	1	50% chance to lower the target's Sp. Atk by 1.	mist-ball	Psychic	Special	95	0	5	100	normal	0		0				3
+mistyexplosion	Misty Explosion	Explo-Brume	1	1	User faints. User on Misty Terrain: 1.5× power.	misty-explosion	Fairy	Special	100	0	5	100	allAdjacent	0		1				8
+mistyterrain	Misty Terrain	Champ Brumeux	1	1	5 turns. Can't status,-Dragon power vs grounded.	misty-terrain	Fairy	Status	0	0	10	true	all	0		1				6
+moonblast	Moonblast	Pouvoir Lunaire	1	1	30% chance to lower the target's Sp. Atk by 1.	moonblast	Fairy	Special	95	0	15	100	normal	0		0				6
+moongeistbeam	Moongeist Beam	Rayon Spectral	1	0	Ignores the Abilities of other Pokemon.	moongeist-beam	Ghost	Special	100	0	5	100	normal	0		0				7
+moonlight	Moonlight	Rayon Lune	1	1	Heals the user by a weather-dependent amount.	moonlight	Fairy	Status	0	0	5	true	self	0		0				2
+morningsun	Morning Sun	Aurore	1	1	Heals the user by a weather-dependent amount.	morning-sun	Normal	Status	0	0	5	true	self	0		0				2
+mortalspin	Mortal Spin	Toupie Éclat	1	1	Poisons foes, frees user from hazards/bind/leech.	mortal-spin	Poison	Physical	30	0	15	100	allAdjacentFoes	1		0				9
+mountaingale	Mountain Gale	Bise Glaciaire	1	1	30% chance to make the target flinch.	mountain-gale	Ice	Physical	100	0	10	85	normal	0		0	120			8
+mudbomb	Mud Bomb	Boue-Bombe	0	0	30% chance to lower the target's accuracy by 1.	mud-bomb	Ground	Special	65	0	10	85	normal	0		0				4
+muddywater	Muddy Water	Ocroupi	1	1	30% chance to lower the foe(s) accuracy by 1.	muddy-water	Water	Special	90	0	10	85	allAdjacentFoes	0		0				3
+mudshot	Mud Shot	Tir de Boue	1	1	100% chance to lower the target's Speed by 1.	mud-shot	Ground	Special	55	0	15	95	normal	0		0				3
+mudslap	Mud-Slap	Coud’Boue	1	1	100% chance to lower the target's accuracy by 1.	mud-slap	Ground	Special	20	0	10	100	normal	0		0				2
+mudsport	Mud Sport	Lance-Boue	0	0	For 5 turns, Electric-type attacks have 1/3 power.	mud-sport	Ground	Status	0	0	15	true	all	0		1				3
+multiattack	Multi-Attack	Coup Varia-Type	0	0	Type varies based on the held Memory.	multi-attack	Normal	Physical	120	0	10	100	normal	1		1				7
+mysticalfire	Mystical Fire	Feu Ensorcelé	1	1	100% chance to lower the target's Sp. Atk by 1.	mystical-fire	Fire	Special	75	0	10	100	normal	0		0				6
+mysticalpower	Mystical Power	Force Mystique	1	0	100% chance to raise the user's Sp. Atk by 1.	mystical-power	Psychic	Special	70	0	10	90	normal	0		0				8
+nastyplot	Nasty Plot	Machination	1	1	Raises the user's Sp. Atk by 2.	nasty-plot	Dark	Status	0	0	20	true	self	0		0				4
+naturalgift	Natural Gift	Don Naturel	0	0	Power and type depends on the user's Berry.	natural-gift	Normal	Physical	0	0	15	100	normal	0		1				4
+naturepower	Nature Power	Force Nature	0	0	Attack depends on terrain (default Tri Attack).	nature-power	Normal	Status	0	0	20	true	normal	0		0				3
+naturesmadness	Nature's Madness	Ire de la Nature	0	0	Does damage equal to 1/2 target's current HP.	natures-madness	Fairy	Special	0	0	10	90	normal	0		1				7
+needlearm	Needle Arm	Poing Dard	0	0	30% chance to make the target flinch.	needle-arm	Grass	Physical	60	0	15	100	normal	1		0				3
+neverendingnightmare	Never-Ending Nightmare	Appel des Ombres Éternelles	0	0	Power is equal to the base move's Z-Power.	never-ending-nightmare	Ghost	Physical	1	0	1	true	normal	0		0				
+nightdaze	Night Daze	Explonuit	1	1	40% chance to lower the target's accuracy by 1.	night-daze	Dark	Special	85	0	10	95	normal	0		0	90			5
+nightmare	Nightmare	Cauchemar	0	0	A sleeping target is hurt by 1/4 max HP per turn.	nightmare	Ghost	Status	0	0	15	100	normal	0		0				2
+nightshade	Night Shade	Ombre Nocturne	1	1	Does damage equal to the user's level.	night-shade	Ghost	Special	0	0	15	100	normal	0		1				1
+nightslash	Night Slash	Tranche-Nuit	1	1	High critical hit ratio.	night-slash	Dark	Physical	70	0	15	100	normal	1		0			20	4
+nihillight	Nihil Light	Lux Nihilum	0	0		nihil-light	Dragon	Special	100	0	10	100	allAdjacentFoes	0		0			5	9
+nobleroar	Noble Roar	Râle Mâle	1	1	Lowers the target's Attack and Sp. Atk by 1.	noble-roar	Normal	Status	0	0	30	100	normal	0		0				6
+noretreat	No Retreat	Ultime Bastion	1	1	Raises all stats by 1 (not acc/eva). Traps user.	no-retreat	Fighting	Status	0	0	5	true	self	0		0				8
+noxioustorque	Noxious Torque	Crash Toxique	0	0	30% chance to poison the target.	noxious-torque	Poison	Physical	100	0	10	100	normal	0		0				9
+nuzzle	Nuzzle	Frotte-Frimousse	1	1	100% chance to paralyze the target.	nuzzle	Electric	Physical	20	0	20	100	normal	1		0				6
+oblivionwing	Oblivion Wing	Mort’Ailes	0	0	User recovers 75% of the damage dealt.	oblivion-wing	Flying	Special	80	0	10	100	any	0		0				6
+obstruct	Obstruct	Blocage	0	0	Protects from damaging attacks. Contact: -2 Def.	obstruct	Dark	Status	0	4	10	100	self	0		0			5	8
+oceanicoperetta	Oceanic Operetta	Symphonie des Ondines	0	0	No additional effect.	oceanic-operetta	Water	Special	195	0	1	true	normal	0		0				7
+octazooka	Octazooka	Octazooka	0	0	50% chance to lower the target's accuracy by 1.	octazooka	Water	Special	65	0	10	85	normal	0		0				2
+octolock	Octolock	Octoprise	0	1	Traps target, lowers Def and SpD by 1 each turn.	octolock	Fighting	Status	0	0	15	100	normal	0		0				8
+odorsleuth	Odor Sleuth	Flair	0	0	Fighting, Normal hit Ghost. Evasiveness ignored.	odor-sleuth	Normal	Status	0	0	40	true	normal	0		0				3
+ominouswind	Ominous Wind	Vent Mauvais	0	0	10% chance to raise all stats by 1 (not acc/eva).	ominous-wind	Ghost	Special	60	0	5	100	normal	0		0				4
+orderup	Order Up	Plat du Jour	1	1	Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe.	order-up	Dragon	Physical	80	0	10	100	normal	0		0				9
+originpulse	Origin Pulse	Onde Originelle	1	0	No additional effect. Hits adjacent foes.	origin-pulse	Water	Special	110	0	10	85	allAdjacentFoes	0		0				6
+outrage	Outrage	Colère	1	1	Lasts 2-3 turns. Confuses the user afterwards.	outrage	Dragon	Physical	120	0	10	100	randomNormal	1		0				2
+overdrive	Overdrive	Overdrive	1	1	No additional effect. Hits foe(s).	overdrive	Electric	Special	80	0	10	100	allAdjacentFoes	0		0				8
+overheat	Overheat	Surchauffe	1	1	Lowers the user's Sp. Atk by 2.	overheat	Fire	Special	130	0	5	90	normal	0		0				3
+painsplit	Pain Split	Balance	1	1	Shares HP of user and target equally.	pain-split	Normal	Status	0	0	20	true	normal	0		0				2
+paraboliccharge	Parabolic Charge	Parabocharge	1	1	User recovers 50% of the damage dealt.	parabolic-charge	Electric	Special	65	0	20	100	allAdjacent	0		0				6
+partingshot	Parting Shot	Dernier Mot	1	1	Lowers target's Atk, Sp. Atk by 1. User switches.	parting-shot	Dark	Status	0	0	20	100	normal	0		0				6
+payback	Payback	Représailles	1	1	Power doubles if the user moves after the target.	payback	Dark	Physical	50	0	10	100	normal	1		1				4
+payday	Pay Day	Jackpot	1	0	Scatters coins.	pay-day	Normal	Physical	40	0	20	100	normal	0		0				1
+peck	Peck	Picpic	1	0	No additional effect.	peck	Flying	Physical	35	0	35	100	any	1		0				1
+perishsong	Perish Song	Requiem	1	1	All active Pokemon will faint in 3 turns.	perish-song	Normal	Status	0	0	5	true	all	0		0				2
+petalblizzard	Petal Blizzard	Tempête Florale	1	1	No additional effect. Hits adjacent Pokemon.	petal-blizzard	Grass	Physical	90	0	15	100	allAdjacent	0		0				6
+petaldance	Petal Dance	Danse Fleurs	1	1	Lasts 2-3 turns. Confuses the user afterwards.	petal-dance	Grass	Special	120	0	10	100	randomNormal	1		0				1
+phantomforce	Phantom Force	Hantise	1	1	Disappears turn 1. Hits turn 2. Breaks protection.	phantom-force	Ghost	Physical	90	0	10	100	normal	1		0				6
+photongeyser	Photon Geyser	Photo-Geyser	1	0	Physical if user's Atk > Sp. Atk. Ignores Abilities.	photon-geyser	Psychic	Special	100	0	5	100	normal	0		1				7
+pikapapow	Pika Papow	Pika-Fracas	0	0	Max happiness: 102 power. Can't miss.	pika-papow	Electric	Special	0	0	20	true	normal	0		1				7
+pinmissile	Pin Missile	Dard-Nuée	1	1	Hits 2-5 times in one turn.	pin-missile	Bug	Physical	25	0	20	95	normal	0	[2, 5]	0				1
+plasmafists	Plasma Fists	Plasma Punch	0	0	Normal moves become Electric type this turn.	plasma-fists	Electric	Physical	100	0	15	100	normal	1		0				7
+playnice	Play Nice	Camaraderie	1	0	Lowers the target's Attack by 1.	play-nice	Normal	Status	0	0	20	true	normal	0		0				6
+playrough	Play Rough	Câlinerie	1	1	10% chance to lower the target's Attack by 1.	play-rough	Fairy	Physical	90	0	10	90	normal	1		0				6
+pluck	Pluck	Picore	1	1	User steals and eats the target's Berry.	pluck	Flying	Physical	60	0	20	100	any	1		0				4
+poisonfang	Poison Fang	Crochet Venin	1	1	50% chance to badly poison the target.	poison-fang	Poison	Physical	50	0	15	100	normal	1		0				3
+poisongas	Poison Gas	Gaz Toxik	1	0	Poisons the foe(s).	poison-gas	Poison	Status	0	0	40	90	allAdjacentFoes	0		0				1
+poisonjab	Poison Jab	Direct Toxik	1	1	30% chance to poison the target.	poison-jab	Poison	Physical	80	0	20	100	normal	1		0				4
+poisonpowder	Poison Powder	Poudre Toxik	1	1	Poisons the target.	poison-powder	Poison	Status	0	0	35	75	normal	0		0				1
+poisonsting	Poison Sting	Dard-Venin	1	0	30% chance to poison the target.	poison-sting	Poison	Physical	15	0	35	100	normal	0		0				1
+poisontail	Poison Tail	Queue-Poison	1	0	High critical hit ratio. 10% chance to poison.	poison-tail	Poison	Physical	50	0	25	100	normal	1		0				3
+pollenpuff	Pollen Puff	Boule Pollen	1	1	If the target is an ally, heals 50% of its max HP.	pollen-puff	Bug	Special	90	0	15	100	normal	0		0				7
+poltergeist	Poltergeist	Esprit Frappeur	1	1	Fails if the target has no held item.	poltergeist	Ghost	Physical	110	0	5	90	normal	0		0				8
+populationbomb	Population Bomb	Prolifération	1	1	Hits 10 times. Each hit can miss.	population-bomb	Normal	Physical	20	0	10	90	normal	1	10	0				9
+pounce	Pounce	Bond	1	1	100% chance to lower the target's Speed by 1.	pounce	Bug	Physical	50	0	20	100	normal	1		0				9
+pound	Pound	Écras’Face	1	1	No additional effect.	pound	Normal	Physical	40	0	35	100	normal	1		0				1
+powder	Powder	Nuée de Poudre	0	0	If using a Fire move, target loses 1/4 max HP.	powder	Bug	Status	0	1	20	100	normal	0		0				6
+powdersnow	Powder Snow	Poudreuse	1	0	10% chance to freeze the foe(s).	powder-snow	Ice	Special	40	0	25	100	allAdjacentFoes	0		0				2
+powergem	Power Gem	Rayon Gemme	1	1	No additional effect.	power-gem	Rock	Special	80	0	20	100	normal	0		0				4
+powershift	Power Shift	Échange Force	0	1	Switches user's Attack and Defense stats.	power-shift	Normal	Status	0	0	10	true	self	0		0				8
+powersplit	Power Split	Partage Force	1	1	Averages Attack and Sp. Atk stats with target.	power-split	Psychic	Status	0	0	10	true	normal	0		0				5
+powerswap	Power Swap	Permuforce	1	1	Swaps Attack and Sp. Atk stat stages with target.	power-swap	Psychic	Status	0	0	10	true	normal	0		0				4
+powertrick	Power Trick	Astuce Force	1	1	Switches user's Attack and Defense stats.	power-trick	Psychic	Status	0	0	10	true	self	0		0				4
+powertrip	Power Trip	Arrogance	1	1	 + 20 power for each of the user's stat boosts.	power-trip	Dark	Physical	20	0	10	100	normal	1		1				7
+poweruppunch	Power-Up Punch	Poing Boost	0	0	100% chance to raise the user's Attack by 1.	power-up-punch	Fighting	Physical	40	0	20	100	normal	1		0				6
+powerwhip	Power Whip	Mégafouet	1	1	No additional effect.	power-whip	Grass	Physical	120	0	10	85	normal	1		0				4
+precipiceblades	Precipice Blades	Lame Pangéenne	1	0	No additional effect. Hits adjacent foes.	precipice-blades	Ground	Physical	120	0	10	85	allAdjacentFoes	0		0				6
+present	Present	Cadeau	1	0	40, 80, 120 power, or heals target 1/4 max HP.	present	Normal	Physical	0	0	15	90	normal	0		1				2
+prismaticlaser	Prismatic Laser	Laser Prisme	1	0	User cannot move next turn.	prismatic-laser	Psychic	Special	160	0	10	100	normal	0		0				7
+protect	Protect	Abri	1	1	Prevents moves from affecting the user this turn.	protect	Normal	Status	0	4	10	true	self	0		0			5	2
+psybeam	Psybeam	Rafale Psy	1	0	10% chance to confuse the target.	psybeam	Psychic	Special	65	0	20	100	normal	0		0				1
+psyblade	Psyblade	Lame Psychique	1	0	During Electric Terrain: 1.5× power.	psyblade	Psychic	Physical	80	0	15	100	normal	1		1				9
+psychic	Psychic	Psyko	1	1	10% chance to lower the target's Sp. Def by 1.	psychic	Psychic	Special	90	0	10	100	normal	0		0				1
+psychicfangs	Psychic Fangs	Psycho-Croc	1	1	Destroys screens, unless the target is immune.	psychic-fangs	Psychic	Physical	85	0	10	100	normal	1		0				7
+psychicnoise	Psychic Noise	Dissonance Psy	1	1	For 2 turns, the target is prevented from healing.	psychic-noise	Psychic	Special	75	0	10	100	normal	0		0				9
+psychicterrain	Psychic Terrain	Champ Psychique	1	1	5 turns. Grounded: +Psychic power, priority-safe.	psychic-terrain	Psychic	Status	0	0	10	true	all	0		1				7
+psychoboost	Psycho Boost	Psycho-Boost	1	0	Lowers the user's Sp. Atk by 2.	psycho-boost	Psychic	Special	140	0	5	90	normal	0		0				3
+psychocut	Psycho Cut	Coupe Psycho	1	1	High critical hit ratio.	psycho-cut	Psychic	Physical	70	0	20	100	normal	0		0				4
+psychoshift	Psycho Shift	Échange Psy	0	0	Transfers the user's status ailment to the target.	psycho-shift	Psychic	Status	0	0	10	100	normal	0		0				4
+psychup	Psych Up	Boost	1	1	Copies the target's current stat stages.	psych-up	Normal	Status	0	0	10	true	normal	0		0				2
+psyshieldbash	Psyshield Bash	Sprint Bouclier	1	1	100% chance to raise the user's Defense by 1.	psyshield-bash	Psychic	Physical	70	0	10	90	normal	1		0	90			8
+psyshock	Psyshock	Choc Psy	1	1	Damages target based on Defense, not Sp. Def.	psyshock	Psychic	Special	80	0	10	100	normal	0		0				5
+psystrike	Psystrike	Frappe Psy	1	0	Damages target based on Defense, not Sp. Def.	psystrike	Psychic	Special	100	0	10	100	normal	0		0				5
+psywave	Psywave	Vague Psy	0	0	Random damage equal to 0.5×-1.5× user's level.	psywave	Psychic	Special	0	0	15	100	normal	0		1				1
+pulverizingpancake	Pulverizing Pancake	Gare au Ronflex	0	0	No additional effect.	pulverizing-pancake	Normal	Physical	210	0	1	true	normal	1		0				7
+punishment	Punishment	Punition	0	0	60 power +20 for each of the target's stat boosts.	punishment	Dark	Physical	0	0	5	100	normal	1		1				4
+purify	Purify	Purification	0	0	Cures target's status; heals user 1/2 max HP if so.	purify	Poison	Status	0	0	20	true	normal	0		0			5	7
+pursuit	Pursuit	Poursuite	0	0	If a foe is switching out, hits it at 2× power.	pursuit	Dark	Physical	40	0	20	100	normal	1		1				2
+pyroball	Pyro Ball	Ballon Brûlant	1	1	10% chance to burn the target. Thaws user.	pyro-ball	Fire	Physical	120	0	5	90	normal	0		0				8
+quash	Quash	À la Queue	1	1	Forces the target to move last this turn.	quash	Dark	Status	0	0	15	100	normal	0		0				5
+quickattack	Quick Attack	Vive-Attaque	1	1	Usually goes first.	quick-attack	Normal	Physical	40	1	30	100	normal	1		0				1
+quickguard	Quick Guard	Prévention	1	1	Protects allies from priority attacks this turn.	quick-guard	Fighting	Status	0	3	15	true	allySide	0		0				5
+quiverdance	Quiver Dance	Papillodanse	1	1	Raises the user's Sp. Atk, Sp. Def, Speed by 1.	quiver-dance	Bug	Status	0	0	20	true	self	0		0				5
+rage	Rage	Frénésie	0	0	Raises the user's Attack by 1 if hit during use.	rage	Normal	Physical	20	0	20	100	normal	1		0				1
+ragefist	Rage Fist	Poing de Colère	1	1	+50 power for each time user was hit. Max 6 hits.	rage-fist	Ghost	Physical	50	0	10	100	normal	1		1				9
+ragepowder	Rage Powder	Poudre Fureur	1	1	The foes' moves target the user on the turn used.	rage-powder	Bug	Status	0	2	20	true	self	0		0				5
+ragingbull	Raging Bull	Taurogne	1	1	Destroys screens. Type depends on user's form.	raging-bull	Normal	Physical	90	0	10	100	normal	1		1				9
+ragingfury	Raging Fury	Grand Courroux	1	1	Lasts 2-3 turns. Confuses the user afterwards.	raging-fury	Fire	Physical	120	0	10	100	randomNormal	0		0				8
+raindance	Rain Dance	Danse Pluie	1	1	For 5 turns, heavy rain powers Water moves.	rain-dance	Water	Status	0	0	5	true	all	0		0				2
+rapidspin	Rapid Spin	Tour Rapide	1	1	Free user from hazards/bind/Leech Seed; +1 Spe.	rapid-spin	Normal	Physical	50	0	40	100	normal	1		0				2
+razorleaf	Razor Leaf	Tranch’Herbe	1	0	High critical hit ratio. Hits adjacent foes.	razor-leaf	Grass	Physical	55	0	25	95	allAdjacentFoes	0		0				1
+razorshell	Razor Shell	Coqui-Lame	1	1	50% chance to lower the target's Defense by 1.	razor-shell	Water	Physical	75	0	10	95	normal	1		0				5
+razorwind	Razor Wind	Coupe-Vent	0	0	Charges, then hits foe(s) turn 2. High crit ratio.	razor-wind	Normal	Special	80	0	10	100	allAdjacentFoes	0		0				1
+recover	Recover	Soin	1	1	Heals the user by 50% of its max HP.	recover	Normal	Status	0	0	5	true	self	0		0				1
+recycle	Recycle	Recyclage	1	1	Restores the item the user last used.	recycle	Normal	Status	0	0	10	true	self	0		0				3
+reflect	Reflect	Protection	1	1	For 5 turns, physical damage to allies is halved.	reflect	Psychic	Status	0	0	20	true	allySide	0		0				1
+reflecttype	Reflect Type	Copie-Type	1	1	User becomes the same type as the target.	reflect-type	Normal	Status	0	0	15	true	normal	0		0				5
+refresh	Refresh	Régénération	0	0	User cures its burn, poison, or paralysis.	refresh	Normal	Status	0	0	20	true	self	0		0				3
+relicsong	Relic Song	Chant Antique	1	0	10% chance to sleep foe(s). Meloetta transforms.	relic-song	Normal	Special	75	0	10	100	allAdjacentFoes	0		0				5
+rest	Rest	Repos	1	1	User sleeps 2 turns and restores HP and status.	rest	Psychic	Status	0	0	5	true	self	0		0				1
+retaliate	Retaliate	Vengeance	1	0	Power doubles if an ally fainted last turn.	retaliate	Normal	Physical	70	0	5	100	normal	1		1				5
+return	Return	Retour	0	0	Max 102 power at maximum Happiness.	return	Normal	Physical	0	0	20	100	normal	1		1				2
+revelationdance	Revelation Dance	Danse Éveil	1	0	Type varies based on the user's primary type.	revelation-dance	Normal	Special	90	0	15	100	normal	0		1	100			7
+revenge	Revenge	Vendetta	0	0	Power doubles if user is damaged by the target.	revenge	Fighting	Physical	60	-4	10	100	normal	1		1				3
+reversal	Reversal	Contre	1	1	More power the less HP the user has left.	reversal	Fighting	Physical	0	0	15	100	normal	1		1				2
+revivalblessing	Revival Blessing	Second Souffle	1	1	Revives a fainted Pokemon to 50% HP.	revival-blessing	Normal	Status	0	0	1	true	self	0		0				9
+risingvoltage	Rising Voltage	Monte-Tension	1	1	2× power if target is grounded in Electric Terrain.	rising-voltage	Electric	Special	70	0	20	100	normal	0		1				8
+roar	Roar	Hurlement	1	1	Forces the target to switch to a random ally.	roar	Normal	Status	0	-6	20	true	normal	0		0				1
+roaroftime	Roar of Time	Hurle-Temps	1	0	User cannot move next turn.	roar-of-time	Dragon	Special	150	0	5	90	normal	0		0				4
+rockblast	Rock Blast	Boule Roc	1	1	Hits 2-5 times in one turn.	rock-blast	Rock	Physical	25	0	10	90	normal	0	[2, 5]	0				3
+rockclimb	Rock Climb	Escalade	0	0	20% chance to confuse the target.	rock-climb	Normal	Physical	90	0	20	85	normal	1		0				4
+rockpolish	Rock Polish	Poliroche	1	1	Raises the user's Speed by 2.	rock-polish	Rock	Status	0	0	20	true	self	0		0				4
+rockslide	Rock Slide	Éboulement	1	1	30% chance to make the foe(s) flinch.	rock-slide	Rock	Physical	75	0	10	90	allAdjacentFoes	0		0		95		1
+rocksmash	Rock Smash	Éclate-Roc	1	0	50% chance to lower the target's Defense by 1.	rock-smash	Fighting	Physical	40	0	15	100	normal	1		0				2
+rockthrow	Rock Throw	Jet-Pierres	1	0	No additional effect.	rock-throw	Rock	Physical	50	0	15	90	normal	0		0				1
+rocktomb	Rock Tomb	Tomberoche	1	1	100% chance to lower the target's Speed by 1.	rock-tomb	Rock	Physical	60	0	15	95	normal	0		0				3
+rockwrecker	Rock Wrecker	Roc-Boulet	1	1	User cannot move next turn.	rock-wrecker	Rock	Physical	150	0	5	90	normal	0		0				4
+roleplay	Role Play	Imitation	1	1	User replaces its Ability with the target's.	role-play	Psychic	Status	0	0	10	true	normal	0		0				3
+rollingkick	Rolling Kick	Mawashi Geri	0	0	30% chance to make the target flinch.	rolling-kick	Fighting	Physical	60	0	15	85	normal	1		0				1
+rollout	Rollout	Roulade	1	0	Power doubles with each hit. Repeats for 5 turns.	rollout	Rock	Physical	30	0	20	90	normal	1		1				2
+roost	Roost	Atterrissage	1	1	Heals 50% HP. Flying-type removed 'til turn ends.	roost	Flying	Status	0	0	5	true	self	0		0				4
+rototiller	Rototiller	Fertilisation	0	0	Raises Atk/Sp. Atk of grounded Grass types by 1.	rototiller	Ground	Status	0	0	10	true	all	0		0				6
+round	Round	Chant Canon	1	1	Power doubles if others used Round this turn.	round	Normal	Special	60	0	15	100	normal	0		1				5
+ruination	Ruination	Cataclysme	1	0	Does damage equal to 1/2 target's current HP.	ruination	Dark	Special	0	0	10	90	normal	0		1				9
+sacredfire	Sacred Fire	Feu Sacré	1	0	50% chance to burn the target. Thaws user.	sacred-fire	Fire	Physical	100	0	5	95	normal	0		0				2
+sacredsword	Sacred Sword	Lame Sainte	1	1	Ignores the target's stat stage changes.	sacred-sword	Fighting	Physical	90	0	15	100	normal	1		0				5
+safeguard	Safeguard	Rune Protect	1	1	For 5 turns, protects user's party from status.	safeguard	Normal	Status	0	0	25	true	allySide	0		0				2
+saltcure	Salt Cure	Salaison	1	1	Deals 1/8 max HP each turn; 1/4 on Steel, Water.	salt-cure	Rock	Physical	40	0	15	100	normal	0		0				9
+sandattack	Sand Attack	Jet de Sable	1	0	Lowers the target's accuracy by 1.	sand-attack	Ground	Status	0	0	15	100	normal	0		0				1
+sandsearstorm	Sandsear Storm	Typhon Pyrosable	1	0	20% chance to burn foe(s). Can't miss in rain.	sandsear-storm	Ground	Special	100	0	10	80	allAdjacentFoes	0		1				8
+sandstorm	Sandstorm	Tempête de Sable	1	1	For 5 turns, a sandstorm rages. Rock: 1.5× SpD.	sandstorm	Rock	Status	0	0	10	true	all	0		0			5	2
+sandtomb	Sand Tomb	Tourbi-Sable	1	1	Traps and damages the target for 4-5 turns.	sand-tomb	Ground	Physical	35	0	15	85	normal	0		0				3
+sappyseed	Sappy Seed	Évo-Écolo	0	0	Summons Leech Seed.	sappy-seed	Grass	Physical	100	0	10	90	normal	0		0				7
+savagespinout	Savage Spin-Out	Cocon Fatal	0	0	Power is equal to the base move's Z-Power.	savage-spin-out	Bug	Physical	1	0	1	true	normal	0		0				
+scald	Scald	Ébullition	1	1	30% chance to burn the target. Thaws target.	scald	Water	Special	80	0	15	100	normal	0		0				5
+scaleshot	Scale Shot	Rafale Écailles	1	1	Hits 2-5 times. User: -1 Def, +1 Spe after last hit.	scale-shot	Dragon	Physical	25	0	20	90	normal	0	[2, 5]	0				8
+scaryface	Scary Face	Grimace	1	1	Lowers the target's Speed by 2.	scary-face	Normal	Status	0	0	10	100	normal	0		0				2
+scorchingsands	Scorching Sands	Sable Ardent	1	1	30% chance to burn the target. Thaws target.	scorching-sands	Ground	Special	70	0	10	100	normal	0		0				8
+scratch	Scratch	Griffe	1	0	No additional effect.	scratch	Normal	Physical	40	0	35	100	normal	1		0				1
+screech	Screech	Grincement	1	1	Lowers the target's Defense by 2.	screech	Normal	Status	0	0	40	85	normal	0		0		100		1
+searingshot	Searing Shot	Incendie	0	0	30% chance to burn adjacent Pokemon.	searing-shot	Fire	Special	100	0	5	100	allAdjacent	0		0				5
+searingsunrazesmash	Searing Sunraze Smash	Hélio-Choc Dévastateur	0	0	Ignores the Abilities of other Pokemon.	searing-sunraze-smash	Steel	Physical	200	0	1	true	normal	1		0				7
+secretpower	Secret Power	Force Cachée	0	0	Effect varies with terrain. (30% paralysis chance)	secret-power	Normal	Physical	70	0	20	100	normal	0		1				3
+secretsword	Secret Sword	Lame Ointe	1	0	Damages target based on Defense, not Sp. Def.	secret-sword	Fighting	Special	85	0	10	100	normal	0		0				5
+seedbomb	Seed Bomb	Canon Graine	1	1	No additional effect.	seed-bomb	Grass	Physical	80	0	15	100	normal	0		0				4
+seedflare	Seed Flare	Fulmigraine	1	0	40% chance to lower the target's Sp. Def by 2.	seed-flare	Grass	Special	120	0	5	85	normal	0		0				4
+seismictoss	Seismic Toss	Frappe Atlas	1	1	Does damage equal to the user's level.	seismic-toss	Fighting	Physical	0	0	20	100	normal	1		1				1
+selfdestruct	Self-Destruct	Destruction	1	1	Hits adjacent Pokemon. The user faints.	self-destruct	Normal	Physical	200	0	5	100	allAdjacent	0		0				1
+shadowball	Shadow Ball	Ball’Ombre	1	1	20% chance to lower the target's Sp. Def by 1.	shadow-ball	Ghost	Special	80	0	15	100	normal	0		0				2
+shadowbone	Shadow Bone	Os Ombre	0	0	20% chance to lower the target's Defense by 1.	shadow-bone	Ghost	Physical	85	0	10	100	normal	0		0				7
+shadowclaw	Shadow Claw	Griffe Ombre	1	1	High critical hit ratio.	shadow-claw	Ghost	Physical	70	0	15	100	normal	1		0				4
+shadowforce	Shadow Force	Revenant	1	0	Disappears turn 1. Hits turn 2. Breaks protection.	shadow-force	Ghost	Physical	120	0	5	100	normal	1		0				4
+shadowpunch	Shadow Punch	Poing Ombre	1	1	This move does not check accuracy.	shadow-punch	Ghost	Physical	60	0	20	true	normal	1		0				3
+shadowsneak	Shadow Sneak	Ombre Portée	1	1	Usually goes first.	shadow-sneak	Ghost	Physical	40	1	30	100	normal	1		0				4
+sharpen	Sharpen	Affûtage	0	0	Raises the user's Attack by 1.	sharpen	Normal	Status	0	0	30	true	self	0		0				1
+shatteredpsyche	Shattered Psyche	Psycho-Pulvérisation EX	0	0	Power is equal to the base move's Z-Power.	shattered-psyche	Psychic	Physical	1	0	1	true	normal	0		0				
+shedtail	Shed Tail	Queulonage	1	1	User takes 1/2 its max HP to pass a substitute.	shed-tail	Normal	Status	0	0	10	true	self	0		0				9
+sheercold	Sheer Cold	Glaciation	1	1	OHKOs non-Ice targets. Fails if user's lower level.	sheer-cold	Ice	Special	0	0	5	30	normal	0		0				3
+shellsidearm	Shell Side Arm	Kokiyarme	1	1	20% psn. Physical+contact if it would be stronger.	shell-side-arm	Poison	Special	90	0	10	100	normal	0		1				8
+shellsmash	Shell Smash	Exuviation	1	1	Lowers Def, SpD by 1; raises Atk, SpA, Spe by 2.	shell-smash	Normal	Status	0	0	15	true	self	0		0				5
+shelltrap	Shell Trap	Carapiège	0	0	User must take physical damage before moving.	shell-trap	Fire	Special	150	-3	5	100	allAdjacentFoes	0		0			10	7
+shelter	Shelter	Mur Fumigène	1	1	Raises the user's Defense by 2.	shelter	Steel	Status	0	0	10	true	self	0		0				8
+shiftgear	Shift Gear	Chgt Vitesse	1	1	Raises the user's Speed by 2 and Attack by 1.	shift-gear	Steel	Status	0	0	10	true	self	0		0				5
+shockwave	Shock Wave	Onde de Choc	1	0	This move does not check accuracy.	shock-wave	Electric	Special	60	0	20	true	normal	0		0				3
+shoreup	Shore Up	Amass’Sable	1	0	User restores 1/2 its max HP; 2/3 in Sandstorm.	shore-up	Ground	Status	0	0	5	true	self	0		0				7
+signalbeam	Signal Beam	Rayon Signal	0	0	10% chance to confuse the target.	signal-beam	Bug	Special	75	0	15	100	normal	0		0				3
+silktrap	Silk Trap	Piège de Fil	1	0	Protects from damaging attacks. Contact: -1 Spe.	silk-trap	Bug	Status	0	4	10	true	self	0		0				9
+silverwind	Silver Wind	Vent Argenté	0	0	10% chance to raise all stats by 1 (not acc/eva).	silver-wind	Bug	Special	60	0	5	100	normal	0		0				3
+simplebeam	Simple Beam	Rayon Simple	1	1	The target's Ability becomes Simple.	simple-beam	Normal	Status	0	0	15	100	normal	0		0				5
+sing	Sing	Berceuse	1	1	Causes the target to fall asleep.	sing	Normal	Status	0	0	15	55	normal	0		0				1
+sinisterarrowraid	Sinister Arrow Raid	Fureur des Plumes Spectrales	0	0	No additional effect.	sinister-arrow-raid	Ghost	Physical	180	0	1	true	normal	0		0				7
+sizzlyslide	Sizzly Slide	Évo-Flambo	0	0	100% chance to burn the foe.	sizzly-slide	Fire	Physical	60	0	20	100	normal	1		0				7
+sketch	Sketch	Gribouille	1	0	Permanently copies the last move target used.	sketch	Normal	Status	0	0	1	true	normal	0		0				2
+skillswap	Skill Swap	Échange	1	1	The user and the target trade Abilities.	skill-swap	Psychic	Status	0	0	10	true	normal	0		0				3
+skittersmack	Skitter Smack	Ravage Rampant	1	1	100% chance to lower target's Sp. Atk by 1.	skitter-smack	Bug	Physical	70	0	10	90	normal	1		0				8
+skullbash	Skull Bash	Coud’Krâne	0	0	Raises user's Defense by 1 on turn 1. Hits turn 2.	skull-bash	Normal	Physical	130	0	10	100	normal	1		0				1
+skyattack	Sky Attack	Piqué	1	1	Charges, then hits turn 2. 30% flinch. High crit.	sky-attack	Flying	Physical	140	0	5	90	any	0		0				1
+skydrop	Sky Drop	Chute Libre	0	0	User and foe fly up turn 1. Damages on turn 2.	sky-drop	Flying	Physical	60	0	10	100	any	0		1				5
+skyuppercut	Sky Uppercut	Stratopercut	0	0	Can hit Pokemon using Bounce, Fly, or Sky Drop.	sky-uppercut	Fighting	Physical	85	0	15	90	normal	1		0				3
+slackoff	Slack Off	Paresse	1	1	Heals the user by 50% of its max HP.	slack-off	Normal	Status	0	0	5	true	self	0		0				3
+slam	Slam	Souplesse	1	0	No additional effect.	slam	Normal	Physical	80	0	20	75	normal	1		0				1
+slash	Slash	Tranche	1	1	High critical hit ratio.	slash	Normal	Physical	70	0	20	100	normal	1		0	80			1
+sleeppowder	Sleep Powder	Poudre Dodo	1	1	Causes the target to fall asleep.	sleep-powder	Grass	Status	0	0	15	75	normal	0		0				1
+sleeptalk	Sleep Talk	Blabla Dodo	1	1	User must be asleep. Uses another known move.	sleep-talk	Normal	Status	0	0	10	true	self	0		0				2
+sludge	Sludge	Détritus	1	0	30% chance to poison the target.	sludge	Poison	Special	65	0	20	100	normal	0		0				1
+sludgebomb	Sludge Bomb	Bombe Beurk	1	1	30% chance to poison the target.	sludge-bomb	Poison	Special	90	0	10	100	normal	0		0				2
+sludgewave	Sludge Wave	Cradovague	1	1	10% chance to poison adjacent Pokemon.	sludge-wave	Poison	Special	95	0	10	100	allAdjacent	0		0				5
+smackdown	Smack Down	Anti-Air	1	1	Removes the target's Ground immunity.	smack-down	Rock	Physical	50	0	15	100	normal	0		0				5
+smartstrike	Smart Strike	Estocorne	1	1	This move does not check accuracy.	smart-strike	Steel	Physical	70	0	10	true	normal	1		0				7
+smellingsalts	Smelling Salts	Stimulant	0	0	Power doubles if target is paralyzed, and cures it.	smelling-salts	Normal	Physical	70	0	10	100	normal	1		1				3
+smog	Smog	Purédpois	1	0	40% chance to poison the target.	smog	Poison	Special	30	0	20	70	normal	0		0				1
+smokescreen	Smokescreen	Brouillard	1	0	Lowers the target's accuracy by 1.	smokescreen	Normal	Status	0	0	20	100	normal	0		0				1
+snaptrap	Snap Trap	Troquenard	0	1	Traps and damages the target for 4-5 turns.	snap-trap	Grass	Physical	35	0	15	100	normal	1		0				8
+snarl	Snarl	Aboiement	1	1	100% chance to lower the foe(s) Sp. Atk by 1.	snarl	Dark	Special	55	0	15	95	allAdjacentFoes	0		0				5
+snatch	Snatch	Saisie	0	0	User steals certain support moves to use itself.	snatch	Dark	Status	0	4	10	true	self	0		0				3
+snipeshot	Snipe Shot	Tir de Précision	1	1	High critical hit ratio. Cannot be redirected.	snipe-shot	Water	Special	80	0	15	100	normal	0		0	85			8
+snore	Snore	Ronflement	1	1	User must be asleep. 30% chance to flinch target.	snore	Normal	Special	50	0	15	100	normal	0		0				2
+snowscape	Snowscape	Chute de Neige	1	1	For 5 turns, snow falls. Ice: 1.5× Def.	snowscape	Ice	Status	0	0	10	true	all	0		0			5	9
+soak	Soak	Détrempage	1	1	Changes the target's type to Water.	soak	Water	Status	0	0	20	100	normal	0		0				5
+softboiled	Soft-Boiled	E-Coque	1	1	Heals the user by 50% of its max HP.	soft-boiled	Normal	Status	0	0	5	true	self	0		0				1
+solarbeam	Solar Beam	Lance-Soleil	1	1	Charges turn 1. Hits turn 2. No charge in sunlight.	solar-beam	Grass	Special	120	0	10	100	normal	0		1				1
+solarblade	Solar Blade	Lame Solaire	1	1	Charges turn 1. Hits turn 2. No charge in sunlight.	solar-blade	Grass	Physical	125	0	10	100	normal	1		1				7
+sonicboom	Sonic Boom	Sonic Boom	0	0	Always does 20 HP of damage.	sonic-boom	Normal	Special	0	0	20	90	normal	0		1				1
+soulstealing7starstrike	Soul-Stealing 7-Star Strike	Fauche-Âme des Sept Étoiles	0	0	No additional effect.	soul-stealing-7-star-strike	Ghost	Physical	195	0	1	true	normal	1		0				7
+spacialrend	Spacial Rend	Spatio-Rift	1	0	High critical hit ratio.	spacial-rend	Dragon	Special	100	0	5	95	normal	0		0				4
+spark	Spark	Étincelle	1	0	30% chance to paralyze the target.	spark	Electric	Physical	65	0	20	100	normal	1		0				2
+sparklingaria	Sparkling Aria	Aria de l’Écume	1	1	The target is cured of its burn.	sparkling-aria	Water	Special	90	0	10	100	allAdjacent	0		0				7
+sparklyswirl	Sparkly Swirl	Évo-Fabulo	0	0	Cures the user's party of all status conditions.	sparkly-swirl	Fairy	Special	120	0	5	85	normal	0		0				7
+spectralthief	Spectral Thief	Clepto-Mânes	0	0	Steals target's boosts before dealing damage.	spectral-thief	Ghost	Physical	90	0	10	100	normal	1		0				7
+speedswap	Speed Swap	Permuvitesse	1	1	Swaps Speed stat with target.	speed-swap	Psychic	Status	0	0	10	true	normal	0		0				7
+spicyextract	Spicy Extract	Habanerage	1	1	Raises target's Atk by 2 and lowers its Def by 2.	spicy-extract	Grass	Status	0	0	15	true	normal	0		0				9
+spiderweb	Spider Web	Toile	0	0	Prevents the target from switching out.	spider-web	Bug	Status	0	0	10	true	normal	0		0				2
+spikecannon	Spike Cannon	Picanon	0	0	Hits 2-5 times in one turn.	spike-cannon	Normal	Physical	20	0	15	100	normal	0	[2, 5]	0				1
+spikes	Spikes	Picots	1	1	Hurts grounded foes on switch-in. Max 3 layers.	spikes	Ground	Status	0	0	20	true	foeSide	0		0				2
+spikyshield	Spiky Shield	Pico-Défense	1	1	Protects from moves. Contact: loses 1/8 max HP.	spiky-shield	Grass	Status	0	4	10	true	self	0		0			5	6
+spinout	Spin Out	Dérapage	1	0	Lowers the user's Speed by 2.	spin-out	Steel	Physical	100	0	5	100	normal	1		0			10	9
+spiritbreak	Spirit Break	Choc Émotionnel	1	1	100% chance to lower the target's Sp. Atk by 1.	spirit-break	Fairy	Physical	75	0	15	100	normal	1		0				8
+spiritshackle	Spirit Shackle	Tisse Ombre	1	1	Prevents the target from switching out.	spirit-shackle	Ghost	Physical	80	0	10	100	normal	0		0	90			7
+spite	Spite	Dépit	1	1	Lowers the PP of the target's last move by 4.	spite	Ghost	Status	0	0	10	100	normal	0		0				2
+spitup	Spit Up	Relâche	1	1	More power with more uses of Stockpile.	spit-up	Normal	Special	0	0	10	100	normal	0		1				3
+splash	Splash	Trempette	1	0	No competitive use.	splash	Normal	Status	0	0	40	true	self	0		0				1
+splinteredstormshards	Splintered Stormshards	Hurlement des Roches-Lames	0	0	Ends the effects of terrain.	splintered-stormshards	Rock	Physical	190	0	1	true	normal	0		0				7
+splishysplash	Splishy Splash	Pika-Splash	0	0	30% chance to paralyze the target.	splishy-splash	Water	Special	90	0	15	100	allAdjacentFoes	0		0				7
+spore	Spore	Spore	1	1	Causes the target to fall asleep.	spore	Grass	Status	0	0	15	100	normal	0		0				1
+spotlight	Spotlight	Projecteur	0	0	Target's foes' moves are redirected to it this turn.	spotlight	Normal	Status	0	3	15	true	normal	0		0				7
+springtidestorm	Springtide Storm	Typhon Passionné	1	0	30% chance to lower the foe(s) Attack by 1.	springtide-storm	Fairy	Special	100	0	5	80	allAdjacentFoes	0		0				8
+stealthrock	Stealth Rock	Piège de Roc	1	1	Hurts foes on switch-in. Factors Rock weakness.	stealth-rock	Rock	Status	0	0	20	true	foeSide	0		0				4
+steameruption	Steam Eruption	Jet de Vapeur	1	0	30% chance to burn the target. Thaws target.	steam-eruption	Water	Special	110	0	5	95	normal	0		0				6
+steamroller	Steamroller	Bulldoboule	0	0	30% chance to make the target flinch.	steamroller	Bug	Physical	65	0	20	100	normal	1		0				5
+steelbeam	Steel Beam	Métalaser	1	1	User loses 50% max HP.	steel-beam	Steel	Special	140	0	5	95	normal	0		0				8
+steelroller	Steel Roller	Métalliroue	1	1	Fails if there is no terrain active. Ends the terrain.	steel-roller	Steel	Physical	130	0	5	100	normal	1		0				8
+steelwing	Steel Wing	Ailes d’Acier	1	1	10% chance to raise the user's Defense by 1.	steel-wing	Steel	Physical	70	0	25	90	normal	1		0		100		2
+stickyweb	Sticky Web	Toile Gluante	1	1	Lowers Speed of grounded foes by 1 on switch-in.	sticky-web	Bug	Status	0	0	20	true	foeSide	0		0				6
+stockpile	Stockpile	Stockage	1	1	Raises user's Defense, Sp. Def by 1. Max 3 uses.	stockpile	Normal	Status	0	0	20	true	self	0		0				3
+stokedsparksurfer	Stoked Sparksurfer	Électro-Surf Survolté	0	0	100% chance to paralyze the target.	stoked-sparksurfer	Electric	Special	175	0	1	true	normal	0		0				7
+stomp	Stomp	Écrasement	1	0	30% chance to make the target flinch.	stomp	Normal	Physical	65	0	20	100	normal	1		0				1
+stompingtantrum	Stomping Tantrum	Trépignement	1	1	Power doubles if the user's last move failed.	stomping-tantrum	Ground	Physical	75	0	10	100	normal	1		1				7
+stoneaxe	Stone Axe	Hache de Pierre	1	1	Sets Stealth Rock on the target's side.	stone-axe	Rock	Physical	65	0	15	90	normal	1		0				8
+stoneedge	Stone Edge	Lame de Roc	1	1	High critical hit ratio.	stone-edge	Rock	Physical	100	0	5	80	normal	0		0				4
+storedpower	Stored Power	Force Ajoutée	1	1	 + 20 power for each of the user's stat boosts.	stored-power	Psychic	Special	20	0	10	100	normal	0		1				5
+stormthrow	Storm Throw	Yama Arashi	0	1	Always results in a critical hit.	storm-throw	Fighting	Physical	60	0	10	100	normal	1		0				5
+strangesteam	Strange Steam	Vapeur Féérique	1	0	20% chance to confuse the target.	strange-steam	Fairy	Special	90	0	10	95	normal	0		0				8
+strength	Strength	Force	1	0	No additional effect.	strength	Normal	Physical	80	0	15	100	normal	1		0				1
+strengthsap	Strength Sap	Vole-Force	1	1	User heals HP=target's Atk stat. Lowers Atk by 1.	strength-sap	Grass	Status	0	0	10	100	normal	0		0			5	7
+stringshot	String Shot	Sécrétion	1	1	Lowers the foe(s) Speed by 2.	string-shot	Bug	Status	0	0	40	95	allAdjacentFoes	0		0				1
+struggle	Struggle	Lutte	1	1	User loses 1/4 of its max HP.	struggle	Normal	Physical	50	0	1	true	randomNormal	0		1				1
+strugglebug	Struggle Bug	Survinsecte	1	1	100% chance to lower the foe(s) Sp. Atk by 1.	struggle-bug	Bug	Special	50	0	20	100	allAdjacentFoes	0		0				5
+stuffcheeks	Stuff Cheeks	Garde-à-Joues	1	1	Must hold Berry to use. User eats Berry, Def +2.	stuff-cheeks	Normal	Status	0	0	10	true	self	0		0				8
+stunspore	Stun Spore	Para-Spore	1	1	Paralyzes the target.	stun-spore	Grass	Status	0	0	30	75	normal	0		0				1
+submission	Submission	Sacrifice	0	0	Has 1/4 recoil.	submission	Fighting	Physical	80	0	20	80	normal	1		0				1
+substitute	Substitute	Clonage	1	1	User takes 1/4 its max HP to put in a substitute.	substitute	Normal	Status	0	0	10	true	self	0		0				1
+subzeroslammer	Subzero Slammer	Laser Cryogénique	0	0	Power is equal to the base move's Z-Power.	subzero-slammer	Ice	Physical	1	0	1	true	normal	0		0				
+suckerpunch	Sucker Punch	Coup Bas	1	1	Usually goes first. Fails if target is not attacking.	sucker-punch	Dark	Physical	70	1	5	100	normal	1		0				4
+sunnyday	Sunny Day	Zénith	1	1	For 5 turns, intense sunlight powers Fire moves.	sunny-day	Fire	Status	0	0	5	true	all	0		0				2
+sunsteelstrike	Sunsteel Strike	Choc Météore	1	0	Ignores the Abilities of other Pokemon.	sunsteel-strike	Steel	Physical	100	0	5	100	normal	1		0				7
+supercellslam	Supercell Slam	Volt Assaut	1	1	User is hurt by 50% of its max HP if it misses.	supercell-slam	Electric	Physical	100	0	15	95	normal	1		0				9
+superfang	Super Fang	Croc Fatal	1	1	Does damage equal to 1/2 target's current HP.	super-fang	Normal	Physical	0	0	10	90	normal	1		1				1
+superpower	Superpower	Surpuissance	1	1	Lowers the user's Attack and Defense by 1.	superpower	Fighting	Physical	120	0	5	100	normal	1		0				3
+supersonic	Supersonic	Ultrason	1	0	Causes the target to become confused.	supersonic	Normal	Status	0	0	20	55	normal	0		0				1
+supersonicskystrike	Supersonic Skystrike	Piqué Supersonique	0	0	Power is equal to the base move's Z-Power.	supersonic-skystrike	Flying	Physical	1	0	1	true	normal	0		0				
+surf	Surf	Surf	1	1	Hits adjacent Pokemon. Double damage on Dive.	surf	Water	Special	90	0	15	100	allAdjacent	0		0				1
+surgingstrikes	Surging Strikes	Torrent de Coups	1	0	Always results in a critical hit. Hits 3 times.	surging-strikes	Water	Physical	25	0	5	100	normal	1	3	0				8
+swagger	Swagger	Vantardise	1	1	Raises the target's Attack by 2 and confuses it.	swagger	Normal	Status	0	0	15	85	normal	0		0				2
+swallow	Swallow	Avale	1	1	Heals the user based on uses of Stockpile.	swallow	Normal	Status	0	0	10	true	self	0		0				3
+sweetkiss	Sweet Kiss	Doux Baiser	1	1	Causes the target to become confused.	sweet-kiss	Fairy	Status	0	0	10	75	normal	0		0				2
+sweetscent	Sweet Scent	Doux Parfum	1	1	Lowers the foe(s) evasiveness by 2.	sweet-scent	Normal	Status	0	0	20	100	allAdjacentFoes	0		0				2
+swift	Swift	Météores	1	0	This move does not check accuracy. Hits foes.	swift	Normal	Special	60	0	20	true	allAdjacentFoes	0		0				1
+switcheroo	Switcheroo	Passe-Passe	1	1	User switches its held item with the target's.	switcheroo	Dark	Status	0	0	10	100	normal	0		0				4
+swordsdance	Swords Dance	Danse Lames	1	1	Raises the user's Attack by 2.	swords-dance	Normal	Status	0	0	20	true	self	0		0				1
+synchronoise	Synchronoise	Synchropeine	0	0	Hits adjacent Pokemon sharing the user's type.	synchronoise	Psychic	Special	120	0	10	100	allAdjacent	0		0				5
+synthesis	Synthesis	Synthèse	1	1	Heals the user by a weather-dependent amount.	synthesis	Grass	Status	0	0	5	true	self	0		0				2
+syrupbomb	Syrup Bomb	Bombe au Sirop	1	1	Target's Speed is lowered by 1 stage for 3 turns.	syrup-bomb	Grass	Special	60	0	10	85	normal	0		0		90		9
+tachyoncutter	Tachyon Cutter	Lame Tachyonique	1	0	Hits twice. This move does not check accuracy.	tachyon-cutter	Steel	Special	50	0	10	true	normal	0	2	0				9
+tackle	Tackle	Charge	1	0	No additional effect.	tackle	Normal	Physical	40	0	35	100	normal	1		0				1
+tailglow	Tail Glow	Lumi-Queue	1	0	Raises the user's Sp. Atk by 3.	tail-glow	Bug	Status	0	0	20	true	self	0		0				3
+tailslap	Tail Slap	Plumo-Queue	1	1	Hits 2-5 times in one turn.	tail-slap	Normal	Physical	25	0	10	85	normal	1	[2, 5]	0				5
+tailwhip	Tail Whip	Mimi-Queue	1	0	Lowers the foe(s) Defense by 1.	tail-whip	Normal	Status	0	0	30	100	allAdjacentFoes	0		0				1
+tailwind	Tailwind	Vent Arrière	1	1	For 4 turns, allies' Speed is doubled.	tailwind	Flying	Status	0	0	15	true	allySide	0		0				4
+takedown	Take Down	Bélier	1	0	Has 1/4 recoil.	take-down	Normal	Physical	90	0	20	85	normal	1		0				1
+takeheart	Take Heart	Extravaillance	1	0	Cures user's status, raises Sp. Atk, Sp. Def by 1.	take-heart	Psychic	Status	0	0	15	true	self	0		0				8
+tarshot	Tar Shot	Goudronnage	1	0	Target gets -1 Spe and becomes weaker to Fire.	tar-shot	Rock	Status	0	0	15	100	normal	0		0				8
+taunt	Taunt	Provoc	1	1	Target can't use status moves its next 3 turns.	taunt	Dark	Status	0	0	20	100	normal	0		0				3
+tearfullook	Tearful Look	Larme à l’Œil	1	1	Lowers the target's Attack and Sp. Atk by 1.	tearful-look	Normal	Status	0	0	20	true	normal	0		0				7
+teatime	Teatime	Thérémonie	1	1	All active Pokemon consume held Berries.	teatime	Normal	Status	0	0	10	true	all	0		0				8
+technoblast	Techno Blast	Techno-Buster	0	0	Type varies based on the held Drive.	techno-blast	Normal	Special	120	0	5	100	normal	0		1				5
+tectonicrage	Tectonic Rage	Éruption Géo-Sismique	0	0	Power is equal to the base move's Z-Power.	tectonic-rage	Ground	Physical	1	0	1	true	normal	0		0				
+teeterdance	Teeter Dance	Danse Folle	1	1	Confuses adjacent Pokemon.	teeter-dance	Normal	Status	0	0	20	100	allAdjacent	0		0				3
+telekinesis	Telekinesis	Lévikinésie	0	0	For 3 turns, target floats but moves can't miss it.	telekinesis	Psychic	Status	0	0	15	true	normal	0		0				5
+teleport	Teleport	Téléport	1	0	User switches out.	teleport	Psychic	Status	0	-6	20	true	self	0		0				1
+temperflare	Temper Flare	Indignition	1	1	Power doubles if the user's last move failed.	temper-flare	Fire	Physical	75	0	10	100	normal	1		1				9
+terablast	Tera Blast	Téra Explosion	1	0	If Terastallized: Phys. if Atk > SpA, type = Tera.	tera-blast	Normal	Special	80	0	10	100	normal	0		1				9
+terastarstorm	Tera Starstorm	Pluie Térastrale	1	0	Terapagos-Stellar: Stellar type, hits both foes.	tera-starstorm	Normal	Special	120	0	5	100	normal	0		1				9
+terrainpulse	Terrain Pulse	Champlification	1	1	User on terrain: power doubles, type varies.	terrain-pulse	Normal	Special	50	0	10	100	normal	0		1				8
+thief	Thief	Larcin	1	1	If the user has no item, it steals the target's.	thief	Dark	Physical	60	0	25	100	normal	1		0				2
+thousandarrows	Thousand Arrows	Myria-Flèches	0	0	Grounds adjacent foes. First hit neutral on Flying.	thousand-arrows	Ground	Physical	90	0	10	100	allAdjacentFoes	0		0				6
+thousandwaves	Thousand Waves	Myria-Vagues	0	0	Hits adjacent foes. Prevents them from switching.	thousand-waves	Ground	Physical	90	0	10	100	allAdjacentFoes	0		0				6
+thrash	Thrash	Mania	1	1	Lasts 2-3 turns. Confuses the user afterwards.	thrash	Normal	Physical	120	0	10	100	randomNormal	1		0				1
+throatchop	Throat Chop	Exécu-Son	1	1	For 2 turns, the target cannot use sound moves.	throat-chop	Dark	Physical	80	0	15	100	normal	1		1				7
+thunder	Thunder	Fatal-Foudre	1	1	30% chance to paralyze. Can't miss in rain.	thunder	Electric	Special	110	0	10	70	normal	0		1				1
+thunderbolt	Thunderbolt	Tonnerre	1	1	10% chance to paralyze the target.	thunderbolt	Electric	Special	90	0	15	100	normal	0		0				1
+thundercage	Thunder Cage	Voltageôle	1	1	Traps and damages the target for 4-5 turns.	thunder-cage	Electric	Special	80	0	15	90	normal	0		0				8
+thunderclap	Thunderclap	Vif Éclair	1	0	Usually goes first. Fails if target is not attacking.	thunderclap	Electric	Special	70	1	5	100	normal	0		0				9
+thunderfang	Thunder Fang	Crocs Éclair	1	1	10% chance to paralyze. 10% chance to flinch.	thunder-fang	Electric	Physical	65	0	15	95	normal	1		0				4
+thunderouskick	Thunderous Kick	Coup Fulgurant	1	0	100% chance to lower the target's Defense by 1.	thunderous-kick	Fighting	Physical	90	0	10	100	normal	1		0				8
+thunderpunch	Thunder Punch	Poing Éclair	1	1	10% chance to paralyze the target.	thunder-punch	Electric	Physical	75	0	15	100	normal	1		0				1
+thundershock	Thunder Shock	Éclair	1	0	10% chance to paralyze the target.	thunder-shock	Electric	Special	40	0	30	100	normal	0		0				1
+thunderwave	Thunder Wave	Cage Éclair	1	1	Paralyzes the target.	thunder-wave	Electric	Status	0	0	20	90	normal	0		0				1
+tickle	Tickle	Chatouille	1	1	Lowers the target's Attack and Defense by 1.	tickle	Normal	Status	0	0	20	100	normal	0		0				3
+tidyup	Tidy Up	Grand Nettoyage	1	1	User +1 Atk, Spe. Clears all substitutes/hazards.	tidy-up	Normal	Status	0	0	10	true	self	0		0				9
+topsyturvy	Topsy-Turvy	Renversement	1	1	Inverts the target's stat stages.	topsy-turvy	Dark	Status	0	0	20	true	normal	0		0				6
+torchsong	Torch Song	Chant Flamboyant	1	1	100% chance to raise the user's Sp. Atk by 1.	torch-song	Fire	Special	80	0	10	100	normal	0		0				9
+torment	Torment	Tourmente	1	1	Target can't select the same move twice in a row.	torment	Dark	Status	0	0	15	100	normal	0		0				3
+toxic	Toxic	Toxik	1	1	Badly poisons the target. Poison types can't miss.	toxic	Poison	Status	0	0	10	90	normal	0		0				1
+toxicspikes	Toxic Spikes	Pics Toxik	1	1	Poisons grounded foes on switch-in. Max 2 layers.	toxic-spikes	Poison	Status	0	0	20	true	foeSide	0		0				4
+toxicthread	Toxic Thread	Fil Toxique	1	1	Lowers the target's Speed by 1 and poisons it.	toxic-thread	Poison	Status	0	0	20	100	normal	0		0				7
+trailblaze	Trailblaze	Désherbaffe	1	1	100% chance to raise the user's Speed by 1.	trailblaze	Grass	Physical	50	0	20	100	normal	1		0				9
+transform	Transform	Morphing	1	1	Copies target's stats, moves, types, and Ability.	transform	Normal	Status	0	0	10	true	normal	0		0				1
+triattack	Tri Attack	Triplattaque	1	1	20% chance to paralyze or burn or freeze target.	tri-attack	Normal	Special	80	0	10	100	normal	0		0				1
+trick	Trick	Tour de Magie	1	1	User switches its held item with the target's.	trick	Psychic	Status	0	0	10	100	normal	0		0				3
+trickortreat	Trick-or-Treat	Halloween	0	1	Adds Ghost to the target's type(s).	trick-or-treat	Ghost	Status	0	0	20	100	normal	0		0				6
+trickroom	Trick Room	Distorsion	1	1	Goes last. For 5 turns, turn order is reversed.	trick-room	Psychic	Status	0	-7	5	true	all	0		0				4
+triplearrows	Triple Arrows	Triple Flèche	1	1	High crit. Target: 50% -1 Defense, 30% flinch.	triple-arrows	Fighting	Physical	90	0	10	100	normal	0		0				8
+tripleaxel	Triple Axel	Triple Axel	1	1	Hits 3 times. Each hit can miss, but power rises.	triple-axel	Ice	Physical	20	0	10	90	normal	1	3	1				8
+tripledive	Triple Dive	Triple Plongeon	1	0	Hits 3 times.	triple-dive	Water	Physical	30	0	10	95	normal	1	3	0	35			9
+triplekick	Triple Kick	Triple Pied	1	0	Hits 3 times. Each hit can miss, but power rises.	triple-kick	Fighting	Physical	10	0	10	90	normal	1	3	1				2
+tropkick	Trop Kick	Botte Sucrette	1	1	100% chance to lower the target's Attack by 1.	trop-kick	Grass	Physical	70	0	15	100	normal	1		0	85			7
+trumpcard	Trump Card	Atout	0	0	More power the fewer PP this move has left.	trump-card	Normal	Special	0	0	5	true	normal	1		1				4
+twinbeam	Twin Beam	Double Laser	1	1	Hits 2 times in one turn.	twin-beam	Psychic	Special	40	0	10	100	normal	0	2	0				9
+twineedle	Twineedle	Double Dard	0	0	Hits 2 times. Each hit has 20% chance to poison.	twineedle	Bug	Physical	25	0	20	100	normal	0	2	0				1
+twinkletackle	Twinkle Tackle	Impact Choupinova	0	0	Power is equal to the base move's Z-Power.	twinkle-tackle	Fairy	Physical	1	0	1	true	normal	0		0				
+twister	Twister	Ouragan	1	0	20% chance to make the foe(s) flinch.	twister	Dragon	Special	40	0	20	100	allAdjacentFoes	0		0				2
+upperhand	Upper Hand	Prio-Parade	1	1	100% flinch. Fails unless target using priority attack.	upper-hand	Fighting	Physical	65	3	15	100	normal	1		0				9
+uproar	Uproar	Brouhaha	1	1	Lasts 3 turns. Active Pokemon cannot fall asleep.	uproar	Normal	Special	90	0	10	100	randomNormal	0		0				3
+uturn	U-turn	Demi-Tour	1	1	User switches out after damaging the target.	u-turn	Bug	Physical	70	0	20	100	normal	1		0				4
+vacuumwave	Vacuum Wave	Onde Vide	1	1	Usually goes first.	vacuum-wave	Fighting	Special	40	1	30	100	normal	0		0				4
+vcreate	V-create	Coup Victoire	0	0	Lowers the user's Defense, Sp. Def, Speed by 1.	v-create	Fire	Physical	180	0	5	95	normal	1		0				5
+veeveevolley	Veevee Volley	Évo-Chardasso	0	0	Max happiness: 102 power. Can't miss.	veevee-volley	Normal	Physical	0	0	20	true	normal	1		1				7
+venomdrench	Venom Drench	Piège de Venin	0	0	Lowers Atk/Sp. Atk/Speed of poisoned foes by 1.	venom-drench	Poison	Status	0	0	20	100	allAdjacentFoes	0		0				6
+venoshock	Venoshock	Choc Venin	1	1	Power doubles if the target is poisoned.	venoshock	Poison	Special	65	0	10	100	normal	0		1				5
+victorydance	Victory Dance	Danse Victoire	1	0	Raises the user's Attack, Defense, Speed by 1.	victory-dance	Fighting	Status	0	0	10	true	self	0		0				8
+vinewhip	Vine Whip	Fouet Lianes	1	0	No additional effect.	vine-whip	Grass	Physical	45	0	25	100	normal	1		0				1
+visegrip	Vise Grip	Force Poigne	1	0	No additional effect.	vise-grip	Normal	Physical	55	0	30	100	normal	1		0				
+vitalthrow	Vital Throw	Corps Perdu	0	0	This move does not check accuracy. Goes last.	vital-throw	Fighting	Physical	70	-1	10	true	normal	1		0				2
+voltswitch	Volt Switch	Change Éclair	1	1	User switches out after damaging the target.	volt-switch	Electric	Special	70	0	20	100	normal	0		0				5
+volttackle	Volt Tackle	Électacle	1	1	Has 33% recoil. 10% chance to paralyze target.	volt-tackle	Electric	Physical	120	0	15	100	normal	1		0				3
+wakeupslap	Wake-Up Slap	Réveil Forcé	0	0	Power doubles if target is asleep, and wakes it.	wake-up-slap	Fighting	Physical	70	0	10	100	normal	1		1				4
+waterfall	Waterfall	Cascade	1	1	20% chance to make the target flinch.	waterfall	Water	Physical	80	0	15	100	normal	1		0				1
+watergun	Water Gun	Pistolet à O	1	0	No additional effect.	water-gun	Water	Special	40	0	25	100	normal	0		0				1
+waterpledge	Water Pledge	Aire d’Eau	1	0	Use with Grass or Fire Pledge for added effect.	water-pledge	Water	Special	80	0	10	100	normal	0		1				5
+waterpulse	Water Pulse	Vibraqua	1	1	20% chance to confuse the target.	water-pulse	Water	Special	60	0	20	100	any	0		0				3
+watershuriken	Water Shuriken	Sheauriken	1	1	Usually goes first. Hits 2-5 times in one turn.	water-shuriken	Water	Special	15	1	20	100	normal	0	[2, 5]	1				6
+watersport	Water Sport	Tourniquet	0	0	For 5 turns, Fire-type attacks have 1/3 power.	water-sport	Water	Status	0	0	15	true	all	0		1				3
+waterspout	Water Spout	Giclédo	1	1	Less power as user's HP decreases. Hits foe(s).	water-spout	Water	Special	150	0	5	100	allAdjacentFoes	0		1				3
+wavecrash	Wave Crash	Aquatacle	1	1	Has 33% recoil.	wave-crash	Water	Physical	120	0	10	100	normal	1		0				8
+weatherball	Weather Ball	Ball’Météo	1	1	Power doubles and type varies in each weather.	weather-ball	Normal	Special	50	0	10	100	normal	0		1				3
+whirlpool	Whirlpool	Siphon	1	1	Traps and damages the target for 4-5 turns.	whirlpool	Water	Special	35	0	15	85	normal	0		0				2
+whirlwind	Whirlwind	Cyclone	1	1	Forces the target to switch to a random ally.	whirlwind	Normal	Status	0	-6	20	true	normal	0		0				1
+wickedblow	Wicked Blow	Poing Obscur	1	0	Always results in a critical hit.	wicked-blow	Dark	Physical	75	0	5	100	normal	1		0				8
+wickedtorque	Wicked Torque	Crash Obscur	0	0	10% chance to cause the target to fall asleep.	wicked-torque	Dark	Physical	80	0	10	100	normal	0		0				9
+wideguard	Wide Guard	Garde Large	1	1	Protects allies from multi-target moves this turn.	wide-guard	Rock	Status	0	3	10	true	allySide	0		0				5
+wildboltstorm	Wildbolt Storm	Typhon Fulgurant	1	0	20% chance to paralyze foe(s). Rain: can't miss.	wildbolt-storm	Electric	Special	100	0	10	80	allAdjacentFoes	0		1				8
+wildcharge	Wild Charge	Éclair Fou	1	1	Has 1/4 recoil.	wild-charge	Electric	Physical	90	0	15	100	normal	1		0				5
+willowisp	Will-O-Wisp	Feu Follet	1	1	Burns the target.	will-o-wisp	Fire	Status	0	0	15	85	normal	0		0				3
+wingattack	Wing Attack	Cru-Ailes	1	0	No additional effect.	wing-attack	Flying	Physical	60	0	35	100	any	1		0				1
+wish	Wish	Vœu	1	1	Next turn, 50% of the user's max HP is restored.	wish	Normal	Status	0	0	10	true	self	0		0			5	3
+withdraw	Withdraw	Repli	1	0	Raises the user's Defense by 1.	withdraw	Water	Status	0	0	40	true	self	0		0				1
+wonderroom	Wonder Room	Zone Étrange	1	1	For 5 turns, all Defense and Sp. Def stats switch.	wonder-room	Psychic	Status	0	0	10	true	all	0		1				5
+woodhammer	Wood Hammer	Martobois	1	1	Has 33% recoil.	wood-hammer	Grass	Physical	120	0	15	100	normal	1		0				4
+workup	Work Up	Rengorgement	1	0	Raises the user's Attack and Sp. Atk by 1.	work-up	Normal	Status	0	0	30	true	self	0		0				5
+worryseed	Worry Seed	Soucigraine	1	1	The target's Ability becomes Insomnia.	worry-seed	Grass	Status	0	0	10	100	normal	0		0				4
+wrap	Wrap	Ligotage	1	1	Traps and damages the target for 4-5 turns.	wrap	Normal	Physical	15	0	20	90	normal	1		0				1
+wringout	Wring Out	Essorage	0	0	More power the more HP the target has left.	wring-out	Normal	Special	0	0	5	100	normal	1		1				4
+xscissor	X-Scissor	Plaie Croix	1	1	No additional effect.	x-scissor	Bug	Physical	80	0	15	100	normal	1		0				4
+yawn	Yawn	Bâillement	1	1	Puts the target to sleep after 1 turn.	yawn	Normal	Status	0	0	10	true	normal	0		0				3
+zapcannon	Zap Cannon	Élecanon	1	1	100% chance to paralyze the target.	zap-cannon	Electric	Special	120	0	5	50	normal	0		0				2
+zenheadbutt	Zen Headbutt	Psykoud’Boul	1	1	20% chance to make the target flinch.	zen-headbutt	Psychic	Physical	80	0	15	90	normal	1		0				4
+zingzap	Zing Zap	Électrikipik	1	1	30% chance to make the target flinch.	zing-zap	Electric	Physical	80	0	10	100	normal	1		0				7
+zippyzap	Zippy Zap	Pika-Sprint	0	0	Goes first. Raises user's evasion by 1.	zippy-zap	Electric	Physical	80	2	10	100	normal	1		0				7

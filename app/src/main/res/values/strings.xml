@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">PokéMeta</string>
+    <string name="nav_team">Équipe</string>
+    <string name="nav_affinities">Affinités</string>
+    <string name="nav_speed">Speed Tiers</string>
+    <string name="nav_threats">Menaces Meta</string>
+    <string name="nav_recommendations">Conseils</string>
+    <string name="nav_coach">Audit IA</string>
+    <string name="sprite_mode_hd2d">HD-2D</string>
+    <string name="sprite_mode_home">HOME 3D</string>
+    <string name="sprite_mode_artwork">Artwork</string>
+    <string name="action_import_export">Import / Export</string>
+    <string name="action_share_team">Partager</string>
+    <string name="action_save_team">Sauvegarder</string>
+    <string name="action_add_pokemon">Ajouter un Pokémon</string>
+    <string name="action_run_ai_audit">Lancer l\'Audit Stratégique IA</string>
+    <string name="status_legal">Légal</string>
+    <string name="status_restricted">Restreint</string>
+    <string name="status_banned">Banni</string>
+    <string name="status_out_of_format">Hors format</string>
+</resources>

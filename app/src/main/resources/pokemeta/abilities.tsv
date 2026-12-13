@@ -1,0 +1,318 @@
+adaptability	Adaptability	Adaptabilité	1	1	This Pokemon's same-type attack bonus (STAB) is 2 instead of 1.5.
+aerilate	Aerilate	Peau Céleste	1	1	This Pokemon's Normal-type moves become Flying type and have 1.2× power.
+aftermath	Aftermath	Boom Final	1	1	If this Pokemon is KOed with a contact move, that move's user loses 1/4 its max HP.
+airlock	Air Lock	Air Lock	1	0	While this Pokemon is active, the effects of weather conditions are disabled.
+analytic	Analytic	Analyste	1	1	This Pokemon's attacks have 1.3× power if it is the last to move in a turn.
+angerpoint	Anger Point	Colérique	1	1	If this Pokemon (not its substitute) takes a critical hit, its Attack is raised 12 stages.
+angershell	Anger Shell	Courroupace	1	0	At 1/2 or less of this Pokemon's max HP: +1 Atk, Sp. Atk, Spe, and -1 Def, Sp. Def.
+anticipation	Anticipation	Anticipation	1	1	On switch-in, this Pokemon shudders if any foe has a supereffective or OHKO move.
+arenatrap	Arena Trap	Piège Sable	1	0	Prevents opposing Pokemon from choosing to switch out unless they are airborne.
+armortail	Armor Tail	Armure Caudale	1	1	This Pokemon and its allies are protected from opposing priority moves.
+aromaveil	Aroma Veil	Aroma-Voile	1	1	Protects user/allies from Attract, Disable, Encore, Heal Block, Taunt, and Torment.
+asoneglastrier	As One (Glastrier)	As One (Glastrier)	1	0	Combination of the Unnerve and Chilling Neigh Abilities.
+asonespectrier	As One (Spectrier)	As One (Spectrier)	1	0	Combination of the Unnerve and Grim Neigh Abilities.
+aurabreak	Aura Break	Aura Inversée	1	0	While this Pokemon is active, the Dark Aura and Fairy Aura power modifier is 0.75×.
+auraguard	Aura Guard	Aura Protectrice	0	1	This Pokemon receives 1/2 damage from contact moves.
+baddreams	Bad Dreams	Mauvais Rêve	1	0	Causes sleeping foes to lose 1/8 of their max HP at the end of each turn.
+ballfetch	Ball Fetch	Ramasse Ball	1	0	No competitive use.
+battery	Battery	Batterie	1	0	This Pokemon's allies have the power of their special attacks multiplied by 1.3.
+battlearmor	Battle Armor	Armurbaston	1	1	This Pokemon cannot be struck by a critical hit.
+battlebond	Battle Bond	Synergie	1	1	After KOing a Pokemon: raises Attack, Sp. Atk, Speed by 1 stage. Once per battle.
+beadsofruin	Beads of Ruin	Perles du Fléau	1	0	Active Pokemon without this Ability have their Special Defense multiplied by 0.75.
+beastboost	Beast Boost	Boost Chimère	1	0	This Pokemon's highest stat is raised by 1 if it attacks and KOes another Pokemon.
+berserk	Berserk	Folle Furie	1	1	This Pokemon's Sp. Atk is raised by 1 when it reaches 1/2 or less of its max HP.
+bigpecks	Big Pecks	Cœur de Coq	1	1	Prevents other Pokemon from lowering this Pokemon's Defense stat stage.
+blaze	Blaze	Brasier	1	1	At 1/3 or less of its max HP, this Pokemon's offensive stat is 1.5× with Fire attacks.
+bulletproof	Bulletproof	Pare-Balles	1	1	This Pokemon is immune to bullet moves.
+cheekpouch	Cheek Pouch	Bajoues	1	1	If this Pokemon eats a Berry, it restores 1/3 of its max HP after the Berry's effect.
+chillingneigh	Chilling Neigh	Blanche Ruade	1	0	This Pokemon's Attack is raised by 1 stage if it attacks and KOes another Pokemon.
+chlorophyll	Chlorophyll	Chlorophylle	1	1	If Sun is active, this Pokemon's Speed is doubled.
+clearbody	Clear Body	Corps Sain	1	1	Prevents other Pokemon from lowering this Pokemon's stat stages.
+cloudnine	Cloud Nine	Ciel Gris	1	1	While this Pokemon is active, the effects of weather conditions are disabled.
+colorchange	Color Change	Homochromie	1	1	This Pokemon's type changes to the type of a move it's hit by, unless it has the type.
+comatose	Comatose	Hypersommeil	1	0	This Pokemon cannot be statused, and is considered to be asleep.
+commander	Commander	Commandant	1	1	If ally is Dondozo: this Pokemon cannot act or be hit, +2 to all Dondozo's stats.
+competitive	Competitive	Battant	1	1	This Pokemon's Sp. Atk is raised by 2 for each of its stats that is lowered by a foe.
+compoundeyes	Compound Eyes	Œil Composé	1	1	This Pokemon's moves have their accuracy multiplied by 1.3.
+contrary	Contrary	Contestation	1	1	If this Pokemon has a stat stage raised it is lowered instead, and vice versa.
+corrosion	Corrosion	Corrosion	1	1	This Pokemon can poison or badly poison a Pokemon regardless of its typing.
+costar	Costar	Collab	1	1	On switch-in, this Pokemon copies all of its ally's stat stage changes.
+cottondown	Cotton Down	Effilochage	1	0	If this Pokemon is hit, it lowers the Speed of all other Pokemon on the field 1 stage.
+cudchew	Cud Chew	Ruminant	1	1	If this Pokemon eats a Berry, it will eat that Berry again at the end of the next turn.
+curiousmedicine	Curious Medicine	Breuvage Suspect	1	1	On switch-in, this Pokemon's allies have their stat stages reset to 0.
+cursedbody	Cursed Body	Corps Maudit	1	1	If this Pokemon is hit by an attack, there is a 30% chance that move gets disabled.
+cutecharm	Cute Charm	Joli Sourire	1	1	30% chance of infatuating Pokemon of the opposite gender if they make contact.
+damp	Damp	Moiteur	1	1	Prevents Explosion/Mind Blown/Misty Explosion/Self-Destruct/Aftermath while active.
+dancer	Dancer	Danseuse	1	0	After another Pokemon uses a dance move, this Pokemon uses the same move.
+darkaura	Dark Aura	Aura Ténébreuse	1	0	While this Pokemon is active, a Dark move used by any Pokemon has 1.33× power.
+dauntlessshield	Dauntless Shield	Égide Inflexible	1	0	On switch-in, this Pokemon's Defense is raised by 1 stage. Once per battle.
+dazzling	Dazzling	Corps Coloré	1	0	This Pokemon and its allies are protected from opposing priority moves.
+defeatist	Defeatist	Défaitiste	1	0	While this Pokemon has 1/2 or less of its max HP, its Attack and Sp. Atk are halved.
+defiant	Defiant	Acharné	1	1	This Pokemon's Attack is raised by 2 for each of its stats that is lowered by a foe.
+deltastream	Delta Stream	Souffle Delta	1	0	On switch-in, strong winds begin until this Ability is not active in battle.
+desolateland	Desolate Land	Terre Finale	1	0	On switch-in, extremely harsh sunlight begins until this Ability is not active in battle.
+disguise	Disguise	Fantômasque	1	1	(Mimikyu only) The first hit it takes is blocked, and it takes 1/8 HP damage instead.
+download	Download	Télécharge	1	1	On switch-in, Attack or Sp. Atk is raised 1 stage based on the foes' weaker Defense.
+dragonize	Dragonize	Peau Draconique	0	1	This Pokemon's Normal-type moves become Dragon type and have 1.2× power.
+dragonsmaw	Dragon's Maw	Dent de Dragon	1	1	This Pokemon's offensive stat is multiplied by 1.5 while using a Dragon-type attack.
+drizzle	Drizzle	Crachin	1	1	On switch-in, this Pokemon summons Rain.
+drought	Drought	Sécheresse	1	1	On switch-in, this Pokemon summons Sun.
+dryskin	Dry Skin	Peau Sèche	1	1	This Pokemon is healed 1/4 by Water, 1/8 by Rain; is hurt 1.25× by Fire, 1/8 by Sun.
+earlybird	Early Bird	Matinal	1	1	This Pokemon's sleep counter drops by 2 instead of 1.
+eartheater	Earth Eater	Absorbe-Terre	1	1	This Pokemon heals 1/4 of its max HP when hit by Ground moves; Ground immunity.
+eelevate	Eelevate	Lévitaboost	0	1	This Pokemon is immune to Ground; +1 to highest stat if it KOes another Pokemon.
+effectspore	Effect Spore	Pose Spore	1	1	30% chance of poison/paralysis/sleep on others making contact with this Pokemon.
+electricsurge	Electric Surge	Créa-Élec	1	1	On switch-in, this Pokemon summons Electric Terrain.
+electromorphosis	Electromorphosis	Grecharge	1	1	This Pokemon gains the Charge effect when it takes a hit from an attack.
+embodyaspectcornerstone	Embody Aspect (Cornerstone)	Embody Aspect (Cornerstone)	1	0	Terastallized Cornerstone Mask Ogerpon: On switch-in, Defense is raised by 1 stage.
+embodyaspecthearthflame	Embody Aspect (Hearthflame)	Embody Aspect (Hearthflame)	1	0	Terastallized Hearthflame Mask Ogerpon: On switch-in, Attack is raised by 1 stage.
+embodyaspectteal	Embody Aspect (Teal)	Embody Aspect (Teal)	1	0	Terastallized Teal Mask Ogerpon: On switch-in, Speed is raised by 1 stage.
+embodyaspectwellspring	Embody Aspect (Wellspring)	Embody Aspect (Wellspring)	1	0	Terastallized Wellspring Mask Ogerpon: On switch-in, Special Defense is raised by 1 stage.
+emergencyexit	Emergency Exit	Repli Tactique	1	1	This Pokemon switches out when it reaches 1/2 or less of its maximum HP.
+fairyaura	Fairy Aura	Aura Féérique	1	1	While this Pokemon is active, a Fairy move used by any Pokemon has 1.33× power.
+filter	Filter	Filtre	1	1	This Pokemon receives 3/4 damage from supereffective attacks.
+firemane	Fire Mane	Crinière de Feu	0	1	This Pokemon's offensive stat is multiplied by 1.5 while using a Fire-type attack.
+flamebody	Flame Body	Corps Ardent	1	1	30% chance a Pokemon making contact with this Pokemon will be burned.
+flareboost	Flare Boost	Rage Brûlure	1	0	While this Pokemon is burned, its special attacks have 1.5× power.
+flashfire	Flash Fire	Torche	1	1	This Pokemon's Fire attacks do 1.5× damage if hit by one Fire move; Fire immunity.
+flowergift	Flower Gift	Don Floral	1	0	If user is Cherrim and Sun is active, it and allies' Attack and Sp. Def are 1.5×.
+flowerveil	Flower Veil	Flora-Voile	1	1	This side's Grass types can't have stats lowered or status inflicted by other Pokemon.
+fluffy	Fluffy	Boule de Poils	1	1	This Pokemon takes 1/2 damage from contact moves, 2× damage from Fire moves.
+forecast	Forecast	Météo	1	1	Castform's type changes to the current weather condition's type, except Sandstorm.
+forewarn	Forewarn	Prédiction	1	1	On switch-in, this Pokemon is alerted to the foes' move with the highest power.
+friendguard	Friend Guard	Garde-Ami	1	1	This Pokemon's allies receive 3/4 damage from other Pokemon's attacks.
+frisk	Frisk	Fouille	1	1	On switch-in, this Pokemon identifies the held items of all opposing Pokemon.
+fullmetalbody	Full Metal Body	Métallo-Garde	1	0	Prevents other Pokemon from lowering this Pokemon's stat stages.
+furcoat	Fur Coat	Toison Épaisse	1	1	This Pokemon's Defense is doubled.
+galewings	Gale Wings	Ailes Bourrasque	1	1	If this Pokemon is at full HP, its Flying-type moves have their priority increased by 1.
+galvanize	Galvanize	Peau Électrique	1	0	This Pokemon's Normal-type moves become Electric type and have 1.2× power.
+gluttony	Gluttony	Gloutonnerie	1	1	This Pokemon eats Berries at 1/2 max HP or less instead of their usual 1/4 max HP.
+goodasgold	Good as Gold	Corps en Or	1	1	This Pokemon is immune to Status moves.
+gooey	Gooey	Poisseux	1	1	Pokemon making contact with this Pokemon have their Speed lowered by 1 stage.
+gorillatactics	Gorilla Tactics	Entêtement	1	0	This Pokemon's Attack is 1.5×, but it can only select the first move it executes.
+grasspelt	Grass Pelt	Toison Herbue	1	1	If Grassy Terrain is active, this Pokemon's Defense is multiplied by 1.5.
+grassysurge	Grassy Surge	Créa-Herbe	1	1	On switch-in, this Pokemon summons Grassy Terrain.
+grimneigh	Grim Neigh	Sombre Ruade	1	0	This Pokemon's Sp. Atk is raised by 1 stage if it attacks and KOes another Pokemon.
+guarddog	Guard Dog	Chien de Garde	1	1	Immune to Intimidate. Intimidated: +1 Attack. Cannot be forced to switch out.
+gulpmissile	Gulp Missile	Dégobage	1	0	When hit after Surf/Dive, attacker takes 1/4 max HP and -1 Defense or paralysis.
+guts	Guts	Cran	1	1	If this Pokemon is statused, its Attack is 1.5×; ignores burn halving physical damage.
+hadronengine	Hadron Engine	Moteur à Hadrons	1	0	On switch-in, summons Electric Terrain. During Electric Terrain, Sp. Atk is 1.3333×.
+harvest	Harvest	Récolte	1	1	If last item used is a Berry, 50% chance to restore it each end of turn. 100% in Sun.
+healer	Healer	Cœur Soin	1	1	30% chance this Pokemon's ally has its status cured at the end of each turn.
+heatproof	Heatproof	Ignifugé	1	1	Fire damage against this Pokemon is dealt with 1/2 offensive stat; 1/2 burn damage.
+heavymetal	Heavy Metal	Heavy Metal	1	1	This Pokemon's weight is doubled.
+honeygather	Honey Gather	Cherche Miel	1	0	No competitive use.
+hospitality	Hospitality	Aux Petits Soins	1	1	On switch-in, this Pokemon restores 1/4 of its ally's maximum HP, rounded down.
+hugepower	Huge Power	Coloforce	1	1	This Pokemon's Attack is doubled.
+hungerswitch	Hunger Switch	Déclic Fringale	1	1	If Morpeko, it changes between Full Belly and Hangry Mode at the end of each turn.
+hustle	Hustle	Agitation	1	1	This Pokemon's Attack is 1.5× and accuracy of its physical attacks is 0.8×.
+hydration	Hydration	Hydratation	1	1	This Pokemon has its status cured at the end of each turn if Rain is active.
+hypercutter	Hyper Cutter	Hyper Cutter	1	1	Prevents other Pokemon from lowering this Pokemon's Attack stat stage.
+icebody	Ice Body	Corps Gel	1	1	If Snow is active, this Pokemon heals 1/16 of its max HP each turn.
+iceface	Ice Face	Tête de Gel	1	0	If Eiscue, the first physical hit it takes deals 0 damage. Effect is restored in Snow.
+icescales	Ice Scales	Écailles Glacées	1	0	This Pokemon receives 1/2 damage from special attacks.
+illuminate	Illuminate	Lumiattirance	1	1	This Pokemon's accuracy can't be lowered by others; ignores their evasiveness stat.
+illusion	Illusion	Illusion	1	1	This Pokemon appears as the last Pokemon in the party until it takes direct damage.
+immunity	Immunity	Vaccin	1	1	This Pokemon cannot be poisoned. Gaining this Ability while poisoned cures it.
+imposter	Imposter	Imposteur	1	1	On switch-in, this Pokemon Transforms into the opposing Pokemon that is facing it.
+infiltrator	Infiltrator	Infiltration	1	1	Moves ignore substitutes and foe's Reflect/Light Screen/Safeguard/Mist/Aurora Veil.
+innardsout	Innards Out	Expuls’Organes	1	1	If this Pokemon is KOed with a move, that move's user loses an equal amount of HP.
+innerfocus	Inner Focus	Attention	1	1	This Pokemon cannot be made to flinch. Immune to Intimidate.
+insomnia	Insomnia	Insomnia	1	1	This Pokemon cannot fall asleep. Gaining this Ability while asleep cures it.
+intimidate	Intimidate	Intimidation	1	1	On switch-in, this Pokemon lowers the Attack of opponents by 1 stage.
+intrepidsword	Intrepid Sword	Lame Indomptable	1	0	On switch-in, this Pokemon's Attack is raised by 1 stage. Once per battle.
+ironbarbs	Iron Barbs	Épine de Fer	1	0	Pokemon making contact with this Pokemon lose 1/8 of their max HP.
+ironfist	Iron Fist	Poing de Fer	1	1	This Pokemon's punch-based attacks have 1.2× power. Sucker Punch is not boosted.
+justified	Justified	Cœur Noble	1	1	This Pokemon's Attack is raised by 1 stage after it is damaged by a Dark-type move.
+keeneye	Keen Eye	Regard Vif	1	1	This Pokemon's accuracy can't be lowered by others; ignores their evasiveness stat.
+klutz	Klutz	Maladresse	1	1	This Pokemon's held item has no effect, except Macho Brace. Fling cannot be used.
+leafguard	Leaf Guard	Feuille Garde	1	1	If Sun is active, this Pokemon cannot be statused and Rest will fail for it.
+levitate	Levitate	Lévitation	1	1	This Pokemon is immune to Ground; Gravity/Ingrain/Smack Down/Iron Ball nullify it.
+libero	Libero	Libéro	1	1	This Pokemon's type changes to the type of the move it is using. Once per switch-in.
+lightmetal	Light Metal	Light Metal	1	1	This Pokemon's weight is halved.
+lightningrod	Lightning Rod	Paratonnerre	1	1	This Pokemon draws Electric moves to itself to raise Sp. Atk by 1; Electric immunity.
+limber	Limber	Échauffement	1	1	This Pokemon cannot be paralyzed. Gaining this Ability while paralyzed cures it.
+lingeringaroma	Lingering Aroma	Odeur Tenace	1	0	Making contact with this Pokemon has the attacker's Ability become Lingering Aroma.
+liquidooze	Liquid Ooze	Suintement	1	1	This Pokemon damages those draining HP from it for as much as they would heal.
+liquidvoice	Liquid Voice	Hydrata-Son	1	1	This Pokemon's sound-based moves become Water type.
+longreach	Long Reach	Longue Portée	1	1	This Pokemon's attacks do not make contact with the target.
+magicbounce	Magic Bounce	Miroir Magik	1	1	This Pokemon blocks certain Status moves and bounces them back to the user.
+magicguard	Magic Guard	Garde Magik	1	1	This Pokemon can only be damaged by direct attacks.
+magician	Magician	Magicien	1	1	If this Pokemon has no item, it steals the item off a Pokemon it hits with an attack.
+magmaarmor	Magma Armor	Armumagma	1	1	This Pokemon cannot be frozen. Gaining this Ability while frozen cures it.
+magnetpull	Magnet Pull	Magnépiège	1	0	Prevents opposing Steel-type Pokemon from choosing to switch out.
+marvelscale	Marvel Scale	Écaille Spéciale	1	1	If this Pokemon has a non-volatile status condition, its Defense is multiplied by 1.5.
+megalauncher	Mega Launcher	Méga Blaster	1	1	This Pokemon's pulse moves have 1.5× power. Heal Pulse heals 3/4 target's max HP.
+megasol	Mega Sol	Méga-Soleil	0	1	This Pokemon's moves are used as if the effects of Sun were active.
+merciless	Merciless	Cruauté	1	1	This Pokemon's attacks are critical hits if the target is poisoned.
+mimicry	Mimicry	Mimétisme	1	1	This Pokemon's types change to match the Terrain. Type reverts when Terrain ends.
+mindseye	Mind's Eye	Œil Révélateur	1	0	Fighting, Normal moves hit Ghost. Accuracy can't be lowered, ignores evasiveness.
+minus	Minus	Moins	1	1	If an active ally has this Ability or the Plus Ability, this Pokemon's Sp. Atk is 1.5×.
+mirrorarmor	Mirror Armor	Armure Miroir	1	1	If this Pokemon's stat stages would be lowered, the attacker's are lowered instead.
+mistysurge	Misty Surge	Créa-Brume	1	0	On switch-in, this Pokemon summons Misty Terrain.
+moldbreaker	Mold Breaker	Brise Moule	1	1	This Pokemon's moves and their effects ignore the Abilities of other Pokemon.
+moody	Moody	Lunatique	1	1	Boosts a random stat (except accuracy/evasion) +2 and another stat -1 every turn.
+motordrive	Motor Drive	Motorisé	1	1	This Pokemon's Speed is raised 1 stage if hit by an Electric move; Electric immunity.
+moxie	Moxie	Impudence	1	1	This Pokemon's Attack is raised by 1 stage if it attacks and KOes another Pokemon.
+multiscale	Multiscale	Multiécaille	1	1	If this Pokemon is at full HP, damage taken from attacks is halved.
+multitype	Multitype	Multi-Type	1	0	If this Pokemon is an Arceus, its type changes to match its held Plate.
+mummy	Mummy	Momie	1	1	Pokemon making contact with this Pokemon have their Ability changed to Mummy.
+myceliummight	Mycelium Might	Force Fongique	1	0	This Pokemon's Status moves go last in their priority bracket and ignore Abilities.
+naturalcure	Natural Cure	Médic Nature	1	1	This Pokemon has its non-volatile status condition cured when it switches out.
+neuroforce	Neuroforce	Cérébro-Force	1	0	This Pokemon's attacks that are super effective against the target do 1.25× damage.
+neutralizinggas	Neutralizing Gas	Gaz Inhibiteur	1	0	While this Pokemon is active, Abilities have no effect.
+noguard	No Guard	Annule Garde	1	1	Every move used by or against this Pokemon will always hit.
+normalize	Normalize	Normalise	1	0	This Pokemon's moves are changed to be Normal type and have 1.2× power.
+oblivious	Oblivious	Benêt	1	1	This Pokemon cannot be infatuated or taunted. Immune to Intimidate.
+opportunist	Opportunist	Opportuniste	1	1	When an opposing Pokemon has a stat stage raised, this Pokemon copies the effect.
+orichalcumpulse	Orichalcum Pulse	Pouls Orichalque	1	0	On switch-in, summons Sun. During Sun, Attack is 1.3333×.
+overcoat	Overcoat	Envelocape	1	1	This Pokemon is immune to powder moves, Sandstorm damage, and Effect Spore.
+overgrow	Overgrow	Engrais	1	1	At 1/3 or less of its max HP, this Pokemon's offensive stat is 1.5× with Grass attacks.
+owntempo	Own Tempo	Tempo Perso	1	1	This Pokemon cannot be confused. Immune to Intimidate.
+parentalbond	Parental Bond	Amour Filial	1	1	This Pokemon's damaging moves hit twice. The second hit has its damage quartered.
+pastelveil	Pastel Veil	Voile Pastel	1	0	This Pokemon and its allies cannot be poisoned. On switch-in, cures poisoned allies.
+perishbody	Perish Body	Corps Condamné	1	0	Making contact with this Pokemon starts the Perish Song effect for it and the attacker.
+pickpocket	Pickpocket	Pickpocket	1	1	If this Pokemon has no item and is hit by a contact move, it steals the attacker's item.
+pickup	Pickup	Ramassage	1	1	If this Pokemon has no item, it finds one used by an adjacent Pokemon this turn.
+piercingdrill	Piercing Drill	Transperceuse	0	1	This Pokemon's contact moves ignore a target's protection and deal 1/4 the usual damage.
+pixilate	Pixilate	Peau Féérique	1	1	This Pokemon's Normal-type moves become Fairy type and have 1.2× power.
+plus	Plus	Plus	1	1	If an active ally has this Ability or the Minus Ability, this Pokemon's Sp. Atk is 1.5×.
+poisonheal	Poison Heal	Soin Poison	1	1	This Pokemon is healed by 1/8 of its max HP each turn when poisoned; no HP loss.
+poisonpoint	Poison Point	Point Poison	1	1	30% chance a Pokemon making contact with this Pokemon will be poisoned.
+poisonpuppeteer	Poison Puppeteer	Emprise Toxique	1	0	Pecharunt: If this Pokemon poisons a target, the target also becomes confused.
+poisontouch	Poison Touch	Toxitouche	1	1	This Pokemon's contact moves have a 30% chance of poisoning.
+powerconstruct	Power Construct	Rassemblement	1	0	If Zygarde 10%/50%, changes to Complete if at 1/2 max HP or less at end of turn.
+powerofalchemy	Power of Alchemy	Osmose	1	0	This Pokemon copies the Ability of an ally that faints.
+powerspot	Power Spot	Cercle d’Énergie	1	0	This Pokemon's allies have the power of their moves multiplied by 1.3.
+prankster	Prankster	Farceur	1	1	This Pokemon's Status moves have priority raised by 1, but Dark types are immune.
+pressure	Pressure	Pression	1	1	If this Pokemon is the target of a foe's move, that move loses one additional PP.
+primordialsea	Primordial Sea	Mer Primaire	1	0	On switch-in, heavy rain begins until this Ability is not active in battle.
+prismarmor	Prism Armor	Prisme-Armure	1	0	This Pokemon receives 3/4 damage from supereffective attacks.
+propellertail	Propeller Tail	Propulseur	1	0	This Pokemon's moves cannot be redirected to a different target by any effect.
+protean	Protean	Protéen	1	1	This Pokemon's type changes to the type of the move it is using. Once per switch-in.
+protosynthesis	Protosynthesis	Paléosynthèse	1	0	Sun active or Booster Energy used: highest stat is 1.3×, or 1.5× if Speed.
+psychicsurge	Psychic Surge	Créa-Psy	1	1	On switch-in, this Pokemon summons Psychic Terrain.
+punkrock	Punk Rock	Punk Rock	1	1	This Pokemon receives 1/2 damage from sound moves. Its own have 1.3× power.
+purepower	Pure Power	Force Pure	1	1	This Pokemon's Attack is doubled.
+purifyingsalt	Purifying Salt	Sel Purificateur	1	1	Ghost damage to this Pokemon dealt with a halved offensive stat; can't be statused.
+quarkdrive	Quark Drive	Charge Quantique	1	0	Electric Terrain active or Booster Energy used: highest stat is 1.3×, or 1.5× if Speed.
+queenlymajesty	Queenly Majesty	Prestance Royale	1	1	This Pokemon and its allies are protected from opposing priority moves.
+quickdraw	Quick Draw	Tir Vif	1	1	This Pokemon has a 30% chance to move first in its priority bracket with attacking moves.
+quickfeet	Quick Feet	Pied Véloce	1	1	If this Pokemon is statused, its Speed is 1.5×; ignores Speed drop from paralysis.
+raindish	Rain Dish	Cuvette	1	1	If Rain is active, this Pokemon heals 1/16 of its max HP each turn.
+rattled	Rattled	Phobique	1	1	Speed is raised 1 stage if hit by a Bug-, Dark-, or Ghost-type attack, or Intimidated.
+receiver	Receiver	Receveur	1	1	This Pokemon copies the Ability of an ally that faints.
+reckless	Reckless	Téméraire	1	1	This Pokemon's attacks with recoil or crash damage have 1.2× power; not Struggle.
+refrigerate	Refrigerate	Peau Gelée	1	1	This Pokemon's Normal-type moves become Ice type and have 1.2× power.
+regenerator	Regenerator	Régé-Force	1	1	This Pokemon restores 1/3 of its maximum HP, rounded down, when it switches out.
+ripen	Ripen	Mûrissement	1	1	When this Pokemon eats certain Berries, the effects are doubled.
+rivalry	Rivalry	Rivalité	1	1	This Pokemon's attacks do 1.25× on same gender targets; 0.75× on opposite gender.
+rkssystem	RKS System	Système Alpha	1	0	If this Pokemon is a Silvally, its type changes to match its held Memory.
+rockhead	Rock Head	Tête de Roc	1	1	This Pokemon does not take recoil damage besides Struggle/Life Orb/crash damage.
+rockypayload	Rocky Payload	Porte-Roche	1	0	This Pokemon's offensive stat is multiplied by 1.5 while using a Rock-type attack.
+roughskin	Rough Skin	Peau Dure	1	1	Pokemon making contact with this Pokemon lose 1/8 of their max HP.
+runaway	Run Away	Fuite	1	1	No competitive use.
+sandforce	Sand Force	Force Sable	1	1	This Pokemon's Ground/Rock/Steel attacks do 1.3× in Sandstorm; immunity to it.
+sandrush	Sand Rush	Baigne Sable	1	1	If Sandstorm is active, this Pokemon's Speed is doubled; immunity to Sandstorm.
+sandspit	Sand Spit	Expul’Sable	1	1	When this Pokemon is hit by an attack, the effect of Sandstorm begins.
+sandstream	Sand Stream	Sable Volant	1	1	On switch-in, this Pokemon summons Sandstorm.
+sandveil	Sand Veil	Voile Sable	1	1	If Sandstorm is active, this Pokemon's evasiveness is 1.25×; immunity to Sandstorm.
+sapsipper	Sap Sipper	Herbivore	1	1	This Pokemon's Attack is raised 1 stage if hit by a Grass move; Grass immunity.
+schooling	Schooling	Banc	1	0	If user is Wishiwashi, changes to School Form if it has > 1/4 max HP, else Solo Form.
+scrappy	Scrappy	Querelleur	1	1	Fighting, Normal moves hit Ghost. Immune to Intimidate.
+screencleaner	Screen Cleaner	Brise-Barrière	1	1	On switch-in, the effects of Aurora Veil, Light Screen, and Reflect end for both sides.
+seedsower	Seed Sower	Semencier	1	1	When this Pokemon is hit by an attack, the effect of Grassy Terrain begins.
+serenegrace	Serene Grace	Sérénité	1	0	This Pokemon's moves have their secondary effect chance doubled.
+shadowshield	Shadow Shield	Spectro-Bouclier	1	0	If this Pokemon is at full HP, damage taken from attacks is halved.
+shadowtag	Shadow Tag	Marque Ombre	1	1	Prevents foes from choosing to switch unless they also have this Ability.
+sharpness	Sharpness	Incisif	1	1	This Pokemon's slicing moves have their power multiplied by 1.5.
+shedskin	Shed Skin	Mue	1	1	This Pokemon has a 33% chance to have its status cured at the end of each turn.
+sheerforce	Sheer Force	Sans Limite	1	1	This Pokemon's attacks with secondary effects have 1.3× power; nullifies the effects.
+shellarmor	Shell Armor	Coque Armure	1	1	This Pokemon cannot be struck by a critical hit.
+shielddust	Shield Dust	Écran Poudre	1	1	This Pokemon is not affected by the secondary effect of another Pokemon's attack.
+shieldsdown	Shields Down	Bouclier-Carcan	1	0	If Minior, switch-in/end of turn it changes to Core at 1/2 max HP or less, else Meteor.
+simple	Simple	Simple	1	1	When one of this Pokemon's stat stages is raised or lowered, the amount is doubled.
+skilllink	Skill Link	Multi-Coups	1	1	This Pokemon's multi-hit attacks always hit the maximum number of times.
+slowstart	Slow Start	Début Calme	1	1	On switch-in, this Pokemon's Attack and Speed are halved for 5 turns.
+slushrush	Slush Rush	Chasse-Neige	1	1	If Snow is active, this Pokemon's Speed is doubled.
+sniper	Sniper	Sniper	1	1	If this Pokemon strikes with a critical hit, the damage is multiplied by 1.5.
+snowcloak	Snow Cloak	Rideau Neige	1	1	If Snow is active, this Pokemon's evasiveness is 1.25×.
+snowwarning	Snow Warning	Alerte Neige	1	1	On switch-in, this Pokemon summons Snow.
+solarpower	Solar Power	Force Soleil	1	1	If Sun is active, this Pokemon's Sp. Atk is 1.5×; loses 1/8 max HP per turn.
+solidrock	Solid Rock	Solide Roc	1	1	This Pokemon receives 3/4 damage from supereffective attacks.
+soulheart	Soul-Heart	Animacœur	1	0	This Pokemon's Special Attack is raised by 1 stage when another Pokemon faints.
+soundproof	Soundproof	Anti-Bruit	1	1	This Pokemon is immune to sound-based moves, unless it used the move.
+speedboost	Speed Boost	Turbo	1	1	This Pokemon's Speed is raised 1 stage at the end of each full turn on the field.
+specialorder	Special Order	Special Order	0	1	On switch-in, this Pokemon's Sp. Atk is raised by 1 stage.
+spicyspray	Spicy Spray	Habanéruption	0	1	If this Pokemon is hit by an attack, the attacker becomes burned.
+stakeout	Stakeout	Filature	1	1	This Pokemon's offensive stat is doubled against a target that switched in this turn.
+stall	Stall	Frein	1	1	This Pokemon moves last among Pokemon using the same or greater priority moves.
+stalwart	Stalwart	Nerfs d’Acier	1	1	This Pokemon's moves cannot be redirected to a different target by any effect.
+stamina	Stamina	Endurance	1	1	This Pokemon's Defense is raised by 1 stage after it is damaged by a move.
+stancechange	Stance Change	Déclic Tactique	1	1	If Aegislash, changes Forme to Blade before attacks and Shield before King's Shield.
+static	Static	Statik	1	1	30% chance a Pokemon making contact with this Pokemon will be paralyzed.
+steadfast	Steadfast	Impassible	1	1	If this Pokemon flinches, its Speed is raised by 1 stage.
+steamengine	Steam Engine	Turbine	1	0	This Pokemon's Speed is raised by 6 stages after it is damaged by Fire/Water moves.
+steelworker	Steelworker	Expert Acier	1	0	This Pokemon's offensive stat is multiplied by 1.5 while using a Steel-type attack.
+steelyspirit	Steely Spirit	Boost Acier	1	1	This Pokemon and its allies' Steel-type moves have their power multiplied by 1.5.
+stench	Stench	Puanteur	1	1	This Pokemon's attacks without a chance to flinch gain a 10% chance to flinch.
+stickyhold	Sticky Hold	Glu	1	1	This Pokemon cannot lose its held item due to another Pokemon's Ability or attack.
+stormdrain	Storm Drain	Lavabo	1	1	This Pokemon draws Water moves to itself to raise Sp. Atk by 1; Water immunity.
+strongjaw	Strong Jaw	Prognathe	1	1	This Pokemon's bite-based attacks have 1.5× power. Bug Bite is not boosted.
+sturdy	Sturdy	Fermeté	1	1	If this Pokemon is at full HP, it survives one hit with at least 1 HP. Immune to OHKO.
+suctioncups	Suction Cups	Ventouse	1	1	This Pokemon cannot be forced to switch out by another Pokemon's attack or item.
+superluck	Super Luck	Chanceux	1	1	This Pokemon's critical hit ratio is raised by 1 stage.
+supersweetsyrup	Supersweet Syrup	Nectar Mielleux	1	1	On switch-in, this Pokemon lowers the evasiveness of opponents 1 stage. Once per battle.
+supremeoverlord	Supreme Overlord	Général Suprême	1	1	This Pokemon's moves have 10% more power for each fainted ally, up to 5 allies.
+surgesurfer	Surge Surfer	Surf Caudal	1	1	If Electric Terrain is active, this Pokemon's Speed is doubled.
+swarm	Swarm	Essaim	1	1	At 1/3 or less of its max HP, this Pokemon's offensive stat is 1.5× with Bug attacks.
+sweetveil	Sweet Veil	Gluco-Voile	1	1	This Pokemon and its allies cannot fall asleep; those already asleep do not wake up.
+swiftswim	Swift Swim	Glissade	1	1	If Rain is active, this Pokemon's Speed is doubled.
+swordofruin	Sword of Ruin	Épée du Fléau	1	0	Active Pokemon without this Ability have their Defense multiplied by 0.75.
+symbiosis	Symbiosis	Symbiose	1	1	If an ally uses its item, this Pokemon gives its item to that ally immediately.
+synchronize	Synchronize	Synchro	1	1	If another Pokemon burns/poisons/paralyzes this Pokemon, it also gets that status.
+tabletsofruin	Tablets of Ruin	Bois du Fléau	1	0	Active Pokemon without this Ability have their Attack multiplied by 0.75.
+tangledfeet	Tangled Feet	Pieds Confus	1	1	This Pokemon's evasiveness is doubled as long as it is confused.
+tanglinghair	Tangling Hair	Mèche Rebelle	1	0	Pokemon making contact with this Pokemon have their Speed lowered by 1 stage.
+technician	Technician	Technicien	1	1	This Pokemon's moves of 60 power or less have 1.5× power, including Struggle.
+telepathy	Telepathy	Télépathe	1	1	This Pokemon does not take damage from attacks made by its allies.
+teraformzero	Teraform Zero	Téraformation 0	1	0	Terapagos: Terastallizing ends the effects of weather and terrain. Once per battle.
+terashell	Tera Shell	Téra-Carapace	1	0	Terapagos: If full HP, attacks taken have 0.5× effectiveness unless naturally immune.
+terashift	Tera Shift	Téramorphose	1	0	If this Pokemon is a Terapagos, it transforms into its Terastal Form on entry.
+teravolt	Teravolt	Téra-Voltage	1	0	This Pokemon's moves and their effects ignore the Abilities of other Pokemon.
+thermalexchange	Thermal Exchange	Thermodynamique	1	1	This Pokemon's Attack is raised by 1 when damaged by Fire moves; can't be burned.
+thickfat	Thick Fat	Isograisse	1	1	Fire-/Ice-type moves against this Pokemon deal damage with a halved offensive stat.
+tintedlens	Tinted Lens	Lentiteintée	1	0	This Pokemon's attacks that are not very effective on a target deal double damage.
+torrent	Torrent	Torrent	1	1	At 1/3 or less of its max HP, this Pokemon's offensive stat is 1.5× with Water attacks.
+toughclaws	Tough Claws	Griffe Dure	1	1	This Pokemon's contact moves have their power multiplied by 1.3.
+toxicboost	Toxic Boost	Rage Poison	1	1	While this Pokemon is poisoned, its physical attacks have 1.5× power.
+toxicchain	Toxic Chain	Chaîne Toxique	1	0	This Pokemon's attacks have a 30% chance of badly poisoning.
+toxicdebris	Toxic Debris	Dépôt Toxique	1	1	If this Pokemon is hit by a physical attack, Toxic Spikes are set on the opposing side.
+trace	Trace	Calque	1	1	On switch-in, or when it can, this Pokemon copies a random adjacent foe's Ability.
+transistor	Transistor	Transistor	1	1	This Pokemon's offensive stat is multiplied by 1.3 while using an Electric-type attack.
+triage	Triage	Prioguérison	1	0	This Pokemon's healing moves have their priority increased by 3.
+truant	Truant	Absentéisme	1	0	This Pokemon skips every other turn instead of using a move.
+turboblaze	Turboblaze	Turbo Brasier	1	0	This Pokemon's moves and their effects ignore the Abilities of other Pokemon.
+unaware	Unaware	Inconscient	1	1	This Pokemon ignores other Pokemon's stat stages when taking or doing damage.
+unburden	Unburden	Délestage	1	1	Speed is doubled on held item loss; boost is lost if it switches, gets new item/Ability.
+unnerve	Unnerve	Tension	1	1	While this Pokemon is active, it prevents opposing Pokemon from using their Berries.
+unseenfist	Unseen Fist	Poing Invisible	1	1	This Pokemon's contact moves ignore the target's protection, except Max Guard.
+vesselofruin	Vessel of Ruin	Urne du Fléau	1	0	Active Pokemon without this Ability have their Special Attack multiplied by 0.75.
+victorystar	Victory Star	Victorieux	1	0	This Pokemon and its allies' moves have their accuracy multiplied by 1.1.
+vitalspirit	Vital Spirit	Esprit Vital	1	1	This Pokemon cannot fall asleep. Gaining this Ability while asleep cures it.
+voltabsorb	Volt Absorb	Absorbe-Volt	1	1	This Pokemon heals 1/4 of its max HP when hit by Electric moves; Electric immunity.
+wanderingspirit	Wandering Spirit	Âme Vagabonde	1	1	Pokemon making contact with this Pokemon have their Ability swapped with this one.
+waterabsorb	Water Absorb	Absorbe-Eau	1	1	This Pokemon heals 1/4 of its max HP when hit by Water moves; Water immunity.
+waterbubble	Water Bubble	Aquabulle	1	1	This Pokemon's Water power is 2×; it can't be burned; Fire power against it is halved.
+watercompaction	Water Compaction	Sable Humide	1	1	This Pokemon's Defense is raised 2 stages after it is damaged by a Water-type move.
+waterveil	Water Veil	Ignifu-Voile	1	1	This Pokemon cannot be burned. Gaining this Ability while burned cures it.
+weakarmor	Weak Armor	Armurouillée	1	1	If a physical attack hits this Pokemon, Defense is lowered by 1, Speed is raised by 2.
+wellbakedbody	Well-Baked Body	Bien Cuit	1	0	This Pokemon's Defense is raised 2 stages if hit by a Fire move; Fire immunity.
+whitesmoke	White Smoke	Écran Fumée	1	1	Prevents other Pokemon from lowering this Pokemon's stat stages.
+wimpout	Wimp Out	Escampette	1	0	This Pokemon switches out when it reaches 1/2 or less of its maximum HP.
+windpower	Wind Power	Turbine Éolienne	1	0	This Pokemon gains the Charge effect when hit by a wind move or Tailwind begins.
+windrider	Wind Rider	Aéroporté	1	0	Attack raised by 1 if hit by a wind move or Tailwind begins. Wind move immunity.
+wonderguard	Wonder Guard	Garde Mystik	1	0	This Pokemon can only be damaged by supereffective moves and indirect damage.
+wonderskin	Wonder Skin	Peau Miracle	1	0	Status moves with accuracy checks are 50% accurate when used on this Pokemon.
+zenmode	Zen Mode	Mode Transe	1	0	If Darmanitan, at end of turn changes Mode to Standard if > 1/2 max HP, else Zen.
+zerotohero	Zero to Hero	Supermutation	1	1	If this Pokemon is a Palafin in Zero Form, switching out has it change to Hero Form.
