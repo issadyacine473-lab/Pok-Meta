@@ -96,12 +96,21 @@ object TurnOrder {
     }
 }
 
-data class Damage(val rolls:List<Int>,val hp:Int) {
-    val min=rolls.min()
-    val max=rolls.max()
-    val ohko=rolls.count { it>=hp }/16.0
-    val twoHits by lazy { rolls.sumOf { x -> rolls.count { y -> x+y>=hp } }/256.0 }
-    fun label()="$min–$max PV ("+(1000*min/hp)/10.0+"–"+(1000*max/hp)/10.0+" %), K.O. 1 coup "+(100*ohko)+" %, ≤2 coups "+(100*twoHits)+" %"
+class Damage(val rolls:List<Int>,val hp:Int,val hits:Int=1) {
+    val min=rolls.min()*hits
+    val max=rolls.max()*hits
+    private val distribution by lazy {
+        var totals=mapOf(0 to 1.0)
+        repeat(hits) {
+            val next=mutableMapOf<Int,Double>()
+            for((sum,p) in totals) for(v in rolls) next[sum+v]=(next[sum+v] ?: 0.0)+p/rolls.size
+            totals=next
+        }
+        totals
+    }
+    val ohko by lazy { distribution.filterKeys { it>=hp }.values.sum() }
+    val twoHits by lazy { distribution.entries.sumOf { (x,p) -> p*distribution.filterKeys { y -> x+y>=hp }.values.sum() } }
+    fun label()="$min–$max PV ("+(1000*min/hp)/10.0+"–"+(1000*max/hp)/10.0+" %%), K.O. 1 tour %.1f %%, ≤2 tours %.1f %%".format(100*ohko,100*twoHits)
 }
 
 /** Conditional on connecting, fixed field and no residual damage or recovery. Null means unsupported. */
@@ -130,7 +139,9 @@ object DamageEngine {
         val ai=if(c.player.itemLost) "" else Catalog.key(a.item)
         val di=if(c.opponent.itemLost) "" else Catalog.key(b.item)
         if (ab !in passive || db !in passive || ai !in items && a.selectedMega==null || di !in items && b.selectedMega==null) return null
-        if (x.category==MoveCategory.STATUS || x.power<=0 || x.hits.isNotEmpty()) return null
+        if (x.category==MoveCategory.STATUS || x.power<=0) return null
+        val hits=if(x.hits.isEmpty()) 1 else x.hits.toIntOrNull() ?: return null
+        if(x.id in setOf("surging-strikes","population-bomb") || x.id=="dragon-darts" && c.rules.isDoubles)return null
         if (x.variablePower && x.id !in setOf("weather-ball","water-spout","eruption","tera-blast")) return null
         if (x.id in setOf("freeze-dry","flying-press","foul-play","electro-drift","collision-course","psyblade","wicked-blow","flower-trick","thousand-arrows","acrobatics","facade","brine","hex","knock-off","solar-beam","sucker-punch","fake-out","thunderclap")) return null
         val stats=Stats.raw(a,c.rules); val def=Stats.raw(b,c.rules)
@@ -153,7 +164,7 @@ object DamageEngine {
         if(Stats.boostedStat(b,c.reversed())==defKey) shield=rounded(shield,5325)
         if(useDef && c.weather==WeatherCondition.SNOW && PokemonType.ICE in b.activeTypes ||
             !useDef && c.weather==WeatherCondition.SAND && PokemonType.ROCK in b.activeTypes) shield=rounded(shield,6144)
-        val current=c.player.hp ?: stats.hp
+        val current=(c.player.hp ?: stats.hp).coerceIn(1,stats.hp)
         var bp=when(x.id) {
             "weather-ball" -> if(c.weather==WeatherCondition.NONE) 50 else 100
             "water-spout","eruption" -> (150*current/stats.hp).coerceAtLeast(1)
@@ -187,6 +198,6 @@ object DamageEngine {
             var v=(rounded(base*roll/100,stab)*mult).toInt()
             if(physical && c.player.burned && ab!="guts") v/=2
             rounded(v,finalMod).coerceAtLeast(1)
-        },def.hp)
+        },def.hp,hits)
     }
 }

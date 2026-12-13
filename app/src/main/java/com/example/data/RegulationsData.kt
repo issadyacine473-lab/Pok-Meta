@@ -188,7 +188,7 @@ object RegulationsCatalog {
     )
 
     val MEGA_NATIONAL = RegulationRuleset(
-        id = "mega_national",
+        id = "mega_national", game="National",
         nameFr = "Format Méga / National",
         shortName = "Format Méga",
         descriptionFr = "Format National avec Méga-Évolutions autorisées (Méga-Rayquaza banni), Téra actif.",
@@ -209,6 +209,9 @@ object RegulationsCatalog {
 
     val SMOGON_OU = RegulationRuleset(
         id = "smogon_ou",
+        bannedAbilities=setOf("Arena Trap","Moody","Shadow Tag","Sand Veil","Snow Cloak"),
+        bannedItems=setOf("King's Rock","Razor Fang"),
+        bannedMoves=setOf("Baton Pass","Last Respects","Shed Tail","Tera Blast"),
         nameFr = "Smogon OU (Gen 9)",
         shortName = "Smogon OU",
         descriptionFr = "Solo 6v6 Nv. 100. Sans Légendaires Restreints ni bannis Ubers (Flotte-Mèche, Shifours, etc.).",
@@ -233,6 +236,7 @@ object RegulationsCatalog {
 
     val SMOGON_UU = RegulationRuleset(
         id = "smogon_uu",
+        bannedAbilities=SMOGON_OU.bannedAbilities,bannedItems=SMOGON_OU.bannedItems,bannedMoves=SMOGON_OU.bannedMoves,
         nameFr = "Smogon UU (Gen 9)",
         shortName = "Smogon UU",
         descriptionFr = "Solo 6v6 Nv. 100 UnderUsed : exclut les tiers Ubers et OverUsed.",
@@ -256,7 +260,8 @@ object RegulationsCatalog {
     )
 
     val SMOGON_UBERS = RegulationRuleset(
-        id = "smogon_ubers",
+        id = "smogon_ubers",bannedAbilities=setOf("Moody"),bannedItems=setOf("King's Rock","Razor Fang"),
+        bannedMoves=setOf("Baton Pass","Last Respects"),
         nameFr = "Smogon Ubers",
         shortName = "Smogon Ubers",
         descriptionFr = "Solo 6v6 Nv. 100 sans limite de Restreints (Sylveroy-Effroi banni en AG).",
@@ -276,7 +281,7 @@ object RegulationsCatalog {
     )
 
     val SMOGON_NATDEX = RegulationRuleset(
-        id = "smogon_natdex",
+        id = "smogon_natdex", game="National Dex",
         nameFr = "Smogon National Dex",
         shortName = "NatDex",
         descriptionFr = "Pokédex National complet avec Méga-Évolutions & Téra (hors Ubers NatDex).",

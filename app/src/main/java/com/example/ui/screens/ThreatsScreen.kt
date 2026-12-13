@@ -72,6 +72,7 @@ fun ThreatsScreen(
                 Text(analysis.explain(state.members),color=colors.textSecondary)
             }
         }
+        item { Duel(state) }
         // 1. Radar Chart + 5 Computed Competitive Scores (/100)
         item {
             PokeMetaBentoCard(contentPadding = PaddingValues(18.dp)) {

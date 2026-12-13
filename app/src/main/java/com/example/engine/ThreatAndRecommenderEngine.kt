@@ -190,7 +190,8 @@ object ThreatAndRecommenderEngine {
         tailwindActive: Boolean = false,
         trickRoomActive: Boolean = false,
         weather: WeatherCondition = WeatherCondition.NONE,
-        opponentWind:Boolean=false, terrain:Terrain=Terrain.NONE, recommendations:Boolean=true
+        opponentWind:Boolean=false, terrain:Terrain=Terrain.NONE, recommendations:Boolean=true,
+        reserve:List<TeamMember> = emptyList()
     ): FullCompetitiveAnalysis {
         val context=BattleContext(regulation,weather,terrain,trickRoomActive,Side(wind=tailwindActive),Side(wind=opponentWind))
         val validation = RegulationEngine.validateTeam(members, regulation)
@@ -205,10 +206,12 @@ object ThreatAndRecommenderEngine {
         // Weakest link + actionable recommendations
         val (weakUid, weakName, weakReason) = identifyWeakestLink(members, affinity, threats, validation)
         val microAdjustments = if (recommendations) verifiedChanges(members,context,scores,affinity,threats) else emptyList()
-        val (metaReps, antiMetaReps) = if (recommendations && weakUid != null && members.none { it.uid==weakUid && (it.locked || it.lockItem || it.lockMoves) }) {
+        val replaceable=members.filterNot { it.locked || it.lockItem || it.lockMoves }
+        val target=replaceable.firstOrNull { it.uid==weakUid } ?: replaceable.firstOrNull()
+        val (metaReps, antiMetaReps) = if (recommendations && target!=null) {
             computeReplacements(
                 members = members,
-                replaceUid = weakUid, context=context,
+                replaceUid = target.uid, context=context, reserve=reserve,
                 regulation = regulation,
                 legalMeta = legalMeta,
                 currentScores = scores,
@@ -273,6 +276,7 @@ object ThreatAndRecommenderEngine {
             }
             val rawDanger=100*(outspeeds+seHitsOnTeam+members.size-switchIns.size+members.size-revengeKillers.size)/(4*members.size)
             val severity = when {
+                missing==members.size -> ThreatSeverity.WATCH
                 rawDanger >= 64 || (seHitsOnTeam >= 3 && switchIns.isEmpty()) -> ThreatSeverity.CRITICAL
                 rawDanger >= 42 || switchIns.isEmpty() -> ThreatSeverity.WATCH
                 else -> ThreatSeverity.HANDLED
@@ -431,12 +435,12 @@ object ThreatAndRecommenderEngine {
             }
 
             // Switch-in / revenge-kill contribution against Top 15 threats
-            val top15 = threats
-            val checksProvided = top15.count {
+            val allThreats = threats
+            val checksProvided = allThreats.count {
                 m.species.nameFr in it.reliableSwitchIns || m.species.nameFr in it.revengeKillers
             }
             score += checksProvided * 6
-            if (checksProvided <= 1) reasons.add("peu de réponses directes face au aux exemples")
+            if (checksProvided <= 1) reasons.add("peu de réponses directes face aux exemples")
 
             // BST / offensive or support value
             if (m.activeBaseStats.bst < 490) score -= 8
@@ -490,7 +494,7 @@ object ThreatAndRecommenderEngine {
 
     private fun computeReplacements(
         members: List<TeamMember>,
-        replaceUid: String, context:BattleContext,
+        replaceUid: String, context:BattleContext, reserve:List<TeamMember>,
         regulation: RegulationRuleset,
         legalMeta: List<MetaThreatEntry>,
         currentScores: TeamScores,
@@ -509,7 +513,7 @@ object ThreatAndRecommenderEngine {
 
         val fallbackItems = listOf("Sitrus Berry", "Life Orb", "Focus Sash", "Covert Cloak", "Safety Goggles", "Leftovers", "Assault Vest", "Rocky Helmet")
 
-        fun buildLegalCandidate(entry: MetaThreatEntry): ReplacementCandidate? {
+        fun buildLegalCandidate(entry: MetaThreatEntry,saved:TeamMember?=null): ReplacementCandidate? {
             val sp = PokemonDatabase.findBySlug(entry.slug) ?: return null
             val legality = RegulationEngine.evaluateSpecies(sp, regulation)
             if (!legality.isPlayable) return null
@@ -522,7 +526,7 @@ object ThreatAndRecommenderEngine {
                 item = fallbackItems.firstOrNull { SpriteResolver.normalizeItemSlug(it) !in otherItems } ?: ""
             }
 
-            val candidateMember = if(regulation.champions) entry.member(regulation)?.copy(item=item) ?: return null else TeamMember(
+            val candidateMember = saved?.copy(uid=replacedMember.uid) ?: TeamMember(
                 species = sp,
                 item = item,
                 ability = entry.ability,
@@ -553,6 +557,12 @@ object ThreatAndRecommenderEngine {
                 if (deltaCrit > 0) append("Neutralise $deltaCrit menace(s) critique(s). ")
                 if (deltaDef > 0) append("Défense +$deltaDef. ")
                 if (deltaOff > 0) append("Offense +$deltaOff. ")
+                if (deltaDef<0)append("Défense $deltaDef. ")
+                if (deltaOff<0)append("Offense $deltaOff. ")
+                if (deltaCrit<0)append("Menaces critiques supplémentaires : "+(-deltaCrit)+". ")
+                val prior=AffinityEngine.analyzeTeam(members,context).criticalWeaknesses.map { it.attackingType }.toSet()
+                val added=trialAff.criticalWeaknesses.map { it.attackingType }.toSet()-prior
+                if(added.isNotEmpty())append("Nouvelles faiblesses : "+added.joinToString { it.nameFr }+". ")
                 if (isEmpty()) append("Apporte le rôle ${SpeedEngine.detectRoles(candidateMember).joinToString("/") { it.labelFr }} en ${regulation.shortName}.")
             }
 
@@ -570,6 +580,11 @@ object ThreatAndRecommenderEngine {
             )
         }
 
+        val bench=reserve.asSequence().filter { it.species.slug != replacedMember.species.slug }
+            .mapNotNull { m -> buildLegalCandidate(MetaThreatEntry(m.species.slug,0.0,MetaArchetype.UNCLASSIFIED,
+                m.item,m.ability,m.teraType,m.nature,m.evs,m.moves),m)?.copy(isAntiMeta=false) }
+            .sortedByDescending { it.afterScores.overall }.distinctBy { it.candidateMember.species.slug }.take(3).toList()
+        if(regulation.champions)return bench to emptyList()
         val metaPool = legalMeta.filter { !it.isAntiMetaPick && it.usagePercent >= 16.0 }
             .mapNotNull(::buildLegalCandidate)
             .sortedByDescending { (it.afterScores.overall - it.beforeScores.overall) + (it.criticalThreatsBefore - it.criticalThreatsAfter) * 5 }
@@ -580,6 +595,6 @@ object ThreatAndRecommenderEngine {
             .sortedByDescending { (it.afterScores.antiMetaIndex - it.beforeScores.antiMetaIndex) + (it.afterScores.overall - it.beforeScores.overall) + (it.criticalThreatsBefore - it.criticalThreatsAfter) * 6 }
             .take(3)
 
-        return metaPool to antiMetaPool
+        return (bench+metaPool).distinctBy { it.candidateMember.species.slug }.take(3) to antiMetaPool
     }
 }

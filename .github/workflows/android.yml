@@ -21,4 +21,20 @@ jobs:
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36.1'
       - run: bash gradlew --no-daemon --continue assembleDebug testDebugUnitTest lintDebug
-
+      - name: Preserve QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokemeta-qa
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve verified debug build
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokemeta-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

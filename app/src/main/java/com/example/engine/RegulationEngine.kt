@@ -109,7 +109,7 @@ object RegulationEngine {
             (reg.id!="smogon_ubers" && form?.tier=="Uber") || (reg.id=="smogon_uu" && form?.tier in setOf("OU","UUBL"))))
             return LegalityStatus.BANNED to "Tier exclu : "+form?.tier
 
-        if (reg.bannedSpecies.any { it.equals(normSlug, ignoreCase = true) }) {
+        if (reg.bannedSpecies.any { it.equals(normSlug, ignoreCase = true) || (sp!=null && Catalog.resolve(it)?.slug==sp.slug) }) {
             return LegalityStatus.BANNED to "Espèce explicitement bannie en ${reg.shortName}."
         }
 
@@ -191,6 +191,10 @@ object RegulationEngine {
             }
             fun allowed(list: Set<String>?, value: String) = list == null || list.any { Catalog.key(it)==Catalog.key(value) }
             val form = Catalog.forms[sp.catalogKey]
+            if (regulation.champions && member.nickname.isNotBlank() &&
+                members.count { it.nickname.equals(member.nickname,true) }>1)issue("Surnom déjà utilisé")
+            if (regulation.champions && member.nickname.isNotBlank() && Catalog.resolve(member.nickname)?.let { it.baseSpeciesKey!=sp.baseSpeciesKey }==true)
+                issue("Surnom d’une autre espèce")
             if (form == null) issue("Fiche non vérifiée",true)
             if (member.level !in 1..100) issue("Niveau invalide")
             if (regulation.champions) {
@@ -223,6 +227,8 @@ object RegulationEngine {
             for (mv in member.moves) {
                 val move = PokemonDatabase.findMove(mv)
                 if (move==null) issue("Attaque inconnue : "+mv,true)
+                else if (regulation.id.startsWith("smogon_") && move.id in setOf("fissure","sheer-cold","guillotine","horn-drill","double-team","minimize"))
+                    issue("Clause de combat : "+mv)
                 else if (!allowed(regulation.allowedMoves,move.nameEn)) issue("Attaque hors liste : "+mv)
                 else when (Catalog.learnable(sp,mv,regulation)) {
                     false -> issue("Attaque incompatible : "+mv)
@@ -249,7 +255,7 @@ object RegulationEngine {
             }
 
             // Item Clause & Banned Items & Mega Stones
-            val itemSlug = SpriteResolver.normalizeItemSlug(member.item)
+            val itemSlug = SpriteResolver.normalizeItemSlug(PokemonDatabase.normalizeItemToEn(member.item))
             if (itemSlug.isNotBlank()) {
                 if (regulation.itemClause) {
                     val prev = itemsSeen[itemSlug]

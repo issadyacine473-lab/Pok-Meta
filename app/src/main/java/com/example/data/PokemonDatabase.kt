@@ -1249,7 +1249,7 @@ object PokemonDatabase {
         )
     }.toMap()
 
-    fun findBySlug(slug: String): PokemonSpecies? = Catalog.resolve(slug) ?: bySlug[slug.lowercase()]
+    fun findBySlug(slug: String): PokemonSpecies? = Catalog.resolve(slug) ?: bySlug[slug.lowercase()]?.let { Catalog.resolve(it.showdownName) ?: it }
 
     fun findByName(name: String): PokemonSpecies? = Catalog.resolve(name) ?: byNormalizedName[normalizeKey(name)]?.let { findBySlug(it.slug) }
 

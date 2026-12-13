@@ -101,7 +101,7 @@ fun AffinitiesScreen(
                                     }
                                 }
 
-                                if (m.species.megaForm != null) {
+                                if (m.selectedMega != null && state.activeRegulation.allowMega) {
                                     val megaSelected = m.simulateMega
                                     Surface(
                                         modifier = Modifier

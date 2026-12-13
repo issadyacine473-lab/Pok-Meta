@@ -41,17 +41,21 @@ fun PokedexPickerDialog(
     var query by remember { mutableStateOf("") }
     var legalOnly by remember { mutableStateOf(true) }
 
-    val filteredEntries = remember(state.pokedexIndex, query, legalOnly, state.activeRegulation) {
-        val q = PokemonDatabase.normalizeKey(query)
+    val filteredEntries by produceState<List<PokedexIndexEntry>>(emptyList(),state.pokedexIndex,query,legalOnly,state.activeRegulation) {
+        val only=legalOnly
+        val input=query
+        value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val q = PokemonDatabase.normalizeKey(input)
         state.pokedexIndex.asSequence()
             .filter { entry ->
                 val matchesQuery=Catalog.matches(entry,q)
                 if (!matchesQuery) return@filter false
-                if (!legalOnly) return@filter true
+                if (!only) return@filter true
                 RegulationEngine.evaluateIndexEntry(entry, state.activeRegulation).isPlayable
             }
 
             .toList()
+        }
     }
 
     Dialog(
@@ -73,7 +77,7 @@ fun PokedexPickerDialog(
                 ) {
                     Column {
                         Text(
-                            text = "Pokédex intégral (EN / FR)",
+                            text = "Pokédex (FR / EN)",
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.textPrimary
                         )
@@ -93,7 +97,7 @@ fun PokedexPickerDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Rechercher (Rayquaza, Drattak, Ogerpon, Mega…)", color = colors.textMuted) },
+                    placeholder = { Text("Nom, n°, type, talent, gen9, forme…", color = colors.textMuted) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = colors.electricGreen) },
                     singleLine = true,
                     shape = PillShape,
@@ -418,6 +422,7 @@ fun PokemonSlotEditorDialog(
                         }
                     }
 
+                    if(reg.allowTera) {
                     // Tera-Type selector
                     Text("Type Téra", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
                     Row(
@@ -447,6 +452,7 @@ fun PokemonSlotEditorDialog(
                         }
                     }
 
+                    }
                     if (!reg.champions) {
                     // Quick EV presets + Speed EV slider
                     Row(
@@ -486,10 +492,10 @@ fun PokemonSlotEditorDialog(
                         }
                     }
                     Slider(
-                        value = evs.spe.toFloat(),
+                        value = evs.spe.coerceIn(0,252).toFloat(),
                         onValueChange = { v ->
                             val snapped = ((v / 4f).toInt() * 4).coerceIn(0, 252)
-                            evs = evs.copy(spe = snapped)
+                            evs = evs.copy(spe = snapped.coerceAtMost((510-evs.total+evs.spe).coerceAtLeast(0)))
                         },
                         valueRange = 0f..252f,
                         colors = SliderDefaults.colors(
@@ -520,7 +526,7 @@ fun PokemonSlotEditorDialog(
                     Text("4 Attaques équipées", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         moves.forEachIndexed { idx, mvName ->
-                            val mv = PokemonDatabase.findMove(mvName)
+                            val mv = Catalog.move(mvName,reg)
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -596,7 +602,7 @@ fun PokemonSlotEditorDialog(
         var mvQuery by remember { mutableStateOf("") }
         val filteredMoves = remember(mvQuery,moves,reg) {
             val q = PokemonDatabase.normalizeKey(mvQuery)
-            PokemonDatabase.MOVES.filter { m ->
+            PokemonDatabase.MOVES.mapNotNull { Catalog.move(it.nameEn,reg) }.filter { m ->
                 if (m.nameEn in moves.filterIndexed { i,_ -> i!=mvSlot }) return@filter false
                 if (Catalog.learnable(member.species,m.nameEn,reg)!=true) return@filter false
                 q.isBlank() ||

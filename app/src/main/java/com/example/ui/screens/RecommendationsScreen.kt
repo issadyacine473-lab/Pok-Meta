@@ -65,7 +65,7 @@ fun RecommendationsScreen(
 
                 if (analysis.microAdjustments.isEmpty()) {
                     Text(
-                        text = "Votre configuration d'objets, Téra-Types et coverage est déjà très optimisée pour ${state.activeRegulation.shortName}.",
+                        text = "Aucune amélioration validée. Vérifiez le règlement et les données manquantes.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -174,7 +174,7 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "3 Remplaçants Meta",
+                    text = "Remplacements possibles",
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary
                 )
@@ -188,6 +188,7 @@ fun RecommendationsScreen(
                 }
             }
         }
+        if(analysis.metaReplacements.isEmpty()) item { Text("Aucun remplacement vérifié et avantageux. Les autres équipes sauvegardées dans le même format servent de réserve.",color=colors.textSecondary) }
         items(analysis.metaReplacements, key = { "meta_${it.candidateMember.species.slug}" }) { rep ->
             ReplacementCard(
                 rep = rep,
@@ -196,8 +197,7 @@ fun RecommendationsScreen(
             )
         }
 
-        // 4. Top 3 Anti-Meta Replacements (100% legal)
-        item {
+        if(analysis.antiMetaReplacements.isNotEmpty()) item {
             Spacer(Modifier.height(4.dp))
             Row(
                 modifier = Modifier
@@ -207,13 +207,13 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "3 Remplaçants Anti-Meta",
+                    text = "Alternatives anti-méta",
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary
                 )
                 Surface(shape = PillShape, color = colors.electricGreenSoft) {
                     Text(
-                        text = "Contre Top 15",
+                        text = "Références",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.electricGreenOnSoft,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)

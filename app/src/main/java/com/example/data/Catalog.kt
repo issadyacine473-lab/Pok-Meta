@@ -77,7 +77,8 @@ object Catalog {
         val id = key(m.nameEn)
         if (reg.bannedMoves.any { key(it) == id || PokemonDatabase.findMove(it)?.id == m.id }) return false
         val list = if (reg.champions) f.champMoves else f.svMoves
-        if (list.isEmpty() || (!reg.champions && !reg.requireGen9Dex && !reg.isCustom)) return null
+        if (list.isEmpty()) return null
+        if(!reg.champions && !reg.requireGen9Dex && !s.inGen9Dex)return null
         if (reg.champions && !f.champions || !reg.champions && !s.inGen9Dex) return false
         if (moveRows[id]?.get(if (reg.champions) 4 else 3) != "1") return false
         return if (id in list) true else if (reg.champions) false else null

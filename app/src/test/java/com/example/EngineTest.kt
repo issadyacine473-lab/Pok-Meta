@@ -89,6 +89,11 @@ class EngineTest {
         assertEquals(100,Stats.raw(b,c.rules).spd)
         val x=requireNotNull(PokemonDatabase.findMove("Psychic"))
         val d=requireNotNull(DamageEngine.range(a,b,x,c))
+        val two=Damage(listOf(10,15),25,2)
+        assertEquals(0.75,two.ohko,0.0)
+        assertEquals(1.0,two.twoHits,0.0)
+        val multi=requireNotNull(DamageEngine.range(a,b,requireNotNull(PokemonDatabase.findMove("Double Kick")),c))
+        assertEquals(2,multi.hits)
         assertEquals(91,d.min);assertEquals(108,d.max)
         assertEquals(0.0,d.ohko,0.0);assertEquals(1.0,d.twoHits,0.0)
         assertTrue(requireNotNull(DamageEngine.range(a.copy(simulateTera=true,teraType=PokemonType.PSYCHIC),b,x,c)).max>d.max)
@@ -143,6 +148,22 @@ class EngineTest {
         val invalid="""{"members":[{"species":"inconnu"}]}"""
         assertTrue(runCatching { Generation.decode(invalid,reg,team,"") }.isFailure)
         assertFalse(Generation.eligible(saved.copy(members=team),reg))
+        val body=org.json.JSONArray()
+        for(m in team) {
+            val options=PokemonDatabase.MOVES.filter { Catalog.learnable(m.species,it.nameEn,reg)==true }.take(4)
+            assertEquals(4,options.size)
+            body.put(org.json.JSONObject().apply {
+                put("species",m.species.nameEn);put("ability",m.ability);put("nature","Timid");put("item","");put("tera","")
+                put("spread",org.json.JSONArray(listOf(2,0,0,32,0,32)))
+                put("ivs",org.json.JSONArray(List(6){31}))
+                put("moves",org.json.JSONArray(options.map { it.nameEn }))
+            })
+        }
+        val json=org.json.JSONObject().put("members",body)
+        val candidate=Generation.decode(json.toString(),reg,emptyList(),"Autour de Zoroark")
+        assertTrue(Generation.eligible(candidate,reg))
+        body.getJSONObject(0).put("ability","Intimidate")
+        assertTrue(runCatching { Generation.decode(json.toString(),reg,emptyList(),"") }.isFailure)
         val valid=team.map { it.copy(moves=listOf("Protect")) }
         val report=RegulationEngine.validateTeam(valid,reg)
         assertTrue(report.issues.toString(),report.isCompliant)

@@ -22,3 +22,5 @@ app/google-services.json
 *.jks
 *.keystore
 .aistudio/
+
+app/src/main/res/values/firebase_applet_config.xml

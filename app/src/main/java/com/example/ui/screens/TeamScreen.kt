@@ -165,7 +165,7 @@ fun TeamScreen(
                         color = colors.mauveSoft
                     ) {
                         Text(
-                            text = "Score ${state.analysis.scores.overall}",
+                            text = if(state.computing)"Calcul…" else "Score ${state.analysis.scores.overall}",
                             style = MonoStatStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                             color = colors.mauveOnSoft,
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
@@ -358,12 +358,8 @@ private fun OpenSpritePokemonRow(
         "${state.analysis.validation.restrictedCount}/${state.activeRegulation.maxRestricted}"
     } else null
 
-    val (effSpeed, _) = SpeedEngine.calculateEffectiveSpeed(
-        member = member,
-        formatLevel = state.activeRegulation.defaultLevel,
-        tailwindActive = state.tailwindActive,
-        weather = state.weather
-    )
+    val effSpeed=com.example.engine.TurnOrder.speed(member,com.example.engine.BattleContext(state.activeRegulation,
+        state.weather,state.terrain,state.trickRoomActive,com.example.engine.Side(wind=state.tailwindActive))).first
     val roles = state.analysis.speed.rolesByMemberUid[member.uid].orEmpty()
     val speedRatio = (effSpeed / (if (state.activeRegulation.defaultLevel == 100) 450f else 240f)).coerceIn(0.08f, 1f)
 
@@ -573,7 +569,7 @@ private fun OpenSpritePokemonRow(
                     }
                 }
 
-                if (member.selectedMega != null) {
+                if (member.selectedMega != null && state.activeRegulation.allowMega) {
                     val active = member.simulateMega
                     Surface(
                         modifier = Modifier

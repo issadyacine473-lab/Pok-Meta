@@ -172,7 +172,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             try {
                 val result = withContext(Dispatchers.Default) {
                     ThreatAndRecommenderEngine.runFullAnalysis(next.members,next.activeRegulation,
-                        next.tailwindActive,next.trickRoomActive,next.weather,next.opponentWind,next.terrain)
+                        next.tailwindActive,next.trickRoomActive,next.weather,next.opponentWind,next.terrain,reserve=next.savedTeams.filter { it.regulationId==next.activeRegulation.id }.flatMap { it.members })
                 }
                 if (token==epoch) _uiState.update { it.copy(analysis=result,computing=false) }
             } catch (e: CancellationException) { throw e }
@@ -224,7 +224,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         val reg = RegulationsCatalog.findById(regulationId, custom)
         recompute { state ->
             // Auto-adjust default team levels if switching between Lv.50 and Lv.100 formats
-            val updatedMembers = state.members
+            val updatedMembers = state.members.map { it.copy(simulateMega=it.simulateMega && reg.allowMega,simulateTera=it.simulateTera && reg.allowTera) }
             state.copy(
                 activeRegulation = reg,
                 members = updatedMembers,
@@ -287,8 +287,10 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         val token=epoch
         detailJob=viewModelScope.launch {
             _uiState.update { it.copy(isLoadingSpeciesDetail = true) }
-            val species = try { pokeApi.getSpeciesDetails(slug) } catch(e: CancellationException){ throw e } catch(_: Exception){ null }
+            val selected = try { pokeApi.getSpeciesDetails(slug) } catch(e: CancellationException){ throw e } catch(_: Exception){ null }
             if (token!=epoch) return@launch
+            val mega = selected?.takeIf { it.category==SpeciesCategory.MEGA }
+            val species = if(mega!=null) Catalog.resolve(mega.baseSpeciesKey) else selected
             if (species == null) {
                 _uiState.update {
                     it.copy(
@@ -306,7 +308,8 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             }
             val newMember = TeamMember(
                 species = species,
-                item = metaPreset?.item ?: "",
+                item = mega?.requiredItem ?: metaPreset?.item ?: "",
+                simulateMega = mega!=null && reg.allowMega && uiState.value.members.none { it.simulateMega },
                 ability = metaPreset?.ability ?: species.abilities.firstOrNull().orEmpty(),
                 level = reg.defaultLevel,
                 teraType = metaPreset?.teraType ?: species.types.firstOrNull() ?: PokemonType.NORMAL,
@@ -316,7 +319,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     StatSpread(4, 0, 0, 252, 0, 252)
                 },
-                moves = metaPreset?.moves.orEmpty()
+                moves = if(mega?.catalogKey=="rayquazamega") listOf("Dragon Ascent") else metaPreset?.moves.orEmpty()
             )
 
             recompute { state ->
@@ -429,6 +432,8 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
             }
+            if(!RegulationEngine.validateTeam(updated,state.activeRegulation).isCompliant)
+                return@recompute state.copy(snackbarMessage="Changement refusé par le règlement.")
             state.copy(
                 members = updated,
                 aiAuditState = AiAuditState.Idle,
@@ -444,6 +449,8 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             val list = state.members.map { m ->
                 if (m.uid == candidate.replaceMemberUid) candidate.candidateMember else m
             }
+            if(!RegulationEngine.validateTeam(list,state.activeRegulation).isCompliant)
+                return@recompute state.copy(snackbarMessage="Remplacement refusé par le règlement.")
             state.copy(
                 members = list,
                 aiAuditState = AiAuditState.Idle,
@@ -469,7 +476,10 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 var best:SavedTeam?=null
                 var bestScore=-1
                 repeat(2) {
-                    val raw=aiCoach.generateTeam(prompt+correction)
+                    val raw=try { aiCoach.generateTeam(prompt+correction) }
+                    catch (e:TimeoutCancellationException){if(best!=null)return@repeat else throw e}
+                    catch (e:CancellationException){throw e}
+                    catch (e:Exception){if(best!=null)return@repeat else throw e}
                     ensureActive()
                     val candidate=withContext(Dispatchers.Default) {
                         runCatching { Generation.decode(raw,reg,old,request) }
@@ -487,7 +497,12 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
                 if(token!=epoch)return@launch
-                val team=best
+                val team=best?.let { candidate ->
+                    if(slot==null)candidate else candidate.copy(members=candidate.members.map { m ->
+                        val retained=state.generated?.members?.find { it.uid==m.uid }
+                        if(retained!=null) m.copy(locked=retained.locked) else m
+                    })
+                }
                 val message=if(team==null)"Aucune proposition cohérente après deux tentatives."
                     else RegulationEngine.validateTeam(team.members,reg).summaryFr+" · "+state.analysis.scores.overall+" → "+bestScore
                 _uiState.update { it.copy(generated=team,generating=false,generationNote=message) }
@@ -545,7 +560,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             } catch (e: TimeoutCancellationException) {
 
                 _uiState.update {
-                    it.copy(aiAuditState = AiAuditState.Error("L'audit IA a expiré. L'analyse déterministe reste 100 % disponible ; réessayez dans un instant."))
+                    it.copy(aiAuditState = AiAuditState.Error("L'audit IA a expiré. L'analyse déterministe reste disponible hors ligne. réessayez dans un instant."))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -554,7 +569,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 _uiState.update {
                     it.copy(
                         aiAuditState = AiAuditState.Error(
-                            "Impossible de joindre le Coach Gemini. L'analyse déterministe reste 100 % opérationnelle."
+                            "Impossible de joindre le Coach Gemini. L'analyse déterministe reste accessible hors ligne."
                         )
                     )
                 }
