@@ -66,7 +66,7 @@ data class MicroAdjustment(
 
 enum class AdjustmentKind(val labelFr: String) {
     TERA_TYPE("Téra-Type"),
-    MOVE("Coverage"),
+    MOVE("Couverture"),
     ITEM("Objet")
 }
 
@@ -400,9 +400,9 @@ object ThreatAndRecommenderEngine {
             val trTag = if (context.trickRoomActive) " sous Distorsion" else ""
             val justification = buildString {
                 if (overallMaxDamagePct >= 100.0 && mostThreatenedName != null) {
-                    append("Menace OHKO (${overallMaxDamagePct.roundToInt()}%) sur $mostThreatenedName. ")
+                    append("K.O. possible en un coup sur $mostThreatenedName (${overallMaxDamagePct.roundToInt()} % max). ")
                 } else if (mostThreatenedName != null && overallMaxDamagePct >= 50.0) {
-                    append("2HKO possible (${overallMaxDamagePct.roundToInt()}% max sur $mostThreatenedName). ")
+                    append("K.O. possible en deux coups sur $mostThreatenedName (${overallMaxDamagePct.roundToInt()} % max). ")
                 } else if (seHitsOnTeam >= 1) {
                     append("Touche $seHitsOnTeam/${members.size} membres en super efficace. ")
                 } else {
@@ -583,7 +583,7 @@ object ThreatAndRecommenderEngine {
                 m.species.nameFr in it.reliableSwitchIns || m.species.nameFr in it.revengeKillers
             }
             score += checksProvided * 6
-            if (checksProvided <= 1) reasons.add("peu de réponses directes face au Top 15 Meta")
+            if (checksProvided <= 1) reasons.add("peu de réponses face aux ${top15.size} principales menaces")
 
             if (m.activeBaseStats.bst < 490) score -= 8
 
@@ -674,8 +674,8 @@ object ThreatAndRecommenderEngine {
                         memberUid = chosenUser.uid,
                         memberNameFr = chosenUser.species.nameFr,
                         kind = AdjustmentKind.MOVE,
-                        titleFr = "Tech ${chosenMove.nameFr} sur ${chosenUser.species.nameFr}",
-                        rationaleFr = "Attaque légale apprenable (${chosenMove.type.nameFr}, ${chosenMove.power} BP) super efficace face à ${topThreat.species.nameFr}.",
+                        titleFr = "${chosenMove.nameFr} pour ${chosenUser.species.nameFr}",
+                        rationaleFr = "Cette capacité de type ${chosenMove.type.nameFr} est super efficace contre ${topThreat.species.nameFr}.",
                         newValue = chosenMove.nameEn,
                         replaceMoveIndex = replaceIdx.coerceIn(0, 3)
                     )
@@ -802,7 +802,8 @@ object ThreatAndRecommenderEngine {
             val deltaOff = trialScores.offense - currentScores.offense
             val deltaCrit = currentCriticalCount - critAfter
             val rationale = buildString {
-                if (deltaCrit > 0) append("Neutralise $deltaCrit menace(s) critique(s). ")
+                if (deltaCrit == 1) append("Une menace critique en moins. ")
+                if (deltaCrit > 1) append("$deltaCrit menaces critiques en moins. ")
                 if (deltaDef > 0) append("Défense +$deltaDef. ")
                 if (deltaOff > 0) append("Offense +$deltaOff. ")
                 if (isEmpty()) append("Apporte le rôle ${SpeedEngine.detectRoles(candidateMember).joinToString("/") { it.labelFr }} en ${regulation.shortName}.")

@@ -15,10 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.TrainerAvatarCatalog
@@ -27,7 +24,7 @@ import com.example.firebase.findActivity
 import com.example.firebase.onGoogleSignInClicked
 import com.example.ui.components.PokeMetaBentoCard
 import com.example.ui.components.PokeMetaCanvasBackground
-import com.example.ui.components.PokeMetaLogoMark
+import com.example.ui.components.StackedLogo
 import com.example.ui.components.TrainerAvatarBadge
 import com.example.ui.components.bounceClick
 import com.example.ui.theme.*
@@ -65,35 +62,7 @@ fun AuthScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(28.dp)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(BentoCardShape)
-                            .background(colors.surfaceMuted),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        PokeMetaLogoMark(size = 38.dp)
-                    }
-
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Bold)) {
-                                append("Poké")
-                            }
-                            withStyle(SpanStyle(color = colors.electricGreen, fontWeight = FontWeight.Bold)) {
-                                append("Meta")
-                            }
-                        },
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 36.sp,
-                            letterSpacing = (-1.0).sp
-                        )
-                    )
-                }
+                StackedLogo(LocalDisplay.current.logo, Modifier.width(152.dp))
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
