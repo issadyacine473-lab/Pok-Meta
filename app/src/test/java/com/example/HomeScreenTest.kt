@@ -2,6 +2,8 @@ package com.example
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -109,6 +111,56 @@ class HomeScreenTest {
         compose.runOnIdle { assertNull(selected) }
         compose.onNodeWithText("Partager").performClick()
         compose.runOnIdle { assertEquals(TeamAction.SHARE, selected) }
+    }
+
+    @Test fun swipingOnAPokemonReachesTeamsBeyondTheFirstThreeWithoutOpeningThem() {
+        val saved = List(7) { i -> recent.copy(id = "saved$i", lastModifiedEpochMs = 10L - i) }
+        val library = TeamLibrary(saved + examples)
+        var opened: String? = null
+        lateinit var list: LazyListState
+        compose.setContent {
+            PokeMetaAppTheme {
+                list = rememberLazyListState()
+                WelcomeHubScreen(AnalyzerUiState(libraryReady = true, savedTeams = saved), library,
+                    { _, team -> opened = team.id }, {}, { fail("Unexpected library") }, {}, {}, listState = list)
+            }
+        }
+        compose.onNodeWithTag("slot_saved0_2", useUnmergedTree = true)
+            .assertIsDisplayed().performTouchInput { swipeUp(durationMillis = 160) }
+        compose.runOnIdle {
+            assertTrue(list.canScrollBackward)
+            assertNull(opened)
+        }
+        val home = compose.onNodeWithTag("welcome_hub_screen")
+        home.performScrollToNode(hasTestTag("team_saved6"))
+        compose.onNodeWithTag("team_saved6").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals("saved6", opened) }
+    }
+
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun firstLaunchScrollsVerticallyThroughAllTemplates() {
+        val library = TeamLibrary(examples)
+        val last = library.discover.last()
+        lateinit var list: LazyListState
+        var opened: String? = null
+        compose.setContent {
+            PokeMetaAppTheme {
+                list = rememberLazyListState()
+                WelcomeHubScreen(AnalyzerUiState(libraryReady = true, savedTeams = examples), library,
+                    { _, team -> opened = team.id }, {}, {}, { fail("Unexpected creation") }, {}, listState = list)
+            }
+        }
+        compose.onNodeWithTag("first_team").performTouchInput { swipeUp() }
+        compose.runOnIdle {
+            assertTrue(list.canScrollBackward)
+            assertNull(opened)
+        }
+        val home = compose.onNodeWithTag("welcome_hub_screen")
+        home.performScrollToNode(hasTestTag("hub_preset_${last.id}"))
+        compose.onNodeWithTag("hub_preset_${last.id}").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(last.id, opened) }
+        home.performTouchInput { swipeDown() }
+        compose.runOnIdle { assertTrue(list.canScrollForward) }
     }
 
     @Test fun navigationResumesTheAnalysisAndPreservesAnEditedTeam() {

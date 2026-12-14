@@ -10,7 +10,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,12 +79,14 @@ internal fun WelcomeHubScreen(
     onCreate: () -> Unit,
     onResume: () -> Unit,
     onCommunity: (() -> Unit)? = null,
-    onTemplates: (() -> Unit)? = null
+    onTemplates: (() -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState()
 ) {
     val c = PokeMetaTheme.colors
     val teams = library.personal
     LazyColumn(
         Modifier.fillMaxSize().testTag("welcome_hub_screen"),
+        state = listState,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -115,16 +118,8 @@ internal fun WelcomeHubScreen(
                 EmptyLibrary(state, library.examples.firstOrNull()?.members?.lastOrNull(), onCreate)
             }
         }
-        items(teams.take(3), key = { it.id }) { team ->
+        items(teams, key = { "team_${it.id}" }, contentType = { "team" }) { team ->
             TeamCard(team, state, featured = team.id == teams.first().id, onAction = onAction)
-        }
-        if (teams.size > 3) {
-            item("all") {
-                TextButton(onClick = onAll, modifier = Modifier.fillMaxWidth()) {
-                    Text("Voir toutes mes équipes (${teams.size})", color = c.textPrimary)
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.padding(start = 8.dp).size(18.dp), tint = c.textPrimary)
-                }
-            }
         }
         if (state.hasUnsavedChanges) {
             item("draft") {
@@ -180,11 +175,9 @@ internal fun WelcomeHubScreen(
                     SectionTitle("Découvrir")
                     if (onTemplates != null) TextButton(onClick = onTemplates) { Text("Tout voir") }
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(library.discover, key = { it.id }) { example ->
-                        ExampleCard(example, state) { onAction(TeamAction.OPEN, example) }
-                    }
-                }
+            }
+            items(library.discover, key = { "example_${it.id}" }, contentType = { "example" }) { example ->
+                ExampleCard(example, state) { onAction(TeamAction.OPEN, example) }
             }
         }
     }
@@ -384,10 +377,14 @@ private fun EmptyLibrary(state: AnalyzerUiState, lead: TeamMember?, onCreate: ()
 private fun ExampleCard(team: SavedTeam, state: AnalyzerUiState, onClick: () -> Unit) {
     val c = PokeMetaTheme.colors
     val lead = team.cover
-    Box(Modifier.width(254.dp).heightIn(min = 150.dp).clip(HomeCardShape).bounceClick(onClick = onClick).testTag("hub_preset_${team.id}")) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 132.dp).clip(HomeCardShape)
+        .bounceClick(onClick = onClick).testTag("hub_preset_${team.id}")) {
         TeamBackdrop(lead, Modifier.matchParentSize())
-        if (lead != null) Artwork(lead, state, 100.dp, Modifier.align(Alignment.CenterEnd))
-        Column(Modifier.align(Alignment.CenterStart).width(152.dp).padding(start = 16.dp, end = 5.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (lead != null) Artwork(lead, state, 112.dp, Modifier.align(Alignment.CenterEnd)
+            .fillMaxWidth(.42f).padding(end = 8.dp))
+        Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.58f)
+            .padding(start = 16.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(when (team.archetypeTag) {
                 "META" -> "Méta"
                 "ANTI-META" -> "Anti-méta"

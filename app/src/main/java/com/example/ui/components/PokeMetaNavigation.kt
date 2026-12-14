@@ -64,7 +64,7 @@ internal fun PokeMetaHeader(
                 PokeMetaBrand(style = state.display.logo)
             }
             Row(
-                Modifier.widthIn(max = if (compact) 108.dp else 148.dp).heightIn(min = 48.dp)
+                Modifier.widthIn(max = if (compact && !largeText) 118.dp else 148.dp).heightIn(min = 48.dp)
                     .clickable(role = Role.Button) { onPanel(Panel.RULES) }
                     .testTag("regulation_selector")
                     .wrapContentHeight().background(c.surfaceCard, PillShape)

@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
@@ -259,6 +260,18 @@ fun PokeMetaApp(
     var pendingReplacement by remember { mutableStateOf<(() -> Unit)?>(null) }
     val screenStates = rememberSaveableStateHolder()
     val library = remember(state.savedTeams) { TeamLibrary(state.savedTeams) }
+    val homeList = rememberLazyListState()
+
+    fun openHome() {
+        if (!state.showWelcomeHub) {
+            viewModel.openWelcomeHub()
+        } else {
+            coroutineScope.launch {
+                if (state.display.animations) homeList.animateScrollToItem(0)
+                else homeList.scrollToItem(0)
+            }
+        }
+    }
 
     fun replaceEditor(action: () -> Unit) {
         if (state.hasUnsavedChanges) pendingReplacement = action else action()
@@ -340,10 +353,10 @@ fun PokeMetaApp(
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            if (state.libraryReady) PokeMetaHeader(state, viewModel::openWelcomeHub, { panel = it }, viewModel::selectTab)
+            if (state.libraryReady) PokeMetaHeader(state, ::openHome, { panel = it }, viewModel::selectTab)
         },
         bottomBar = {
-            if (state.libraryReady) PokeMetaBottomBar(state, viewModel::openWelcomeHub, viewModel::selectTab) {
+            if (state.libraryReady) PokeMetaBottomBar(state, ::openHome, viewModel::selectTab) {
                 panel = Panel.CREATE
             }
         }
@@ -362,6 +375,7 @@ fun PokeMetaApp(
                     when (tab) {
                         null -> WelcomeHubScreen(
                             state, library, ::teamAction, ::shortcut,
+                            listState = homeList,
                             onAll = { panel = Panel.LIBRARY },
                             onCreate = { panel = Panel.CREATE },
                             onResume = { viewModel.selectTab(NavTab.TEAM) },

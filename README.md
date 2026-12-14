@@ -1,6 +1,10 @@
-# PokéMeta 2.3 pour Android
+# PokéMeta 2.3.1 pour Android
 
-Ce dépôt contient le projet Android natif en Kotlin et Jetpack Compose. Ouvrir dans Android Studio le dossier qui contient `settings.gradle.kts`. La configuration de compilation cible Android 36.1 et le projet inclut le wrapper Gradle. La version 2.3 porte le code 5. Vérifier ce numéro avant une publication si une version plus récente a déjà été distribuée.
+Ce dépôt contient le projet Android natif en Kotlin et Jetpack Compose. Ouvrir dans Android Studio le dossier qui contient `settings.gradle.kts`. La configuration de compilation cible Android 36.1 et le projet inclut le wrapper Gradle. La version 2.3.1 porte le code 6. Vérifier ce numéro avant une publication si une version plus récente a déjà été distribuée.
+
+## Accueil
+
+Faire défiler verticalement pour parcourir toutes les équipes, puis les modèles de « Découvrir ». Le retour depuis un autre onglet conserve la position. Toucher à nouveau « Accueil » ou le logo pour remonter.
 
 ## Formats
 
