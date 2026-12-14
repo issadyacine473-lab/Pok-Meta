@@ -12,7 +12,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,14 +43,45 @@ fun RecommendationsScreen(
 ) {
     val colors = PokeMetaTheme.colors
     val analysis = state.analysis
+    var pending by remember(state.members, state.activeRegulation) { mutableStateOf<ReplacementCandidate?>(null) }
+    pending?.let { swap ->
+        val source = state.members.find { it.uid == swap.replaceMemberUid }
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("Confirmer le remplacement ?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${swap.replaceMemberNameFr} → ${swap.candidateMember.species.nameFr}",
+                        style = MaterialTheme.typography.titleMedium)
+                    Text("Score global   ${swap.beforeScores.overall} → ${swap.afterScores.overall}")
+                    MetricBar(swap.beforeScores.overall / 100f, colors.textSecondary, Modifier.fillMaxWidth())
+                    MetricBar(swap.afterScores.overall / 100f, colors.electricGreen, Modifier.fillMaxWidth())
+                    Text("Menaces critiques   ${swap.criticalThreatsBefore} → ${swap.criticalThreatsAfter}")
+                    Text("Le changement sera appliqué à ton brouillon.", color = colors.textSecondary)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = source?.isLocked == false && !state.isAnalyzing,
+                    onClick = { pending = null; onApplyReplacement(swap) }) { Text("Remplacer") }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Annuler") } }
+        )
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("recommendations_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            return@LazyColumn
+        }
         // 1. Targeted Micro-Adjustments
         item {
             PokeMetaBentoCard(
@@ -243,7 +274,7 @@ fun RecommendationsScreen(
             ReplacementCard(
                 rep = rep,
                 state = state,
-                onApply = { onApplyReplacement(rep) }
+                onApply = { pending = rep }
             )
         }
 
@@ -280,7 +311,7 @@ fun RecommendationsScreen(
             ReplacementCard(
                 rep = rep,
                 state = state,
-                onApply = { onApplyReplacement(rep) }
+                onApply = { pending = rep }
             )
         }
 

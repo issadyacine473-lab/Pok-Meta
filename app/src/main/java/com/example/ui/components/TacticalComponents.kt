@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.filled.CatchingPokemon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,9 +59,10 @@ fun Modifier.bounceClick(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val display = LocalDisplay.current
     val hapticFeedback = LocalHapticFeedback.current
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) pressedScale else 1f,
+        targetValue = if (isPressed && enabled && display.animations) pressedScale else 1f,
         animationSpec = spring(
             dampingRatio = 0.78f,
             stiffness = 540f
@@ -77,7 +79,7 @@ fun Modifier.bounceClick(
             interactionSource = interactionSource,
             indication = androidx.compose.material3.ripple(),
             onClick = {
-                if (haptic) {
+                if (haptic && display.haptics) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
                 onClick()
@@ -132,7 +134,7 @@ fun UberPrimaryButton(
     androidx.compose.material3.Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(height),
+        modifier = modifier.heightIn(min = height),
         shape = UberButtonShape,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
             containerColor = colors.buttonPrimaryBg,
@@ -179,7 +181,7 @@ fun UberSecondaryButton(
     androidx.compose.material3.Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(height),
+        modifier = modifier.heightIn(min = height),
         shape = UberButtonShape,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
             containerColor = colors.surfaceMuted,
@@ -395,7 +397,7 @@ fun PokemonSprite(
             SubcomposeAsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(currentUrl)
-                    .crossfade(160)
+                    .crossfade(if (LocalDisplay.current.animations) 180 else 0)
                     .build(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Fit,
@@ -462,7 +464,7 @@ fun PokemonSprite(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .size(26.dp),
+                    .size(if (size <= 56.dp) 18.dp else 26.dp),
                 shape = CircleShape,
                 color = colors.surfaceCard,
                 border = BorderStroke(1.dp, colors.hairline)
@@ -471,8 +473,9 @@ fun PokemonSprite(
                     SubcomposeAsyncImage(
                         model = itemUrl,
                         contentDescription = heldItem,
-                        modifier = Modifier.size(19.dp),
-                        filterQuality = FilterQuality.None
+                        modifier = Modifier.size(if (size <= 56.dp) 14.dp else 19.dp),
+                        filterQuality = FilterQuality.None,
+                        error = { Icon(Icons.Outlined.Inventory2, heldItem, tint = colors.textSecondary) }
                     )
                 }
             }
@@ -588,10 +591,7 @@ fun PokeMetaStatGauge(
     val target = (value.toFloat() / maxValue.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animatedRatio by animateFloatAsState(
         targetValue = target,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = androidx.compose.animation.core.tween(if (LocalDisplay.current.animations) 230 else 0),
         label = "uberStatGauge"
     )
 

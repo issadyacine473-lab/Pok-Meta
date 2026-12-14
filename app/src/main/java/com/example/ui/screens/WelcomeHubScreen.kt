@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.RegulationsCatalog
+import com.example.data.styleLabel
 import com.example.data.TeamStorageRepository
 import com.example.model.*
 import com.example.ui.components.PokemonSprite
@@ -44,6 +45,9 @@ private val HomeInsetShape = RoundedCornerShape(16.dp)
 
 internal enum class TeamAction(val label: String, val icon: ImageVector) {
     OPEN("Modifier", Icons.Outlined.Edit),
+    PIN("Épingler", Icons.Outlined.PushPin),
+    COVER("Choisir la couverture", Icons.Outlined.Image),
+    ANALYZE("Analyser", Icons.Outlined.Analytics),
     RENAME("Renommer", Icons.Outlined.DriveFileRenameOutline),
     COPY("Dupliquer", Icons.Outlined.ContentCopy),
     SHARE("Partager", Icons.Outlined.Share),
@@ -66,7 +70,8 @@ internal fun WelcomeHubScreen(
     onAll: () -> Unit,
     onCreate: () -> Unit,
     onResume: () -> Unit,
-    onCommunity: (() -> Unit)? = null
+    onCommunity: (() -> Unit)? = null,
+    onTemplates: (() -> Unit)? = null
 ) {
     val c = PokeMetaTheme.colors
     val teams = library.personal
@@ -99,7 +104,7 @@ internal fun WelcomeHubScreen(
             return@LazyColumn
         }
         if (teams.isEmpty()) {
-            item("empty") {
+            if (!state.hasUnsavedChanges) item("empty") {
                 EmptyLibrary(state, library.examples.firstOrNull()?.members?.lastOrNull(), onCreate)
             }
         }
@@ -129,7 +134,20 @@ internal fun WelcomeHubScreen(
                 }
             }
         }
-        item("quick") {
+        if (teams.isEmpty() && !state.hasUnsavedChanges) item("start_actions") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(Shortcut.IMPORT, Shortcut.RULES).forEach { action ->
+                    Row(Modifier.weight(1f).clip(HomeInsetShape).background(c.surfaceCard)
+                        .bounceClick { onShortcut(action) }.testTag(action.tag).heightIn(min = 60.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(action.icon, null, tint = c.textPrimary)
+                        Text(action.title, style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                    }
+                }
+            }
+        }
+        if (teams.isNotEmpty() || state.hasUnsavedChanges) item("quick") {
             SectionTitle("Actions rapides")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Shortcut.entries.forEach { action ->
@@ -149,11 +167,14 @@ internal fun WelcomeHubScreen(
                 }
             }
         }
-        if (library.examples.isNotEmpty()) {
+        if (library.discover.isNotEmpty()) {
             item("discover") {
-                SectionTitle("Découvrir")
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    SectionTitle("Découvrir")
+                    if (onTemplates != null) TextButton(onClick = onTemplates) { Text("Tout voir") }
+                }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(library.examples, key = { it.id }) { example ->
+                    items(library.discover, key = { it.id }) { example ->
                         ExampleCard(example, state) { onAction(TeamAction.OPEN, example) }
                     }
                 }
@@ -169,14 +190,14 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun TeamBackdrop(lead: TeamMember?, modifier: Modifier) {
+internal fun TeamBackdrop(lead: TeamMember?, modifier: Modifier) {
     val type = lead?.activeTypes?.firstOrNull() ?: PokemonType.GRASS
     val dark = PokeMetaTheme.colors.isDark
     val gradient = remember(type, dark) {
         val accent = shiftElementalAccent(type)
         // Keep the text side bright (or deep in night mode), including on Electric and Dark teams.
         if (dark) listOf(type.color.darken(.78f), accent.darken(.46f))
-        else listOf(type.color.lighten(.78f), type.color.lighten(.49f), lerpColor(type.color, accent, .55f).lighten(.20f))
+        else listOf(type.color.lighten(.82f), type.color.lighten(.57f), lerpColor(type.color, accent, .54f).lighten(.08f))
     }
     Canvas(modifier.background(Brush.horizontalGradient(gradient))) {
         val center = Offset(size.width * .79f, size.height * .42f)
@@ -236,7 +257,10 @@ internal fun TeamCard(
     onAction: (TeamAction, SavedTeam) -> Unit
 ) {
     val c = PokeMetaTheme.colors
-    val lead = team.members.firstOrNull()
+    val lead = team.cover
+    val style = remember(team) { team.styleLabel() }
+    val score = if (team.id == state.activeTeamId && !state.isAnalyzing && !state.hasUnsavedChanges &&
+        state.members.isNotEmpty()) state.analysis.scores.overall else team.savedScore
     val format = RegulationsCatalog.findById(team.regulationId, state.customRegulation).shortName
     Box(
         Modifier.fillMaxWidth().clip(HomeCardShape).background(c.surfaceCard)
@@ -245,32 +269,45 @@ internal fun TeamCard(
     ) {
         if (featured) TeamBackdrop(lead, Modifier.matchParentSize())
         Column(Modifier.padding(12.dp)) {
-            Box(Modifier.fillMaxWidth().heightIn(min = if (featured) 130.dp else 48.dp)) {
+            Box(Modifier.fillMaxWidth()) {
                 if (featured && lead != null) {
-                    Artwork(lead, state, 136.dp, Modifier.align(Alignment.CenterEnd)
-                        .padding(end = 4.dp, top = 2.dp).fillMaxWidth(.46f))
+                    Artwork(lead, state, 166.dp, Modifier.align(Alignment.CenterEnd)
+                        .padding(top = 20.dp).fillMaxWidth(.48f))
                 }
-                Column(
-                    Modifier.align(Alignment.CenterStart)
-                        .fillMaxWidth(if (featured && lead != null) .54f else 1f)
-                        .padding(start = 5.dp, end = if (featured && lead != null) 4.dp else 48.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (featured) {
-                        Text(format, color = c.textPrimary, style = MaterialTheme.typography.labelLarge)
-                    }
-                    Text(team.name, style = if (featured) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-                        color = c.textPrimary, maxLines = if (featured) 3 else 2, overflow = TextOverflow.Ellipsis)
-                    if (featured) {
-                        Row(Modifier.padding(top = 6.dp).background(c.textPrimary, PillShape)
-                            .padding(horizontal = 14.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text("Ouvrir", style = MaterialTheme.typography.labelLarge, color = c.surfaceCard)
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, null,
-                                Modifier.padding(start = 6.dp).size(16.dp), tint = c.surfaceCard)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.clip(PillShape).bounceClick(haptic = true) { onAction(TeamAction.PIN, team) }
+                                .testTag("pin_${team.id}").heightIn(min = 48.dp).padding(start = 4.dp, end = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(if (team.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                                    if (team.pinned) "Désépingler" else "Épingler", Modifier.size(17.dp), tint = c.textPrimary)
+                                Text(if (team.pinned) "Épinglée" else "Épingler", style = MaterialTheme.typography.labelLarge,
+                                    color = c.textPrimary)
+                            }
+                            if (score != null) {
+                                Text("$score/100", Modifier.background(c.surfaceCard.copy(alpha = .8f), PillShape)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp), color = c.textPrimary, style = MaterialTheme.typography.labelMedium)
+                            }
                         }
-                    } else {
-                        Text(format, color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Column(Modifier.fillMaxWidth(if (featured && lead != null) .54f else 1f)
+                        .padding(start = 5.dp, end = if (featured) 2.dp else 58.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(team.name, style = if (featured) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                            fontSize = if (featured) 23.sp else 18.sp,
+                            color = c.textPrimary, maxLines = if (featured) 3 else 2, overflow = TextOverflow.Ellipsis)
+                        Text(if (featured) "$format\n$style" else "$format · $style", color = if (featured) c.textPrimary else c.textSecondary,
+                            style = MaterialTheme.typography.bodyMedium, maxLines = if (featured) 3 else 2, overflow = TextOverflow.Ellipsis)
+                        if (featured) {
+                            Row(Modifier.padding(top = 6.dp).background(c.textPrimary, PillShape)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text("Reprendre", style = MaterialTheme.typography.labelLarge, color = c.surfaceCard)
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, null,
+                                    Modifier.padding(start = 5.dp).size(16.dp), tint = c.surfaceCard)
+                            }
+                        }
                     }
                 }
                 if (!asTemplate) {
@@ -278,8 +315,12 @@ internal fun TeamCard(
                 } else {
                     Icon(Icons.Default.ChevronRight, null, Modifier.align(Alignment.CenterEnd), tint = c.textSecondary)
                 }
+                if (!featured && !asTemplate && score != null) {
+                    Text("$score/100", Modifier.align(Alignment.TopEnd).padding(top = 39.dp, end = 2.dp),
+                        style = MaterialTheme.typography.labelMedium, color = c.electricGreenOnSoft)
+                }
             }
-            Spacer(Modifier.height(if (featured) 10.dp else 6.dp))
+            Spacer(Modifier.height(if (featured) 14.dp else 10.dp))
             Lineup(team, state, featured)
         }
     }
@@ -298,7 +339,7 @@ private fun TeamMenu(team: SavedTeam, featured: Boolean, onAction: (TeamAction, 
         TeamAction.entries.forEach { action ->
             val tint = if (action == TeamAction.DELETE) c.critical else c.textPrimary
             DropdownMenuItem(
-                text = { Text(action.label, color = tint) },
+                text = { Text(if (action == TeamAction.PIN && team.pinned) "Désépingler" else action.label, color = tint) },
                 leadingIcon = { Icon(action.icon, null, tint = tint) },
                 onClick = { expanded = false; onAction(action, team) }
             )
@@ -330,20 +371,24 @@ private fun EmptyLibrary(state: AnalyzerUiState, lead: TeamMember?, onCreate: ()
 @Composable
 private fun ExampleCard(team: SavedTeam, state: AnalyzerUiState, onClick: () -> Unit) {
     val c = PokeMetaTheme.colors
-    val lead = team.members.firstOrNull()
-    Box(Modifier.width(232.dp).heightIn(min = 142.dp).clip(HomeCardShape).bounceClick(onClick = onClick).testTag("hub_preset_${team.id}")) {
+    val lead = team.cover
+    Box(Modifier.width(254.dp).heightIn(min = 150.dp).clip(HomeCardShape).bounceClick(onClick = onClick).testTag("hub_preset_${team.id}")) {
         TeamBackdrop(lead, Modifier.matchParentSize())
         if (lead != null) Artwork(lead, state, 100.dp, Modifier.align(Alignment.CenterEnd))
-        Column(Modifier.align(Alignment.CenterStart).width(138.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.align(Alignment.CenterStart).width(152.dp).padding(start = 16.dp, end = 5.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(when (team.archetypeTag) {
                 "META" -> "Méta"
                 "ANTI-META" -> "Anti-méta"
-                else -> "Champions"
-            }, style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                "CHAMPIONS M-D" -> "Méga-Évolution"
+                else -> team.archetypeTag
+            }, style = MaterialTheme.typography.labelMedium, color = c.textPrimary)
             Text(team.members.take(2).joinToString(" + ") { it.species.nameFr }.ifBlank { team.name },
                 style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 3,
                 overflow = TextOverflow.Ellipsis)
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(20.dp), tint = c.textPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("Essayer", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(17.dp), tint = c.textPrimary)
+            }
         }
     }
 }
@@ -364,4 +409,27 @@ private fun HomePreview() {
                 TeamLibrary(teams), { _, _ -> }, {}, {}, {}, {})
         }
     }
+}
+
+@Composable
+internal fun CoverPicker(team: SavedTeam, state: AnalyzerUiState, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+    val c = PokeMetaTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pokémon de couverture", style = MaterialTheme.typography.headlineMedium) },
+        text = {
+            LazyColumn {
+                items(team.members, key = { it.uid }) { member ->
+                    Row(Modifier.fillMaxWidth().clip(HomeInsetShape).bounceClick { onSelect(member.uid) }
+                        .padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Artwork(member, state, 48.dp)
+                        Text(member.species.nameFr, Modifier.weight(1f), color = c.textPrimary)
+                        if (team.cover == member) Icon(Icons.Default.Check, "Sélectionné", tint = c.electricGreen)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } }
+    )
 }

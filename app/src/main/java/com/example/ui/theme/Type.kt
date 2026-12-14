@@ -58,7 +58,7 @@ val MonoSmallStyle = TextStyle(
     fontFamily = JetBrainsMonoFontFamily,
     fontWeight = FontWeight.Medium,
     fontFeatureSettings = "tnum",
-    fontSize = 11.sp,
+    fontSize = 12.sp,
     lineHeight = 15.sp
 )
 
@@ -80,7 +80,7 @@ val PokeMetaTypography = Typography(
     headlineSmall = TextStyle(
         fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 19.sp,
+        fontSize = 20.sp,
         lineHeight = 24.sp,
         letterSpacing = (-0.35).sp
     ),
@@ -99,45 +99,45 @@ val PokeMetaTypography = Typography(
         letterSpacing = (-0.15).sp
     ),
     titleSmall = TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 19.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 21.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.5.sp,
         lineHeight = 19.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.5.sp,
         lineHeight = 17.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.5.sp,
         lineHeight = 18.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = InterFamily,
+        fontFamily = PlusJakartaSansFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 14.sp
     )
 )

@@ -32,6 +32,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.RegulationsCatalog
+import com.example.model.Appearance
+import com.example.model.DisplayOptions
 import com.example.model.NavTab
 import com.example.model.SpriteMode
 import com.example.ui.theme.*
@@ -140,7 +142,7 @@ internal fun PokeMetaBottomBar(
                 }
                 Column(
                     Modifier.weight(1f).testTag("nav_create").bounceClick {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (state.display.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         onCreate()
                     },
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -166,10 +168,15 @@ private fun RowScope.NavButton(
     label: String, tag: String, active: Boolean, filled: ImageVector, outline: ImageVector, onClick: () -> Unit
 ) {
     val c = PokeMetaTheme.colors
+    val haptics = LocalHapticFeedback.current
+    val enabled = LocalDisplay.current.haptics
     val tint = if (active) c.textPrimary else c.textSecondary
     Column(
         Modifier.weight(1f).heightIn(min = 60.dp).testTag(tag)
-            .selectable(active, role = Role.Tab, onClick = onClick),
+            .selectable(active, role = Role.Tab) {
+                if (enabled && !active) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
@@ -215,8 +222,8 @@ internal fun CreateOptions(
     onAdd: (() -> Unit)?, onPublish: (() -> Unit)?
 ) {
     PanelColumn("Créer une équipe") {
-        Option("Équipe vierge", Icons.Outlined.AddCircle, onClick = onNew)
-        Option("Générer avec l’IA", Icons.Outlined.AutoAwesome, onClick = onGenerate)
+        Option("Équipe vierge", Icons.Outlined.AddCircle, "Composer les six emplacements", onClick = onNew)
+        Option("Générer avec l’IA", Icons.Outlined.AutoAwesome, "Décrire un style de jeu", onClick = onGenerate)
         Option("Importer", Icons.Outlined.FileDownload, "Poképaste ou Pokémon Showdown", onClick = onImport)
         Option("Partir d’un modèle", Icons.Outlined.ContentCopy, "Copier une équipe ou un exemple", onClick = onTemplate)
         if (onAdd != null || onPublish != null) HorizontalDivider(color = PokeMetaTheme.colors.hairline)
@@ -227,13 +234,33 @@ internal fun CreateOptions(
 
 @Composable
 internal fun Preferences(
-    state: AnalyzerUiState, onTheme: () -> Unit, onShiny: () -> Unit, onMode: (SpriteMode) -> Unit,
+    state: AnalyzerUiState, configure: (DisplayOptions) -> Unit, onShiny: () -> Unit, onMode: (SpriteMode) -> Unit,
     onProfile: (() -> Unit)?
 ) {
     PanelColumn("Préférences") {
         if (onProfile != null) Option("Mon profil", Icons.Outlined.Person, onClick = onProfile)
-        Option("Mode sombre", Icons.Outlined.DarkMode, selected = state.isDarkTheme,
-            modifier = Modifier.testTag("toggle_theme"), onClick = onTheme)
+        val options = state.display
+        val colors = PokeMetaTheme.colors
+        Text("Apparence", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).selectableGroup()
+            .background(colors.surfaceCard, PillShape).padding(4.dp)) {
+            Appearance.entries.forEach { mode ->
+                val selected = mode == options.appearance
+                Box(Modifier.weight(1f).clip(PillShape).background(if (selected) colors.textPrimary else Color.Transparent)
+                    .selectable(selected, role = Role.RadioButton) { configure(options.copy(appearance = mode)) }
+                    .testTag(if (mode == Appearance.DARK) "toggle_theme" else "theme_$mode")
+                    .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                    Text(mode.title, style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) colors.surfaceCard else colors.textPrimary)
+                }
+            }
+        }
+        Option("Vibrations", Icons.Outlined.Vibration, selected = options.haptics) {
+            configure(options.copy(haptics = !options.haptics))
+        }
+        Option("Animations", Icons.Outlined.MotionPhotosOn, selected = options.animations) {
+            configure(options.copy(animations = !options.animations))
+        }
         Option("Pokémon chromatiques", Icons.Outlined.AutoAwesome, selected = state.shinyEnabled,
             modifier = Modifier.testTag("toggle_shiny"), onClick = onShiny)
         HorizontalDivider(color = PokeMetaTheme.colors.hairline)
@@ -244,6 +271,18 @@ internal fun Preferences(
                 Icons.Outlined.Image, selected = state.spriteMode == mode,
                 modifier = Modifier.testTag("sprite_mode_${mode.name.lowercase()}")
             ) { onMode(mode) }
+        }
+        HorizontalDivider(color = colors.hairline)
+        Text("Format des nouvelles équipes", style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(vertical = 12.dp))
+        Option("Format en cours", Icons.Outlined.Sync, selected = options.defaultFormatId == null) {
+            configure(options.copy(defaultFormatId = null))
+        }
+        RegulationsCatalog.ALL_PRESETS.forEach { rules ->
+            val format = if (rules.isCustom) state.customRegulation else rules
+            Option(format.shortName, Icons.Outlined.SportsEsports, selected = options.defaultFormatId == format.id) {
+                configure(options.copy(defaultFormatId = format.id))
+            }
         }
     }
 }

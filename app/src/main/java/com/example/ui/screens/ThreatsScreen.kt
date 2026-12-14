@@ -69,9 +69,110 @@ fun ThreatsScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("threats_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            return@LazyColumn
+        }
+        // 3. Threat Filter Bar + Live Meta Provenance
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Menaces · ${state.activeRegulation.shortName}",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = "${state.metaSyncMetadata.sourceLabelFr} · ${state.metaSyncMetadata.lastUpdatedLabelFr}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .bounceClick(onClick = onRefreshMetaStats),
+                        shape = CircleShape,
+                        color = colors.surfaceMuted
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Actualiser les statistiques Meta",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ThreatFilterPill(
+                        label = "Toutes (${analysis.threats.size})",
+                        selected = selectedFilter == null,
+                        activeBg = colors.textPrimary,
+                        activeFg = colors.surfaceCard,
+                        onClick = { selectedFilter = null }
+                    )
+                    ThreatFilterPill(
+                        label = "Critiques ($critCount)",
+                        selected = selectedFilter == ThreatSeverity.CRITICAL,
+                        activeBg = colors.critical,
+                        activeFg = Color.White,
+                        onClick = { selectedFilter = ThreatSeverity.CRITICAL }
+                    )
+                    ThreatFilterPill(
+                        label = "À surveiller ($watchCount)",
+                        selected = selectedFilter == ThreatSeverity.WATCH,
+                        activeBg = colors.watch,
+                        activeFg = Color.White,
+                        onClick = { selectedFilter = ThreatSeverity.WATCH }
+                    )
+                    ThreatFilterPill(
+                        label = "Gérées ($okCount)",
+                        selected = selectedFilter == ThreatSeverity.HANDLED,
+                        activeBg = colors.electricGreen,
+                        activeFg = if (colors.isDark) Color(0xFF042216) else Color.White,
+                        onClick = { selectedFilter = ThreatSeverity.HANDLED }
+                    )
+                }
+            }
+        }
+
+        // 4. Elemental-Accented Threat Cards
+        items(filteredThreats, key = { it.entry.slug }) { threat ->
+            val expanded = expandedSlug == threat.entry.slug
+            ThreatCard(
+                threat = threat,
+                state = state,
+                expanded = expanded,
+                onClick = { expandedSlug = if (expanded) null else threat.entry.slug }
+            )
+        }
+
+        if (filteredThreats.isEmpty()) item {
+            Text("Aucune menace dans cette catégorie.", color = colors.textSecondary, modifier = Modifier.padding(12.dp))
+        }
         // 1. Esports Competitive Profile Radar & Scores
         item {
             PokeMetaBentoCard(
@@ -176,7 +277,7 @@ fun ThreatsScreen(
                         }
                         val ratio by animateFloatAsState(
                             targetValue = (mu.score / 100f).coerceIn(0.06f, 1f),
-                            animationSpec = spring(stiffness = Spring.StiffnessLow),
+                            animationSpec = if (state.display.animations) spring(stiffness = Spring.StiffnessLow) else androidx.compose.animation.core.snap(),
                             label = "archetypeRatio"
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -243,97 +344,6 @@ fun ThreatsScreen(
                     }
                 }
             }
-        }
-
-        // 3. Threat Filter Bar + Live Meta Provenance
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Menaces · ${state.activeRegulation.shortName}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "${state.metaSyncMetadata.sourceLabelFr} · ${state.metaSyncMetadata.lastUpdatedLabelFr}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .bounceClick(onClick = onRefreshMetaStats),
-                        shape = CircleShape,
-                        color = colors.surfaceMuted
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Actualiser les statistiques Meta",
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThreatFilterPill(
-                        label = "Toutes (${analysis.threats.size})",
-                        selected = selectedFilter == null,
-                        activeBg = colors.textPrimary,
-                        activeFg = colors.surfaceCard,
-                        onClick = { selectedFilter = null }
-                    )
-                    ThreatFilterPill(
-                        label = "Critiques ($critCount)",
-                        selected = selectedFilter == ThreatSeverity.CRITICAL,
-                        activeBg = colors.critical,
-                        activeFg = Color.White,
-                        onClick = { selectedFilter = ThreatSeverity.CRITICAL }
-                    )
-                    ThreatFilterPill(
-                        label = "À surveiller ($watchCount)",
-                        selected = selectedFilter == ThreatSeverity.WATCH,
-                        activeBg = colors.watch,
-                        activeFg = Color.White,
-                        onClick = { selectedFilter = ThreatSeverity.WATCH }
-                    )
-                    ThreatFilterPill(
-                        label = "Gérées ($okCount)",
-                        selected = selectedFilter == ThreatSeverity.HANDLED,
-                        activeBg = colors.electricGreen,
-                        activeFg = if (colors.isDark) Color(0xFF042216) else Color.White,
-                        onClick = { selectedFilter = ThreatSeverity.HANDLED }
-                    )
-                }
-            }
-        }
-
-        // 4. Elemental-Accented Threat Cards
-        items(filteredThreats, key = { it.entry.slug }) { threat ->
-            val expanded = expandedSlug == threat.entry.slug
-            ThreatCard(
-                threat = threat,
-                state = state,
-                expanded = expanded,
-                onClick = { expandedSlug = if (expanded) null else threat.entry.slug }
-            )
         }
 
         item { Spacer(Modifier.height(20.dp)) }
@@ -470,6 +480,12 @@ private fun ThreatCard(
                     )
                 }
 
+                Spacer(Modifier.height(10.dp))
+                MetricBar(threat.threatScore / 100f, severityAccent, Modifier.fillMaxWidth())
+                threat.mostThreatenedSlotFr?.let {
+                    Text("Le plus exposé · $it", modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+                }
                 AnimatedVisibility(
                     visible = expanded,
                     enter = expandVertically() + fadeIn(),
@@ -559,7 +575,8 @@ private fun ThreatCard(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Revenge killers : ${threat.revengeKillers.ifEmpty { listOf("Aucun direct") }.joinToString(", ")}",
+                                    text = "Relais défensifs · ${threat.reliableSwitchIns.ifEmpty { listOf("Aucun") }.joinToString(", ")}\n" +
+                                        "Riposte · ${threat.revengeKillers.ifEmpty { listOf("Aucune") }.joinToString(", ")}",
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = colors.electricGreenOnSoft
                                 )

@@ -1,6 +1,7 @@
 package com.example.ui.dialogs
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -279,6 +280,21 @@ fun ShareTeamDialog(
 }
 
 @Composable
+private fun TeamNameField(value: String, onChange: (String) -> Unit) {
+    val c = PokeMetaTheme.colors
+    Text("Nom de l’équipe", style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+    androidx.compose.foundation.text.BasicTextField(
+        value = value, onValueChange = { onChange(it.replace('\n', ' ')) },
+        maxLines = 4,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.textPrimary),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(c.electricGreen),
+        modifier = Modifier.fillMaxWidth().background(c.surfaceMuted, BentoSubCardShape)
+            .heightIn(min = 52.dp).padding(14.dp).testTag("team_name")
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun SaveTeamDialog(
     initialName: String,
     canOverwriteExisting: Boolean,
@@ -286,77 +302,37 @@ fun SaveTeamDialog(
     onSave: (String, Boolean) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
-    var name by remember(initialName) { mutableStateOf(initialName) }
-    var saveAsCopy by remember(canOverwriteExisting) { mutableStateOf(!canOverwriteExisting) }
-    AlertDialog(
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
+    var saveAsCopy by rememberSaveable(canOverwriteExisting) { mutableStateOf(!canOverwriteExisting) }
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = colors.surfaceCard,
-        shape = BentoCardShape,
-        title = { Text("Sauvegarder l'équipe", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nom de l'équipe") },
-                    shape = BentoSubCardShape,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.textPrimary,
-                        unfocusedBorderColor = colors.hairline,
-                        focusedContainerColor = colors.surfaceSubtle,
-                        unfocusedContainerColor = colors.surfaceSubtle,
-                        focusedTextColor = colors.textPrimary,
-                        unfocusedTextColor = colors.textPrimary
-                    )
-                )
-                if (canOverwriteExisting) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Enregistrer comme nouvelle copie",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textPrimary
-                        )
-                        Switch(
-                            checked = saveAsCopy,
-                            onCheckedChange = { saveAsCopy = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = colors.electricGreen
-                            )
-                        )
-                    }
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surfaceCard, contentColor = colors.textPrimary
+    ) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
+            .padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Sauvegarder l’équipe", style = MaterialTheme.typography.headlineMedium)
+            TeamNameField(name) { name = it }
+            if (canOverwriteExisting) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Enregistrer une copie", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = saveAsCopy, onCheckedChange = { saveAsCopy = it })
                 }
             }
-        },
-        confirmButton = {
             Button(
                 onClick = {
-                    val trimmed = name.trim()
-                    if (trimmed.isNotEmpty()) {
-                        onSave(trimmed, saveAsCopy)
+                    if (name.isNotBlank()) {
+                        onSave(name.trim(), saveAsCopy)
                         onDismiss()
                     }
                 },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 enabled = name.isNotBlank(),
-                shape = UberButtonShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.buttonPrimaryBg,
-                    contentColor = colors.buttonPrimaryFg,
-                    disabledContainerColor = colors.surfaceMuted,
-                    disabledContentColor = colors.textMuted
-                )
-            ) { Text(if (saveAsCopy) "Enregistrer copie" else "Sauvegarder", fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Annuler", color = colors.textSecondary) }
+                colors = ButtonDefaults.buttonColors(containerColor = colors.buttonPrimaryBg, contentColor = colors.buttonPrimaryFg)
+            ) { Text(if (saveAsCopy && canOverwriteExisting) "Enregistrer la copie" else "Sauvegarder") }
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Annuler") }
         }
-    )
+    }
 }
 
 @Composable
@@ -399,7 +375,7 @@ internal fun TeamLibraryPanel(
                 }
             }
             items(filtered, key = { it.id }) { team ->
-                if (team.isExample) Text("Exemple", style = MaterialTheme.typography.labelLarge,
+                if (team.isExample || team.pinned) Text(if (team.pinned) "Épinglée" else "Exemple", style = MaterialTheme.typography.labelLarge,
                     color = c.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
                 TeamCard(team, state, asTemplate = asTemplate, onAction = onAction)
             }
@@ -421,13 +397,9 @@ internal fun TeamEditDialog(
             shape = BentoCardShape,
             title = { Text("Renommer l'équipe", color = colors.textPrimary) },
             text = {
-                OutlinedTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    singleLine = true,
-                    shape = PillShape,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TeamNameField(renameText) { renameText = it }
+                }
             },
             confirmButton = {
                 Button(

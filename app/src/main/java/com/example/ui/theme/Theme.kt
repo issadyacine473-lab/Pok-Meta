@@ -10,6 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.model.DisplayOptions
+import androidx.compose.runtime.compositionLocalOf
+
+val LocalDisplay = compositionLocalOf { DisplayOptions() }
 
 val LocalPokeMetaColors = staticCompositionLocalOf { LightPokeMetaColors }
 
@@ -19,9 +23,9 @@ object PokeMetaTheme {
 }
 
 // Uber Base Design System crisp corner geometry
-val BentoCardShape = RoundedCornerShape(12.dp)
-val BentoSubCardShape = RoundedCornerShape(10.dp)
-val UberButtonShape = RoundedCornerShape(10.dp)
+val BentoCardShape = RoundedCornerShape(24.dp)
+val BentoSubCardShape = RoundedCornerShape(16.dp)
+val UberButtonShape = RoundedCornerShape(16.dp)
 val PillShape = RoundedCornerShape(50)
 val SoftChipShape = RoundedCornerShape(8.dp)
 
@@ -86,12 +90,13 @@ private val PokeMetaShapes = Shapes(
 @Composable
 fun PokeMetaAppTheme(
     darkTheme: Boolean = false,
+    options: DisplayOptions = DisplayOptions(),
     content: @Composable () -> Unit
 ) {
     val palette = if (darkTheme) DarkPokeMetaColors else LightPokeMetaColors
     val m3Scheme = if (darkTheme) DarkM3ColorScheme else LightM3ColorScheme
 
-    CompositionLocalProvider(LocalPokeMetaColors provides palette) {
+    CompositionLocalProvider(LocalPokeMetaColors provides palette, LocalDisplay provides options) {
         MaterialTheme(
             colorScheme = m3Scheme,
             typography = PokeMetaTypography,

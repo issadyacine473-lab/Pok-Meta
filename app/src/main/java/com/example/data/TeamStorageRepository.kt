@@ -30,6 +30,10 @@ class TeamStorageRepository(private val context: Context) {
         val CUSTOM_REGULATION_JSON = stringPreferencesKey("custom_regulation_json")
         val SPRITE_MODE = stringPreferencesKey("sprite_mode_v2")
         val SHINY_ENABLED = booleanPreferencesKey("shiny_enabled")
+        val APPEARANCE = stringPreferencesKey("appearance")
+        val ANIMATIONS = booleanPreferencesKey("animations")
+        val HAPTICS = booleanPreferencesKey("haptics")
+        val DEFAULT_FORMAT = stringPreferencesKey("default_format")
         val DARK_THEME_ENABLED = booleanPreferencesKey("dark_theme_enabled")
     }
 
@@ -98,13 +102,25 @@ class TeamStorageRepository(private val context: Context) {
         return Triple(regId, customReg, mode to shiny)
     }
 
-    suspend fun loadDarkThemeEnabled(): Boolean {
+    suspend fun loadDisplayOptions(): DisplayOptions {
         val prefs = context.pokeMetaDataStore.data.first()
-        return prefs[Keys.DARK_THEME_ENABLED] ?: false
+        val legacy = prefs[Keys.DARK_THEME_ENABLED]?.let { if (it) Appearance.DARK else Appearance.LIGHT }
+        return DisplayOptions(
+            appearance = Appearance.entries.find { it.name == prefs[Keys.APPEARANCE] } ?: legacy ?: Appearance.SYSTEM,
+            animations = prefs[Keys.ANIMATIONS] ?: true,
+            haptics = prefs[Keys.HAPTICS] ?: true,
+            defaultFormatId = prefs[Keys.DEFAULT_FORMAT]
+        )
     }
 
-    suspend fun saveDarkThemeEnabled(enabled: Boolean) {
-        context.pokeMetaDataStore.edit { it[Keys.DARK_THEME_ENABLED] = enabled }
+    suspend fun saveDisplayOptions(options: DisplayOptions) {
+        context.pokeMetaDataStore.edit {
+            it[Keys.APPEARANCE] = options.appearance.name
+            it[Keys.ANIMATIONS] = options.animations
+            it[Keys.HAPTICS] = options.haptics
+            if (options.defaultFormatId == null) it.remove(Keys.DEFAULT_FORMAT)
+            else it[Keys.DEFAULT_FORMAT] = options.defaultFormatId
+        }
     }
 
     suspend fun saveActiveRegulation(regulationId: String) {
@@ -356,6 +372,9 @@ class TeamStorageRepository(private val context: Context) {
                 obj.put("name", team.name)
                 obj.put("regulationId", team.regulationId)
                 obj.put("archetypeTag", team.archetypeTag)
+                obj.put("pinned", team.pinned)
+                obj.put("coverUid", team.coverUid)
+                obj.put("score", team.savedScore)
                 obj.put("lastModifiedEpochMs", team.lastModifiedEpochMs)
                 val mArr = JSONArray()
                 team.members.forEach { m -> mArr.put(serializeMember(m)) }
@@ -388,6 +407,9 @@ class TeamStorageRepository(private val context: Context) {
                         regulationId = obj.optString("regulationId", RegulationsCatalog.DEFAULT_REGULATION_ID),
                         archetypeTag = obj.optString("archetypeTag", "Custom"),
                         members = members,
+                        pinned = obj.optBoolean("pinned"),
+                        coverUid = obj.optString("coverUid").takeIf { id -> members.any { it.uid == id } },
+                        savedScore = obj.optInt("score", -1).takeIf { it in 0..100 },
                         lastModifiedEpochMs = obj.optLong("lastModifiedEpochMs", System.currentTimeMillis())
                     )
                 }

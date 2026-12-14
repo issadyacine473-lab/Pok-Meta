@@ -75,6 +75,11 @@ class MainActivity : ComponentActivity() {
             val analyzerViewModel: AnalyzerViewModel = viewModel()
             val state by analyzerViewModel.uiState.collectAsStateWithLifecycle()
 
+            val dark = when (state.display.appearance) {
+                Appearance.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+            }
             var linkHandled by rememberSaveable { mutableStateOf(false) }
             val pendingLink = deepLinkTeamCode?.takeIf { !linkHandled && state.libraryReady }
             if (pendingLink != null) {
@@ -99,8 +104,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(state.isDarkTheme) {
-                val style = if (state.isDarkTheme) {
+            LaunchedEffect(dark) {
+                val style = if (dark) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(
@@ -115,7 +120,7 @@ class MainActivity : ComponentActivity() {
             val auth = remember { runCatching { Firebase.auth }.getOrNull() }
             if (auth == null) {
                 // A local Android build may not include Google Services resources.
-                PokeMetaAppTheme(darkTheme = state.isDarkTheme) { PokeMetaApp(analyzerViewModel) }
+                PokeMetaAppTheme(darkTheme = dark, options = state.display) { PokeMetaApp(analyzerViewModel) }
                 return@setContent
             }
             val currentUser by remember(auth) {
@@ -130,7 +135,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            PokeMetaAppTheme(darkTheme = state.isDarkTheme) {
+            PokeMetaAppTheme(darkTheme = dark, options = state.display) {
                 val signedInUser = currentUser
                 AnimatedContent(
                     targetState = when {
@@ -239,6 +244,7 @@ fun PokeMetaApp(
     // Modal dialog states
     var showPokedexPicker by remember { mutableStateOf(false) }
     var replaceSlotIndex by remember { mutableStateOf<Int?>(null) }
+    var editSection by remember { mutableIntStateOf(0) }
     var editingMember by remember { mutableStateOf<TeamMember?>(null) }
     var showImportExport by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
@@ -248,6 +254,7 @@ fun PokeMetaApp(
     var showAiUnavailable by remember { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     var editingTeam by remember { mutableStateOf<Pair<TeamAction, SavedTeam>?>(null) }
+    var coverFor by remember { mutableStateOf<SavedTeam?>(null) }
     var sharingTeam by remember { mutableStateOf<SavedTeam?>(null) }
     var pendingReplacement by remember { mutableStateOf<(() -> Unit)?>(null) }
     val screenStates = rememberSaveableStateHolder()
@@ -268,19 +275,25 @@ fun PokeMetaApp(
         if (isGuest) panel = Panel.PROFILE else showPublishDialog = true
     }
 
-    fun openTeam(team: SavedTeam) {
+    fun openTeam(team: SavedTeam, analyze: Boolean = false) {
         if (team.id == state.activeTeamId) {
-            viewModel.selectTab(NavTab.TEAM)
+            viewModel.selectTab(if (analyze) state.lastAnalysisTab else NavTab.TEAM)
         } else {
-            replaceEditor { viewModel.loadSavedTeam(team) }
+            replaceEditor {
+                viewModel.loadSavedTeam(team)
+                if (analyze) viewModel.selectTab(state.lastAnalysisTab)
+            }
         }
     }
 
     fun teamAction(action: TeamAction, team: SavedTeam) {
         val template = panel == Panel.TEMPLATES
-        if (action == TeamAction.OPEN) panel = null
+        if (action == TeamAction.OPEN || action == TeamAction.ANALYZE) panel = null
         when (action) {
-            TeamAction.OPEN -> if (template) replaceEditor { viewModel.createFromTemplate(team) } else openTeam(team)
+            TeamAction.PIN -> viewModel.pin(team.id)
+            TeamAction.COVER -> coverFor = team
+            TeamAction.ANALYZE -> openTeam(team, true)
+            TeamAction.OPEN -> if (template || team.isExample) replaceEditor { viewModel.createFromTemplate(team) } else openTeam(team)
             TeamAction.COPY -> viewModel.duplicateSavedTeam(team.id)
             TeamAction.DELETE, TeamAction.RENAME -> editingTeam = action to team
             TeamAction.SHARE -> {
@@ -294,7 +307,9 @@ fun PokeMetaApp(
         panel = null
         when (action) {
             Shortcut.NEW -> replaceEditor { viewModel.startNewEmptyTeam() }
-            Shortcut.AI -> {
+            Shortcut.AI -> if (!hasFirebase) {
+                showAiUnavailable = true
+            } else {
                 viewModel.clearAiTeamGenState()
                 showAiTeamBuilder = true
             }
@@ -333,14 +348,15 @@ fun PokeMetaApp(
             }
         }
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)) {
+        Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+            .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 760.dp).fillMaxWidth()) {
             Crossfade(
                 targetState = when {
                     state.showWelcomeHub -> null
                     state.activeTab in analysisTabs -> NavTab.AFFINITIES
                     else -> state.activeTab
                 },
-                animationSpec = tween(180), label = "destination"
+                animationSpec = tween(if (state.display.animations) 190 else 0), label = "destination"
             ) { tab ->
                 screenStates.SaveableStateProvider(tab?.name ?: "home") {
                     when (tab) {
@@ -349,6 +365,7 @@ fun PokeMetaApp(
                             onAll = { panel = Panel.LIBRARY },
                             onCreate = { panel = Panel.CREATE },
                             onResume = { viewModel.selectTab(NavTab.TEAM) },
+                            onTemplates = { panel = Panel.TEMPLATES },
                             onCommunity = if (hasFirebase) ({ panel = Panel.COMMUNITY }) else null
                         )
                         NavTab.TEAM -> TeamScreen(
@@ -357,12 +374,13 @@ fun PokeMetaApp(
                                 replaceSlotIndex = null
                                 showPokedexPicker = true
                             },
-                            onEditMember = { editingMember = it },
+                            onEditMember = { member, page -> editingMember = member; editSection = page },
+                            onUpdate = viewModel::updateTeamMember,
+                            onMove = viewModel::reorder,
                             onRemoveMember = viewModel::removeTeamMember,
                             onToggleLock = viewModel::toggleMemberLock,
                             onToggleTera = viewModel::toggleSimulateTera,
                             onToggleMega = viewModel::toggleSimulateMega,
-                            onLoadSavedTeam = ::openTeam,
                             onOpenImportExport = { showImportExport = true },
                             onOpenShare = { showShareDialog = true },
                             onOpenSaveTeam = { showSaveDialog = true },
@@ -370,7 +388,7 @@ fun PokeMetaApp(
                             onOpenCustomRuleset = { showCustomRulesetDialog = true },
                             onStartNewEmptyTeam = { shortcut(Shortcut.NEW) },
                             onOpenAiTeamBuilder = { shortcut(Shortcut.AI) },
-                            onOpenPublishTeam = ::requestPublish,
+                            onOpenPublishTeam = if (hasFirebase) ::requestPublish else null,
                             onDismissAiStrategy = { viewModel.dismissAiStrategyBanner() },
                             onRefreshChampionsRegulation = { viewModel.refreshChampionsRegulation() }
                         )
@@ -401,7 +419,8 @@ fun PokeMetaApp(
                             LaunchedEffect(state.activeTab) {
                                 val idx = tabs.indexOf(state.activeTab)
                                 if (idx >= 0 && pagerState.currentPage != idx) {
-                                    pagerState.animateScrollToPage(
+                                    if (!state.display.animations) pagerState.scrollToPage(idx)
+                                    else pagerState.animateScrollToPage(
                                         page = idx,
                                         animationSpec = spring(
                                             dampingRatio = 0.86f,
@@ -447,6 +466,9 @@ fun PokeMetaApp(
 
                         NavTab.AI_COACH -> AiCoachScreen(
                             state = state,
+                            cloudAvailable = hasFirebase,
+                            onNavigate = viewModel::selectTab,
+                            onTrain = { editSection = 1; editingMember = it },
                             onRunAudit = {
                                 if (hasFirebase) viewModel.runAiStrategicAudit() else showAiUnavailable = true
                             },
@@ -455,7 +477,7 @@ fun PokeMetaApp(
                     }
                 }
             }
-            if (state.isLoadingSpeciesDetail) {
+            if (state.isLoadingSpeciesDetail || (state.isAnalyzing && !state.showWelcomeHub && state.activeTab in analysisTabs)) {
                 LinearProgressIndicator(color = colors.electricGreen, trackColor = colors.surfaceMuted,
                     modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
             }
@@ -481,7 +503,7 @@ fun PokeMetaApp(
                     onPublish = if (hasFirebase && state.members.isNotEmpty()) (::requestPublish) else null
                 )
                 Panel.PREFERENCES -> Preferences(
-                    state, viewModel::toggleDarkTheme, viewModel::toggleShiny, viewModel::setSpriteMode,
+                    state, viewModel::configure, viewModel::toggleShiny, viewModel::setSpriteMode,
                     onProfile = if (hasFirebase) ({ panel = Panel.PROFILE }) else null
                 )
                 Panel.RULES -> RegulationOptions(
@@ -554,6 +576,13 @@ fun PokeMetaApp(
         }
     }
 
+    coverFor?.let { team ->
+        CoverPicker(team, state, onDismiss = { coverFor = null }) { uid ->
+            viewModel.chooseCover(team.id, uid)
+            coverFor = null
+        }
+    }
+
     editingTeam?.let { (action, team) ->
         TeamEditDialog(action, team, { editingTeam = null }, viewModel::renameSavedTeam, viewModel::deleteSavedTeam)
     }
@@ -619,6 +648,7 @@ fun PokeMetaApp(
     editingMember?.let { member ->
         val slotIdx = state.members.indexOfFirst { it.uid == member.uid }.takeIf { it >= 0 }
         PokemonSlotEditorDialog(
+            initialSection = editSection,
             member = member,
             state = state,
             onDismiss = { editingMember = null },
