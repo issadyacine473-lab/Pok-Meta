@@ -26,6 +26,8 @@ import java.util.UUID
 private const val TAG = "AnalyzerViewModel"
 
 data class AnalyzerUiState(
+    val libraryReady: Boolean = false,
+    val lastAnalysisTab: NavTab = NavTab.AFFINITIES,
     val showWelcomeHub: Boolean = true,
     val activeTab: NavTab = NavTab.TEAM,
     val activeTeamId: String = "",
@@ -70,7 +72,19 @@ data class AnalyzerUiState(
     val aiTeamGenState: AiTeamGenState = AiTeamGenState.Idle,
     val lastAiTeamStrategy: String? = null,
     val snackbarMessage: String? = null
-)
+) {
+    val hasUnsavedChanges: Boolean
+        get() {
+            val saved = savedTeams.firstOrNull { it.id == activeTeamId } ?: return members.isNotEmpty()
+            return saved.members != members || saved.regulationId != activeRegulation.id
+        }
+
+    fun navigateTo(tab: NavTab) = copy(
+        showWelcomeHub = false,
+        activeTab = tab,
+        lastAnalysisTab = if (tab == NavTab.TEAM || tab == NavTab.AI_COACH) lastAnalysisTab else tab
+    )
+}
 
 class AnalyzerViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -125,21 +139,20 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             val initialTeamName: String
             val initialMembers: List<TeamMember>
 
-            if (draft != null && draft.members.isNotEmpty()) {
+            if (draft != null) {
                 initialTeamId = draft.activeTeamId
                 initialTeamName = draft.activeTeamName
                 initialMembers = draft.members
             } else {
-                val preset = saved.firstOrNull { it.regulationId == regulation.id }
-                    ?: saved.firstOrNull()
-                    ?: TeamStorageRepository.defaultPreloadedTeams().first()
-                initialTeamId = preset.id
-                initialTeamName = preset.name
-                initialMembers = preset.members
+                val recent = TeamLibrary(saved).personal.firstOrNull { it.regulationId == regulation.id }
+                initialTeamId = recent?.id.orEmpty()
+                initialTeamName = recent?.name ?: "Nouvelle équipe"
+                initialMembers = recent?.members.orEmpty()
             }
 
             _uiState.update { state ->
                 state.copy(
+                    libraryReady = true,
                     activeTeamId = initialTeamId,
                     teamName = initialTeamName,
                     members = initialMembers,
@@ -237,20 +250,11 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
     private fun scheduleAnalysisAndDraftPersist(persistDraft: Boolean) {
         val snapshot = _uiState.value
+        // An analysis refresh must not cancel an editor save.
+        if (persistDraft) persistEditor(snapshot)
         analysisJob?.cancel()
         analysisJob = viewModelScope.launch {
             _uiState.update { it.copy(isAnalyzing = true) }
-            if (persistDraft) {
-                storage.saveActiveDraft(
-                    ActiveDraftSnapshot(
-                        activeTeamId = snapshot.activeTeamId,
-                        activeTeamName = snapshot.teamName,
-                        regulationId = snapshot.activeRegulation.id,
-                        members = snapshot.members
-                    )
-                )
-            }
-
             val context = BattleContext.fromRegulation(
                 regulation = snapshot.activeRegulation,
                 userTailwind = snapshot.tailwindActive,
@@ -309,8 +313,16 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun persistEditor(snapshot: AnalyzerUiState) {
+        viewModelScope.launch {
+            storage.saveActiveDraft(ActiveDraftSnapshot(
+                snapshot.activeTeamId, snapshot.teamName, snapshot.activeRegulation.id, snapshot.members
+            ))
+        }
+    }
+
     fun selectTab(tab: NavTab) {
-        _uiState.update { it.copy(showWelcomeHub = false, activeTab = tab) }
+        _uiState.update { it.navigateTo(tab) }
     }
 
     fun openWelcomeHub() {
@@ -391,6 +403,10 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun createFromTemplate(team: SavedTeam) {
+        loadSavedTeam(team.copy(id = "", name = "${team.name} (copie)"))
+    }
+
     fun loadSavedTeam(team: SavedTeam) {
         aiAuditJob?.cancel()
         val reg = resolveRegulation(team.regulationId, _uiState.value.customRegulation)
@@ -441,12 +457,8 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 snackbarMessage = if (forceNewCopy) "Copie enregistrée : $cleanName" else "Équipe sauvegardée localement."
             )
         }
-        viewModelScope.launch {
-            storage.saveTeams(nextList)
-            storage.saveActiveDraft(
-                ActiveDraftSnapshot(teamObj.id, cleanName, state.activeRegulation.id, state.members)
-            )
-        }
+        viewModelScope.launch { storage.saveTeams(nextList) }
+        persistEditor(_uiState.value)
     }
 
     fun duplicateSavedTeam(teamId: String) {
@@ -483,9 +495,11 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             )
         }
         viewModelScope.launch { storage.saveTeams(nextList) }
+        if (_uiState.value.activeTeamId == teamId) persistEditor(_uiState.value)
     }
 
     fun deleteSavedTeam(teamId: String) {
+        val wasActive = _uiState.value.activeTeamId == teamId
         val nextList = _uiState.value.savedTeams.filterNot { it.id == teamId }
         _uiState.update { state ->
             state.copy(
@@ -495,6 +509,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             )
         }
         viewModelScope.launch { storage.saveTeams(nextList) }
+        if (wasActive) persistEditor(_uiState.value)
     }
 
     fun addOrReplacePokemonBySlug(slug: String, replaceIndex: Int? = null) {
@@ -710,16 +725,21 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun exportPokepaste(): String = ShowdownParser.exportPokepaste(
-        members = _uiState.value.members,
-        useStatPoints = _uiState.value.activeRegulation.useStatPoints,
-        includeTeraType = _uiState.value.activeRegulation.allowTera
-    )
+    fun exportPokepaste(team: SavedTeam? = null): String {
+        val state = _uiState.value
+        val rules = team?.let { resolveRegulation(it.regulationId, state.customRegulation) }
+            ?: state.activeRegulation
+        return ShowdownParser.exportPokepaste(
+            members = team?.members ?: state.members,
+            useStatPoints = rules.useStatPoints,
+            includeTeraType = rules.allowTera
+        )
+    }
 
-    fun generateShareLink(): String = ShowdownParser.encodeShareLink(
-        teamName = _uiState.value.teamName,
-        regulationId = _uiState.value.activeRegulation.id,
-        members = _uiState.value.members
+    fun generateShareLink(team: SavedTeam? = null): String = ShowdownParser.encodeShareLink(
+        teamName = team?.name ?: _uiState.value.teamName,
+        regulationId = team?.regulationId ?: _uiState.value.activeRegulation.id,
+        members = team?.members ?: _uiState.value.members
     )
 
     fun importShareLink(code: String): Boolean {

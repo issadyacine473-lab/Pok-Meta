@@ -8,19 +8,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,13 +30,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.RegulationRuleset
 import com.example.model.SavedTeam
+import com.example.model.TeamLibrary
+import com.example.model.isExample
+import com.example.ui.screens.TeamAction
+import com.example.ui.screens.TeamCard
 import com.example.ui.theme.*
+import com.example.viewmodel.AnalyzerUiState
 
 @Composable
 fun ShowdownImportExportDialog(
     currentExportText: String,
     onDismiss: () -> Unit,
-    onImport: (String) -> Boolean
+    onImport: (String, (Boolean) -> Unit) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
     var pasteText by remember(currentExportText) { mutableStateOf(currentExportText) }
@@ -119,10 +126,10 @@ fun ShowdownImportExportDialog(
                 onClick = {
                     if (pasteText.isBlank()) {
                         importError = "Collez un Poképaste valide avant d'importer."
-                    } else if (onImport(pasteText)) {
-                        onDismiss()
                     } else {
-                        importError = "Format Showdown non reconnu."
+                        onImport(pasteText) { success ->
+                            if (success) onDismiss() else importError = "Format Showdown non reconnu."
+                        }
                     }
                 },
                 shape = UberButtonShape,
@@ -145,7 +152,7 @@ fun ShareTeamDialog(
     shareLink: String,
     pokepaste: String,
     onDismiss: () -> Unit,
-    onImportLink: (String) -> Boolean
+    onImportLink: (String, (Boolean) -> Unit) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
     var inputCode by remember { mutableStateOf("") }
@@ -253,10 +260,8 @@ fun ShareTeamDialog(
             if (inputCode.isNotBlank()) {
                 Button(
                     onClick = {
-                        if (onImportLink(inputCode)) {
-                            onDismiss()
-                        } else {
-                            importError = "Code d'équipe invalide ou corrompu."
+                        onImportLink(inputCode) { success ->
+                            if (success) onDismiss() else importError = "Code d'équipe invalide ou corrompu."
                         }
                     },
                     shape = UberButtonShape,
@@ -355,195 +360,111 @@ fun SaveTeamDialog(
 }
 
 @Composable
-fun SavedTeamsListDialog(
-    teams: List<SavedTeam>,
-    activeTeamId: String,
-    onDismiss: () -> Unit,
-    onSelect: (SavedTeam) -> Unit,
-    onDuplicate: (String) -> Unit,
-    onRename: (String, String) -> Unit,
-    onDelete: (String) -> Unit
+internal fun TeamLibraryPanel(
+    library: TeamLibrary,
+    state: AnalyzerUiState,
+    asTemplate: Boolean,
+    onAction: (TeamAction, SavedTeam) -> Unit
 ) {
-    val colors = PokeMetaTheme.colors
-    var searchQuery by remember { mutableStateOf("") }
-    var renamingTeam by remember { mutableStateOf<SavedTeam?>(null) }
-    var renameText by remember { mutableStateOf("") }
-    var confirmDeleteTeam by remember { mutableStateOf<SavedTeam?>(null) }
-
-    val filtered = remember(teams, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isBlank()) teams else teams.filter {
-            it.name.lowercase().contains(q) ||
-                it.archetypeTag.lowercase().contains(q) ||
-                it.regulationId.lowercase().contains(q)
-        }
+    val c = PokeMetaTheme.colors
+    var search by rememberSaveable { mutableStateOf("") }
+    var byName by rememberSaveable { mutableStateOf(false) }
+    val filtered = remember(library, search, byName, asTemplate) {
+        library.search(search, byName, includeExamples = asTemplate)
     }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.surfaceCard,
-        shape = BentoCardShape,
-        title = { Text("Mes équipes (${teams.size})", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Filtrer mes équipes…", color = colors.textMuted) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = colors.textPrimary) },
-                    singleLine = true,
-                    shape = PillShape,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.textPrimary,
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedContainerColor = colors.surfaceMuted,
-                        unfocusedContainerColor = colors.surfaceMuted,
-                        focusedTextColor = colors.textPrimary,
-                        unfocusedTextColor = colors.textPrimary
-                    )
-                )
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 310.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(filtered, key = { it.id }) { team ->
-                        val isActive = team.id == activeTeamId
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(BentoSubCardShape)
-                                .clickable { onSelect(team); onDismiss() },
-                            shape = BentoSubCardShape,
-                            color = if (isActive) colors.electricGreenSoft else colors.surfaceSubtle
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = team.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = if (isActive) colors.electricGreenOnSoft else colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${team.archetypeTag} · ${team.members.size} Pokémon · ${team.regulationId.uppercase()}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.textSecondary
-                                    )
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(
-                                        onClick = { onDuplicate(team.id) },
-                                        modifier = Modifier.size(34.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.ContentCopy,
-                                            contentDescription = "Dupliquer",
-                                            tint = colors.textPrimary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                    if (!team.id.startsWith("preset_")) {
-                                        IconButton(
-                                            onClick = {
-                                                renamingTeam = team
-                                                renameText = team.name
-                                            },
-                                            modifier = Modifier.size(34.dp)
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Edit,
-                                                contentDescription = "Renommer",
-                                                tint = colors.textSecondary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { confirmDeleteTeam = team },
-                                            modifier = Modifier.size(34.dp)
-                                        ) {
-                                            Icon(
-                                                Icons.Default.DeleteOutline,
-                                                contentDescription = "Supprimer",
-                                                tint = colors.critical,
-                                                modifier = Modifier.size(17.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).imePadding()) {
+        Text(if (asTemplate) "Choisir un modèle" else "Mes équipes",
+            style = MaterialTheme.typography.headlineMedium)
+        OutlinedTextField(
+            value = search, onValueChange = { search = it },
+            placeholder = { Text("Équipe ou Pokémon") },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            singleLine = true, shape = PillShape,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("team_search")
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${filtered.size} " + if (filtered.size > 1) "équipes" else "équipe",
+                Modifier.weight(1f), color = c.textSecondary)
+            TextButton(onClick = { byName = !byName }, modifier = Modifier.testTag("team_sort")) {
+                Icon(Icons.AutoMirrored.Filled.Sort, "Changer le tri", tint = c.textPrimary)
+                Text(if (byName) "Nom A–Z" else "Plus récentes", Modifier.padding(start = 8.dp), color = c.textPrimary)
+            }
+        }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
+            contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (filtered.isEmpty()) {
+                item {
+                    Text(if (search.isBlank()) "Aucune équipe enregistrée." else "Aucun résultat pour cette recherche.",
+                        Modifier.padding(vertical = 20.dp), color = c.textSecondary)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fermer", color = colors.textPrimary, fontWeight = FontWeight.SemiBold) }
+            items(filtered, key = { it.id }) { team ->
+                if (team.isExample) Text("Exemple", style = MaterialTheme.typography.labelLarge,
+                    color = c.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
+                TeamCard(team, state, asTemplate = asTemplate, onAction = onAction)
+            }
         }
-    )
+    }
+}
 
-    renamingTeam?.let { t ->
+@Composable
+internal fun TeamEditDialog(
+    action: TeamAction, t: SavedTeam, onDismiss: () -> Unit,
+    onRename: (String, String) -> Unit, onDelete: (String) -> Unit
+) {
+    val colors = PokeMetaTheme.colors
+    var renameText by rememberSaveable(t.id) { mutableStateOf(t.name) }
+    if (action == TeamAction.RENAME) {
         AlertDialog(
-            onDismissRequest = { renamingTeam = null },
+            onDismissRequest = { onDismiss() },
             containerColor = colors.surfaceCard,
             shape = BentoCardShape,
-            title = { Text("Renommer l'équipe", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
+            title = { Text("Renommer l'équipe", color = colors.textPrimary) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
                     singleLine = true,
-                    shape = BentoSubCardShape,
+                    shape = PillShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
                 Button(
-                    onClick = {
-                        val trimmed = renameText.trim()
-                        if (trimmed.isNotEmpty()) {
-                            onRename(t.id, trimmed)
-                            renamingTeam = null
-                        }
-                    },
                     enabled = renameText.isNotBlank(),
-                    shape = UberButtonShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.buttonPrimaryBg,
-                        contentColor = colors.buttonPrimaryFg
-                    )
-                ) { Text("Valider", fontWeight = FontWeight.Bold) }
+                    onClick = {
+                        onRename(t.id, renameText)
+                        onDismiss()
+                    },
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.electricGreen)
+                ) { Text("Valider") }
             },
             dismissButton = {
-                TextButton(onClick = { renamingTeam = null }) { Text("Annuler", color = colors.textSecondary) }
+                TextButton(onClick = { onDismiss() }) { Text("Annuler") }
             }
         )
     }
 
-    confirmDeleteTeam?.let { t ->
+    if (action == TeamAction.DELETE) {
         AlertDialog(
-            onDismissRequest = { confirmDeleteTeam = null },
+            onDismissRequest = { onDismiss() },
             containerColor = colors.surfaceCard,
             shape = BentoCardShape,
-            title = { Text("Supprimer « ${t.name} » ?", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
+            title = { Text("Supprimer « ${t.name} » ?", color = colors.textPrimary) },
             text = { Text("Cette action est irréversible.", color = colors.textSecondary) },
             confirmButton = {
                 Button(
                     onClick = {
                         onDelete(t.id)
-                        confirmDeleteTeam = null
+                        onDismiss()
                     },
-                    shape = UberButtonShape,
+                    shape = PillShape,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.critical, contentColor = Color.White)
-                ) { Text("Supprimer", fontWeight = FontWeight.Bold) }
+                ) { Text("Supprimer") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDeleteTeam = null }) { Text("Annuler", color = colors.textSecondary) }
+                TextButton(onClick = { onDismiss() }) { Text("Annuler") }
             }
         )
     }

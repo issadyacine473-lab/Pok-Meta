@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +34,7 @@ import com.example.model.PokemonType
 import com.example.model.SavedTeam
 import com.example.model.StatKey
 import com.example.model.TeamMember
+import com.example.model.isExample
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
@@ -59,7 +61,7 @@ fun TeamScreen(
     onRefreshChampionsRegulation: () -> Unit
 ) {
     val colors = PokeMetaTheme.colors
-    var showIssuesDetail by remember { mutableStateOf(false) }
+    var showIssuesDetail by rememberSaveable { mutableStateOf(false) }
     val validation = state.analysis.validation
 
     LazyColumn(
@@ -332,7 +334,7 @@ fun TeamScreen(
                     UberActionPill(Icons.Default.AddCircleOutline, "Nouvelle", "btn_new_empty_team", onClick = onStartNewEmptyTeam)
                     UberActionPill(Icons.Default.SwapVert, "Poképaste", "btn_pokepaste", onClick = onOpenImportExport)
                     UberActionPill(Icons.Default.BookmarkAdd, "Sauvegarder", "btn_save_team", onClick = onOpenSaveTeam)
-                    UberActionPill(Icons.Default.FolderOpen, "Équipes (${state.savedTeams.size})", "btn_saved_teams", onClick = onOpenSavedTeamsList)
+                    UberActionPill(Icons.Default.FolderOpen, "Équipes (${state.savedTeams.count { !it.isExample }})", "btn_saved_teams", onClick = onOpenSavedTeamsList)
                     UberActionPill(Icons.Default.Share, "Partager", "btn_share_team", onClick = onOpenShare)
                     UberActionPill(Icons.Default.Tune, "Règles", "btn_custom_rules", onClick = onOpenCustomRuleset)
                 }

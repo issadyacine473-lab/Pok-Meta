@@ -367,7 +367,8 @@ fun PokemonSprite(
     size: Dp = 84.dp,
     heldItem: String? = null,
     showWatermark: Boolean = false,
-    onVibrantBackground: Boolean = false
+    onVibrantBackground: Boolean = false,
+    clean: Boolean = false
 ) {
     val colors = PokeMetaTheme.colors
     val urls = remember(pokemonId, spriteMode, shiny) {
@@ -382,7 +383,7 @@ fun PokemonSprite(
         contentAlignment = Alignment.Center
     ) {
         // Subtle contact shadow only — clean studio product photography look
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        if (!clean) Canvas(modifier = Modifier.fillMaxSize()) {
             drawOval(
                 color = Color.Black.copy(alpha = if (colors.isDark) 0.36f else 0.08f),
                 topLeft = Offset(this.size.width * 0.22f, this.size.height * 0.86f),
@@ -437,7 +438,7 @@ fun PokemonSprite(
             )
         }
 
-        if (shiny) {
+        if (shiny && !clean) {
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopEnd)

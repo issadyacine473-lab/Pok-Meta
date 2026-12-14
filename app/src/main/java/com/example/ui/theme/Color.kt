@@ -49,7 +49,7 @@ data class PokeMetaColors(
 // Uber / Uber Eats Base Light Mode: Pure White Canvas + #F6F6F6 Flat Surfaces + Pitch Black Ink & CTA + Crisp Emerald
 val LightPokeMetaColors = PokeMetaColors(
     isDark = false,
-    canvasBg = Color(0xFFFFFFFF),
+    canvasBg = Color(0xFFF5F5F7),
     canvasBgSecondary = Color(0xFFF6F6F6),
     surfaceCard = Color(0xFFFFFFFF),
     surfaceElevated = Color(0xFFF6F6F6),
@@ -87,9 +87,9 @@ val LightPokeMetaColors = PokeMetaColors(
 // Uber / Uber Eats Base Dark Mode: True OLED Black + #141414 Cards + Crisp White Ink & CTA + Emerald
 val DarkPokeMetaColors = PokeMetaColors(
     isDark = true,
-    canvasBg = Color(0xFF000000),
+    canvasBg = Color(0xFF101012),
     canvasBgSecondary = Color(0xFF0E0E0E),
-    surfaceCard = Color(0xFF141414),
+    surfaceCard = Color(0xFF1C1C1F),
     surfaceElevated = Color(0xFF1C1C1C),
     surfaceMuted = Color(0xFF262626),
     surfaceSubtle = Color(0xFF1C1C1C),
@@ -156,7 +156,7 @@ fun elementalCardGradient(
     }
 }
 
-private fun shiftElementalAccent(type: PokemonType): Color = when (type) {
+internal fun shiftElementalAccent(type: PokemonType): Color = when (type) {
     PokemonType.FIRE -> Color(0xFFFF9E2C)
     PokemonType.WATER -> Color(0xFF1452C9)
     PokemonType.GRASS -> Color(0xFF0B9E58)

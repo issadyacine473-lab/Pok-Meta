@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,8 +53,8 @@ fun ThreatsScreen(
     val colors = PokeMetaTheme.colors
     val analysis = state.analysis
     val scores = analysis.scores
-    var selectedFilter by remember { mutableStateOf<ThreatSeverity?>(null) }
-    var expandedSlug by remember { mutableStateOf<String?>(null) }
+    var selectedFilter by rememberSaveable { mutableStateOf<ThreatSeverity?>(null) }
+    var expandedSlug by rememberSaveable { mutableStateOf<String?>(null) }
 
     val filteredThreats = remember(analysis.threats, selectedFilter) {
         if (selectedFilter == null) analysis.threats

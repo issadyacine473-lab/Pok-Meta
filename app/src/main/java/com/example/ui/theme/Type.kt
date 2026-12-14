@@ -1,21 +1,27 @@
 package com.example.ui.theme
 
+import android.os.Build
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-// Geometric Display Family (Uber Move Display cadence)
-val PlusJakartaSansFamily = FontFamily(
-    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold),
-    Font(R.font.plus_jakarta_sans, FontWeight.ExtraBold)
-)
+// The bundled variable font supports 200–800. On API 24–25 let Android synthesize bold.
+@OptIn(ExperimentalTextApi::class)
+val PlusJakartaSansFamily = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold,
+        FontWeight.ExtraBold).map { weight ->
+        Font(R.font.plus_jakarta_sans, weight,
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+    })
+} else {
+    FontFamily(Font(R.font.plus_jakarta_sans))
+}
 
 // Clean UI Body Family (Uber Move Text clarity)
 val InterFamily = FontFamily(

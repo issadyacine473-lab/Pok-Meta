@@ -1,0 +1,280 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.RegulationsCatalog
+import com.example.model.NavTab
+import com.example.model.SpriteMode
+import com.example.ui.theme.*
+import com.example.viewmodel.AnalyzerUiState
+
+internal enum class Panel { CREATE, PREFERENCES, RULES, LIBRARY, TEMPLATES, COMMUNITY, PROFILE }
+
+internal val analysisTabs = mapOf(
+    NavTab.AFFINITIES to "Affinités", NavTab.SPEED to "Vitesse",
+    NavTab.THREATS to "Menaces", NavTab.RECOMMENDATIONS to "Conseils"
+)
+
+@Composable
+internal fun PokeMetaHeader(
+    state: AnalyzerUiState,
+    onHome: () -> Unit,
+    onPanel: (Panel) -> Unit,
+    onTab: (NavTab) -> Unit
+) {
+    val c = PokeMetaTheme.colors
+    val compact = LocalConfiguration.current.screenWidthDp < 350
+    val largeText = LocalDensity.current.fontScale > 1.15f
+    Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).heightIn(min = 60.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                buildAnnotatedString {
+                    append("Poké")
+                    withStyle(SpanStyle(color = if (c.isDark) c.electricGreen else c.electricGreenDeep)) {
+                        append("Meta")
+                    }
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onHome).testTag("header_brand_home")
+                    .wrapContentHeight(),
+                style = MaterialTheme.typography.headlineMedium,
+                fontSize = if (compact || largeText) 19.sp else 22.sp,
+                letterSpacing = (-1).sp, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                Modifier.widthIn(max = 146.dp).heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { onPanel(Panel.RULES) }
+                    .testTag("regulation_selector")
+                    .wrapContentHeight().background(c.surfaceCard, PillShape)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (largeText) "Format" else state.activeRegulation.shortName,
+                    Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.labelLarge, color = c.textPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Icon(Icons.Default.ExpandMore, "Changer le format", Modifier.size(18.dp), tint = c.textPrimary)
+            }
+            IconButton(onClick = { onPanel(Panel.PREFERENCES) }) {
+                Icon(Icons.Outlined.Tune, "Préférences", tint = c.textPrimary)
+            }
+        }
+        if (!state.showWelcomeHub && state.activeTab in analysisTabs) {
+            Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp)) {
+                analysisTabs.forEach { (tab, text) ->
+                    val selected = state.activeTab == tab
+                    Column(
+                        Modifier.weight(1f).selectable(selected, role = Role.Tab) { onTab(tab) }
+                            .testTag("nav_tab_${tab.name.lowercase()}"),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text, Modifier.heightIn(min = 46.dp).wrapContentHeight(),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                            color = if (selected) c.textPrimary else c.textSecondary
+                        )
+                        Spacer(Modifier.fillMaxWidth().height(2.dp)
+                            .background(if (selected) c.textPrimary else Color.Transparent))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PokeMetaBottomBar(
+    state: AnalyzerUiState,
+    onHome: () -> Unit,
+    onTab: (NavTab) -> Unit,
+    onCreate: () -> Unit
+) {
+    val c = PokeMetaTheme.colors
+    val haptics = LocalHapticFeedback.current
+    val current = state.activeTab.takeUnless { state.showWelcomeHub }
+    Surface(color = c.surfaceCard) {
+        Column {
+            HorizontalDivider(color = c.hairline)
+            Row(
+                Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup().padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NavButton("Accueil", "nav_home", current == null, Icons.Filled.Home, Icons.Outlined.Home, onHome)
+                NavButton("Équipe", "nav_tab_team", current == NavTab.TEAM, Icons.Filled.Groups, Icons.Outlined.Groups) {
+                    onTab(NavTab.TEAM)
+                }
+                Column(
+                    Modifier.weight(1f).testTag("nav_create").bounceClick {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onCreate()
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(Modifier.size(48.dp).background(c.textPrimary, BentoSubCardShape), Alignment.Center) {
+                        Icon(Icons.Default.Add, null, Modifier.size(28.dp), tint = c.surfaceCard)
+                    }
+                    Text("Créer", style = MaterialTheme.typography.labelMedium, color = c.textPrimary)
+                }
+                NavButton("Analyse", "nav_analysis", current in analysisTabs, Icons.Filled.Analytics, Icons.Outlined.Analytics) {
+                    onTab(state.lastAnalysisTab)
+                }
+                NavButton("Coach IA", "nav_tab_ai_coach", current == NavTab.AI_COACH, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome) {
+                    onTab(NavTab.AI_COACH)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.NavButton(
+    label: String, tag: String, active: Boolean, filled: ImageVector, outline: ImageVector, onClick: () -> Unit
+) {
+    val c = PokeMetaTheme.colors
+    val tint = if (active) c.textPrimary else c.textSecondary
+    Column(
+        Modifier.weight(1f).heightIn(min = 60.dp).testTag(tag)
+            .selectable(active, role = Role.Tab, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+            Icon(if (active) filled else outline, null, Modifier.size(26.dp), tint = tint)
+        }
+        Text(
+            label, style = MaterialTheme.typography.labelMedium, color = tint,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun Option(
+    label: String, icon: ImageVector, detail: String? = null, selected: Boolean? = null,
+    modifier: Modifier = Modifier, onClick: () -> Unit
+) {
+    val c = PokeMetaTheme.colors
+    Row(
+        modifier.fillMaxWidth().clip(BentoSubCardShape).clickable(onClick = onClick)
+            .heightIn(min = 60.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(icon, null, tint = c.textPrimary)
+        Column(Modifier.weight(1f)) {
+            Text(label, color = c.textPrimary, style = MaterialTheme.typography.titleMedium)
+            if (!detail.isNullOrBlank()) {
+                Text(detail, color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (selected == true) {
+            Icon(Icons.Default.Check, "Sélectionné", tint = if (c.isDark) c.electricGreen else c.electricGreenDeep)
+        } else if (selected == null) {
+            Icon(Icons.Default.ChevronRight, null, tint = c.textSecondary)
+        }
+    }
+}
+
+@Composable
+internal fun CreateOptions(
+    onNew: () -> Unit, onGenerate: () -> Unit, onImport: () -> Unit, onTemplate: () -> Unit,
+    onAdd: (() -> Unit)?, onPublish: (() -> Unit)?
+) {
+    PanelColumn("Créer une équipe") {
+        Option("Équipe vierge", Icons.Outlined.AddCircle, onClick = onNew)
+        Option("Générer avec l’IA", Icons.Outlined.AutoAwesome, onClick = onGenerate)
+        Option("Importer", Icons.Outlined.FileDownload, "Poképaste ou Pokémon Showdown", onClick = onImport)
+        Option("Partir d’un modèle", Icons.Outlined.ContentCopy, "Copier une équipe ou un exemple", onClick = onTemplate)
+        if (onAdd != null || onPublish != null) HorizontalDivider(color = PokeMetaTheme.colors.hairline)
+        if (onAdd != null) Option("Ajouter un Pokémon", Icons.Outlined.CatchingPokemon, onClick = onAdd)
+        if (onPublish != null) Option("Publier mon équipe", Icons.Outlined.Share, onClick = onPublish)
+    }
+}
+
+@Composable
+internal fun Preferences(
+    state: AnalyzerUiState, onTheme: () -> Unit, onShiny: () -> Unit, onMode: (SpriteMode) -> Unit,
+    onProfile: (() -> Unit)?
+) {
+    PanelColumn("Préférences") {
+        if (onProfile != null) Option("Mon profil", Icons.Outlined.Person, onClick = onProfile)
+        Option("Mode sombre", Icons.Outlined.DarkMode, selected = state.isDarkTheme,
+            modifier = Modifier.testTag("toggle_theme"), onClick = onTheme)
+        Option("Pokémon chromatiques", Icons.Outlined.AutoAwesome, selected = state.shinyEnabled,
+            modifier = Modifier.testTag("toggle_shiny"), onClick = onShiny)
+        HorizontalDivider(color = PokeMetaTheme.colors.hairline)
+        Text("Illustrations", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 8.dp))
+        SpriteMode.entries.forEach { mode ->
+            Option(
+                if (mode == SpriteMode.OFFICIAL_ARTWORK) "Illustrations officielles" else mode.labelFr,
+                Icons.Outlined.Image, selected = state.spriteMode == mode,
+                modifier = Modifier.testTag("sprite_mode_${mode.name.lowercase()}")
+            ) { onMode(mode) }
+        }
+    }
+}
+
+@Composable
+internal fun RegulationOptions(
+    state: AnalyzerUiState, onRefresh: () -> Unit, onSelect: (String) -> Unit, onCustom: () -> Unit
+) {
+    PanelColumn("Formats et règles") {
+        Text(state.activeRegulation.descriptionFr, style = MaterialTheme.typography.bodyLarge)
+        Option(
+            if (state.isRefreshingRegulation) "Actualisation…" else "Actualiser les règles Champions",
+            Icons.Outlined.Refresh, state.regulationSyncStatus.lastCheckedLabelFr
+        ) { if (!state.isRefreshingRegulation) onRefresh() }
+        HorizontalDivider(color = PokeMetaTheme.colors.hairline)
+        RegulationsCatalog.ALL_PRESETS.forEach { preset ->
+            val rules = if (preset.isCustom) state.customRegulation else preset
+            Option(
+                rules.nameFr, if (preset.isCustom) Icons.Outlined.Edit else Icons.Outlined.SportsEsports,
+                listOf(rules.formatFamily, "Niv. ${rules.defaultLevel}", rules.effectivePeriodFr)
+                    .filter { it.isNotBlank() }.joinToString(" · "),
+                state.activeRegulation.id == rules.id
+            ) { if (preset.isCustom) onCustom() else onSelect(rules.id) }
+        }
+    }
+}
+
+@Composable
+private fun PanelColumn(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 12.dp))
+        content()
+    }
+}
