@@ -34,8 +34,26 @@ service cloud.firestore {
       return val is string && val.size() <= maxLen;
     }
 
-    function isValidAvatarType(val) {
-      return val is string && (val == 'trainer' || val == 'pokemon');
+    function isCatalogAvatar(kind, id, url) {
+      return id is string && url is string && (
+        (kind == 'trainer' && id.matches('^[a-z0-9-]{1,60}$')
+          && url == 'https://play.pokemonshowdown.com/sprites/trainers/' + id + '.png')
+        || (kind == 'pokemon' && id.matches('^[1-9][0-9]{0,4}$')
+          && url == 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + id + '.png')
+      );
+    }
+
+    function matchesAuthor(data) {
+      let profile = get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
+      return data.authorName == profile.displayName
+        && data.authorAvatarType == profile.avatarType
+        && data.authorAvatarId == profile.avatarId
+        && data.authorAvatarUrl == profile.avatarUrl;
+    }
+
+    function isPublicPost(postId) {
+      return isSignedIn() && isValidId(postId)
+        && get(/databases/$(database)/documents/team_posts/$(postId)).data.visibility == 'public';
     }
 
     function isValidTimestamp(val) {
@@ -61,16 +79,14 @@ service cloud.firestore {
       && isNonEmptyString(data.displayName, 40)
       && isBoundedString(data.trainerTitle, 50)
       && isBoundedString(data.bio, 240)
-      && isValidAvatarType(data.avatarType)
-      && isNonEmptyString(data.avatarId, 60)
-      && isNonEmptyString(data.avatarUrl, 300)
+      && isCatalogAvatar(data.avatarType, data.avatarId, data.avatarUrl)
       && isNonEmptyString(data.favoriteFormat, 60)
       && isValidTimestamp(data.createdAt)
-      && isValidTimestamp(data.updatedAt);
+      && data.updatedAt == request.time;
     }
 
     function isValidProfileCreate(userId) {
-      return isValidProfileFields(incoming(), userId);
+      return isValidProfileFields(incoming(), userId) && incoming().createdAt == request.time;
     }
 
     function isValidProfileUpdate(userId) {
@@ -82,6 +98,13 @@ service cloud.firestore {
     // =========================================================================
     // TeamPost Validation (/team_posts/{postId})
     // =========================================================================
+    function validMember(data, i) {
+      return i >= data.pokemonIds.size() || (
+        data.pokemonIds[i] is int && data.pokemonIds[i] >= 1 && data.pokemonIds[i] <= 99999
+        && isNonEmptyString(data.pokemonNames[i], 100) && isNonEmptyString(data.pokemonTypes[i], 32)
+      );
+    }
+
     function isValidTeamPostCommon(data) {
       return data.keys().hasAll([
         'userId', 'authorName', 'authorAvatarType', 'authorAvatarId', 'authorAvatarUrl',
@@ -99,9 +122,7 @@ service cloud.firestore {
       ])
       && isNonEmptyString(data.userId, 128)
       && isNonEmptyString(data.authorName, 40)
-      && isValidAvatarType(data.authorAvatarType)
-      && isNonEmptyString(data.authorAvatarId, 60)
-      && isNonEmptyString(data.authorAvatarUrl, 300)
+      && isCatalogAvatar(data.authorAvatarType, data.authorAvatarId, data.authorAvatarUrl)
       && isNonEmptyString(data.title, 80)
       && isBoundedString(data.description, 600)
       && isNonEmptyString(data.regulationId, 50)
@@ -109,37 +130,37 @@ service cloud.firestore {
       && isNonEmptyString(data.archetypeTag, 30)
       && isNonEmptyString(data.pokepaste, 6000)
       && data.pokemonIds is list && data.pokemonIds.size() >= 1 && data.pokemonIds.size() <= 6
-      && data.pokemonNames is list && data.pokemonNames.size() >= 1 && data.pokemonNames.size() <= 6
-      && data.pokemonTypes is list && data.pokemonTypes.size() >= 1 && data.pokemonTypes.size() <= 6
+      && data.pokemonNames is list && data.pokemonNames.size() == data.pokemonIds.size()
+      && data.pokemonTypes is list && data.pokemonTypes.size() == data.pokemonIds.size()
+      && validMember(data, 0) && validMember(data, 1) && validMember(data, 2)
+      && validMember(data, 3) && validMember(data, 4) && validMember(data, 5)
       && data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100
       && data.likesCount is int && data.likesCount >= 0
       && data.commentsCount is int && data.commentsCount >= 0
       && data.visibility == 'public'
       && isValidTimestamp(data.createdAt)
-      && isValidTimestamp(data.updatedAt);
+      && data.updatedAt == request.time;
     }
 
     function isValidTeamPostCreate() {
       return isValidTeamPostCommon(incoming())
         && incoming().userId == request.auth.uid
+        && matchesAuthor(incoming())
+        && incoming().createdAt == request.time
         && incoming().likesCount == 0
         && incoming().commentsCount == 0;
     }
 
     function isValidTeamPostOwnerEdit() {
-      let diff = incoming().diff(existing());
+      // Only revalidate editable fields. The roster and identity are immutable.
       return existing().userId == request.auth.uid
-        && isValidTeamPostCommon(incoming())
-        && diff.affectedKeys().hasOnly([
-          'title', 'description', 'archetypeTag',
-          'authorName', 'authorAvatarType', 'authorAvatarId', 'authorAvatarUrl',
-          'updatedAt'
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'archetypeTag', 'updatedAt'
         ])
-        && incoming().userId == existing().userId
-        && incoming().createdAt == existing().createdAt
-        && incoming().likesCount == existing().likesCount
-        && incoming().commentsCount == existing().commentsCount
-        && incoming().pokepaste == existing().pokepaste;
+        && isNonEmptyString(incoming().title, 80)
+        && isBoundedString(incoming().description, 600)
+        && isNonEmptyString(incoming().archetypeTag, 30)
+        && incoming().updatedAt == request.time;
     }
 
     function isValidTeamPostLikeIncrement(postId) {
@@ -148,7 +169,7 @@ service cloud.firestore {
       return diff.affectedKeys().hasOnly(['likesCount', 'updatedAt'])
         && incoming().likesCount is int
         && incoming().likesCount == existing().likesCount + 1
-        && isValidTimestamp(incoming().updatedAt)
+        && incoming().updatedAt == request.time
         && !exists(likePath)
         && existsAfter(likePath);
     }
@@ -160,20 +181,34 @@ service cloud.firestore {
         && incoming().likesCount is int
         && incoming().likesCount == existing().likesCount - 1
         && incoming().likesCount >= 0
-        && isValidTimestamp(incoming().updatedAt)
+        && incoming().updatedAt == request.time
         && exists(likePath)
         && !existsAfter(likePath);
     }
 
-    function isValidTeamPostCommentCounterChange() {
-      let diff = incoming().diff(existing());
-      return diff.affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
-        && incoming().commentsCount is int
-        && (
-          incoming().commentsCount == existing().commentsCount + 1
-          || (incoming().commentsCount == existing().commentsCount - 1 && incoming().commentsCount >= 0)
-        )
-        && isValidTimestamp(incoming().updatedAt);
+    // Both sides must be written in the same commit, in either direction.
+    function isValidTeamPostCommentCounterChange(postId) {
+      let id = incoming().get('lastCommentId', '');
+      let commentPath = /databases/$(database)/documents/team_posts/$(postId)/comments/$(id);
+      return isValidId(id)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'lastCommentId', 'updatedAt'])
+        && incoming().commentsCount is int && incoming().commentsCount >= 0
+        && incoming().updatedAt == request.time
+        && ((incoming().commentsCount == existing().commentsCount + 1
+              && !exists(commentPath) && existsAfter(commentPath))
+          || (incoming().commentsCount == existing().commentsCount - 1
+              && exists(commentPath) && !existsAfter(commentPath)));
+    }
+
+    function pairedLike(postId, delta) {
+      let parent = /databases/$(database)/documents/team_posts/$(postId);
+      return isPublicPost(postId) && getAfter(parent).data.likesCount == get(parent).data.likesCount + delta;
+    }
+
+    function pairedComment(postId, commentId, delta) {
+      let parent = /databases/$(database)/documents/team_posts/$(postId);
+      return isPublicPost(postId) && getAfter(parent).data.lastCommentId == commentId
+        && getAfter(parent).data.commentsCount == get(parent).data.commentsCount + delta;
     }
 
     // =========================================================================
@@ -185,7 +220,7 @@ service cloud.firestore {
         && incoming().postId == postId
         && incoming().userId == likeUserId
         && incoming().userId == request.auth.uid
-        && isValidTimestamp(incoming().createdAt);
+        && incoming().createdAt == request.time;
     }
 
     function isValidTeamCommentCreate(postId) {
@@ -200,18 +235,17 @@ service cloud.firestore {
       && incoming().postId == postId
       && incoming().userId == request.auth.uid
       && isNonEmptyString(incoming().authorName, 40)
-      && isValidAvatarType(incoming().authorAvatarType)
-      && isNonEmptyString(incoming().authorAvatarId, 60)
-      && isNonEmptyString(incoming().authorAvatarUrl, 300)
+      && isCatalogAvatar(incoming().authorAvatarType, incoming().authorAvatarId, incoming().authorAvatarUrl)
+      && matchesAuthor(incoming())
       && isNonEmptyString(incoming().text, 500)
-      && isValidTimestamp(incoming().createdAt);
+      && incoming().createdAt == request.time;
     }
 
     // =========================================================================
     // Collection Match Blocks
     // =========================================================================
     match /profiles/{userId} {
-      allow get: if isSignedIn() && isValidId(userId);
+      allow get: if isOwner(userId) && isValidId(userId);
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isOwner(userId) && isValidId(userId) && isValidProfileCreate(userId);
       allow update: if isOwner(userId) && isValidId(userId) && isValidProfileUpdate(userId);
@@ -219,31 +253,32 @@ service cloud.firestore {
     }
 
     match /team_posts/{postId} {
-      allow get: if isSignedIn() && isValidId(postId);
-      allow list: if isSignedIn() && resource.data.visibility == 'public';
+      allow get: if isSignedIn() && isValidId(postId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && request.query.limit <= 60 && resource.data.visibility == 'public';
       allow create: if isSignedIn() && isValidId(postId) && isValidTeamPostCreate();
-      allow update: if isSignedIn() && isValidId(postId) && (
+      allow update: if isSignedIn() && isValidId(postId) && existing().visibility == 'public' && (
         isValidTeamPostOwnerEdit()
         || isValidTeamPostLikeIncrement(postId)
         || isValidTeamPostLikeDecrement(postId)
-        || isValidTeamPostCommentCounterChange()
+        || isValidTeamPostCommentCounterChange(postId)
       );
       allow delete: if isSignedIn() && isValidId(postId) && existing().userId == request.auth.uid;
 
       match /likes/{likeUserId} {
-        allow get: if isSignedIn() && isValidId(postId) && isValidId(likeUserId);
-        allow list: if isSignedIn() && isValidId(postId) && resource.data.postId == postId;
-        allow create: if isOwner(likeUserId) && isValidId(postId) && isValidId(likeUserId) && isValidTeamLikeCreate(postId, likeUserId);
-        allow update: if false;
-        allow delete: if isOwner(likeUserId) && isValidId(postId) && isValidId(likeUserId);
+        allow get: if isOwner(likeUserId) && isPublicPost(postId);
+        allow list, update: if false;
+        allow create: if isOwner(likeUserId) && isValidId(likeUserId)
+          && isValidTeamLikeCreate(postId, likeUserId) && pairedLike(postId, 1);
+        allow delete: if isOwner(likeUserId) && isValidId(likeUserId) && pairedLike(postId, -1);
       }
 
       match /comments/{commentId} {
-        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId);
-        allow list: if isSignedIn() && isValidId(postId) && resource.data.postId == postId;
-        allow create: if isSignedIn() && isValidId(postId) && isValidId(commentId) && isValidTeamCommentCreate(postId);
+        allow get: if isPublicPost(postId) && isValidId(commentId);
+        allow list: if isPublicPost(postId) && request.query.limit <= 100 && resource.data.postId == postId;
+        allow create: if isSignedIn() && isValidId(commentId) && isValidTeamCommentCreate(postId)
+          && pairedComment(postId, commentId, 1);
         allow update: if false;
-        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && (
+        allow delete: if isSignedIn() && isValidId(commentId) && pairedComment(postId, commentId, -1) && (
           existing().userId == request.auth.uid
           || get(/databases/$(database)/documents/team_posts/$(postId)).data.userId == request.auth.uid
         );

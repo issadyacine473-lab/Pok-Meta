@@ -27,11 +27,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.RegulationsCatalog
@@ -89,21 +86,7 @@ fun InstagramTopBar(
                         .padding(vertical = 4.dp)
                         .testTag("header_brand_home")
                 ) {
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Bold)) {
-                                append("Poké")
-                            }
-                            withStyle(SpanStyle(color = colors.electricGreen, fontWeight = FontWeight.Bold)) {
-                                append("Meta")
-                            }
-                        },
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 22.sp,
-                            letterSpacing = (-0.8).sp
-                        ),
-                        maxLines = 1
-                    )
+                    PokeMetaBrand(Modifier.width(128.dp), state.display.logo)
                 }
 
                 // Inline Uber Eats-style Format dropdown pill

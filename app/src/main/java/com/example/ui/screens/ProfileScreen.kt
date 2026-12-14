@@ -584,12 +584,15 @@ private fun EditTrainerProfileDialog(
                             shape = PillShape,
                             color = if (sel) colors.buttonPrimaryBg else colors.surfaceMuted
                         ) {
-                            Text(
-                                text = reg.shortName,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (sel) colors.buttonPrimaryFg else colors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                            )
+                            Row(Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                FormatLogo(reg.id, Modifier.size(16.dp))
+                                Text(
+                                    text = reg.shortName,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (sel) colors.buttonPrimaryFg else colors.textPrimary
+                                )
+                            }
                         }
                     }
                 }

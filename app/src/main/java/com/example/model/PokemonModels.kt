@@ -439,7 +439,27 @@ data class SavedTeam(
     val regulationId: String,
     val archetypeTag: String = "Custom",
     val members: List<TeamMember>,
-    val lastModifiedEpochMs: Long = System.currentTimeMillis()
+    val lastModifiedEpochMs: Long = System.currentTimeMillis(),
+    val pinned: Boolean = false,
+    val coverUid: String? = null,
+    val savedScore: Int? = null,
+    val customRules: com.example.data.RegulationRuleset? = null
+) {
+    val cover: TeamMember? get() = members.firstOrNull { it.uid == coverUid } ?: members.firstOrNull()
+}
+
+enum class Appearance(val title: String) { LIGHT("Clair"), DARK("Sombre"), SYSTEM("Système") }
+
+enum class LogoStyle(val title: String) {
+    ORIGINAL("Original"), LIME("Menthe"), SEPIA("Sépia")
+}
+
+data class DisplayOptions(
+    val appearance: Appearance = Appearance.SYSTEM,
+    val haptics: Boolean = true,
+    val animations: Boolean = true,
+    val defaultFormatId: String? = null,
+    val logo: LogoStyle = LogoStyle.ORIGINAL
 )
 
 enum class SpriteMode(val labelFr: String) {
