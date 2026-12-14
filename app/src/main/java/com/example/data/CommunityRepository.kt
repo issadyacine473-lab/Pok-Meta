@@ -228,6 +228,7 @@ class CommunityRepository(
             batch.update(
                 postRef,
                 mapOf(
+                    "lastCommentId" to commentId,
                     "commentsCount" to FieldValue.increment(1L),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -252,6 +253,7 @@ class CommunityRepository(
             batch.update(
                 postRef,
                 mapOf(
+                    "lastCommentId" to commentId,
                     "commentsCount" to FieldValue.increment(-1L),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )

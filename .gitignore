@@ -18,3 +18,11 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+
+# Local Firebase client config and signing material
+google-services*.json
+*.jks
+*.keystore
+*.p12
+keystore.properties
+*-firebase-adminsdk-*.json

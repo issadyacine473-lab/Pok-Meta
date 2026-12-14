@@ -11,7 +11,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -39,6 +38,12 @@ fun Context?.findActivity(): Activity? {
     return null
 }
 
+// The Google Services plugin only generates this resource in configured builds.
+private fun googleClientId(activity: Activity): String {
+    val id = activity.resources.getIdentifier("default_web_client_id", "string", activity.packageName)
+    return if (id == 0) "" else activity.getString(id).trim()
+}
+
 fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         trySend(firebaseAuth.currentUser)
@@ -52,9 +57,7 @@ fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
  * Returns null quietly if no returning account is cached so the user can tap the Google button.
  */
 suspend fun attemptAutoSignIn(activity: Activity): FirebaseUser? {
-    val webClientId = runCatching { activity.getString(R.string.default_web_client_id) }
-        .getOrDefault("")
-        .trim()
+    val webClientId = googleClientId(activity)
     if (webClientId.isBlank()) return null
 
     return try {
@@ -83,7 +86,7 @@ suspend fun attemptAutoSignIn(activity: Activity): FirebaseUser? {
         Log.d(AUTH_TAG, "Silent sign-in dismissed.")
         null
     } catch (e: Exception) {
-        Log.w(AUTH_TAG, "Silent Google sign-in skipped: ${e.message}")
+        Log.w(AUTH_TAG, "Silent Google sign-in skipped")
         null
     }
 }
@@ -92,9 +95,7 @@ suspend fun attemptAutoSignIn(activity: Activity): FirebaseUser? {
  * Explicit interactive "Continuer avec Google" flow using GetSignInWithGoogleOption.
  */
 suspend fun onGoogleSignInClicked(activity: Activity): Result<FirebaseUser> {
-    val webClientId = runCatching { activity.getString(R.string.default_web_client_id) }
-        .getOrDefault("")
-        .trim()
+    val webClientId = googleClientId(activity)
     if (webClientId.isBlank()) {
         return Result.failure(
             IllegalStateException("Configuration OAuth Google manquante (default_web_client_id).")
@@ -122,15 +123,15 @@ suspend fun onGoogleSignInClicked(activity: Activity): Result<FirebaseUser> {
     } catch (e: GetCredentialCancellationException) {
         Result.failure(IllegalStateException("Connexion Google annulée."))
     } catch (e: GetCredentialException) {
-        Log.e(AUTH_TAG, "CredentialManager Google Sign-In failed", e)
+        Log.e(AUTH_TAG, "CredentialManager Google Sign-In failed")
         Result.failure(
             IllegalStateException(
-                "Impossible de se connecter avec Google (${e.errorMessage ?: e.type}). Vérifiez qu'un compte Google est configuré sur l'appareil."
+                "Impossible de se connecter avec Google. Vérifiez qu'un compte Google est configuré sur l'appareil."
             )
         )
     } catch (e: Exception) {
-        Log.e(AUTH_TAG, "Firebase Google Sign-In failed", e)
-        Result.failure(e)
+        Log.e(AUTH_TAG, "Firebase Google Sign-In failed")
+        Result.failure(IllegalStateException("Connexion Google impossible. Réessaie plus tard."))
     }
 }
 
@@ -153,10 +154,10 @@ suspend fun signOutUser(context: Context) {
     withContext(NonCancellable) {
         runCatching {
             Firebase.auth.signOut()
-        }.onFailure { Log.w(AUTH_TAG, "Firebase signOut error: ${it.message}") }
+        }.onFailure { Log.w(AUTH_TAG, "Firebase signOut error") }
 
         runCatching {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
-        }.onFailure { Log.w(AUTH_TAG, "ClearCredentialState error: ${it.message}") }
+        }.onFailure { Log.w(AUTH_TAG, "ClearCredentialState error") }
     }
 }

@@ -56,7 +56,7 @@ fun TrainerAvatarBadge(
     val colors = PokeMetaTheme.colors
     val context = LocalContext.current
     val isTrainer = avatarType != "pokemon"
-    val safeUrl = avatarUrl.ifBlank { TrainerAvatarCatalog.DEFAULT_TRAINER.url }
+    val safeUrl = TrainerAvatarCatalog.trustedAvatarUrl(avatarType, avatarUrl)
 
     Box(
         modifier = modifier

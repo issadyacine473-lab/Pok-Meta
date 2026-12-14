@@ -1,10 +1,10 @@
+import com.google.gms.googleservices.GoogleServicesTask
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
 }
 
@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.emeraldnav.vqkrmx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 7
+    versionName = "2.3.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -70,15 +70,33 @@ android {
   }
 }
 
-// Configure the Secrets Gradle Plugin to use .env and .env.example files
-// to match the convention used in Web projects.
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-}
-
+// Do not generate BuildConfig fields from arbitrary .env entries.
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+
+// Only debug builds may run without a Firebase client. Google Services already
+// checks that the package matches the applicationId. Sign-in also needs a web client.
+tasks.withType<GoogleServicesTask>().configureEach {
+  if (name == "processReleaseGoogleServices") {
+    doFirst {
+      check((this as GoogleServicesTask).googleServicesJsonFiles.get().any { it.isFile }) {
+        "Firebase release manquant. Ajouter le fichier Android app/google-services.json pour ${applicationId.get()}."
+      }
+    }
+    doLast {
+      val values = (this as GoogleServicesTask).outputDirectory.file("values/values.xml").get().asFile
+      val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(values)
+      val strings = xml.getElementsByTagName("string")
+      val available = (0 until strings.length).mapNotNull { i ->
+        val entry = strings.item(i)
+        entry.attributes.getNamedItem("name").nodeValue.takeIf { entry.textContent.isNotBlank() }
+      }.toSet()
+      val missing = setOf("google_app_id", "project_id", "google_api_key", "default_web_client_id") - available
+      check(missing.isEmpty()) {
+        "Firebase release incomplet (${missing.joinToString()}). Vérifier la connexion Google et actualiser app/google-services.json."
+      }
+    }
+  }
+}
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
@@ -114,7 +132,7 @@ dependencies {
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
   implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
+  debugImplementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   // implementation(libs.logging.interceptor)

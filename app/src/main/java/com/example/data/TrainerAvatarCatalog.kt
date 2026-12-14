@@ -94,10 +94,20 @@ object TrainerAvatarCatalog {
 
     fun trainerUrl(trainerId: String): String =
         TRAINERS.firstOrNull { it.id == trainerId }?.url
-            ?: "$TRAINER_SPRITE_BASE/${trainerId.ifBlank { "cynthia" }}.png"
+            ?: DEFAULT_TRAINER.url
 
     fun pokemonAvatarUrl(pokemonId: Int): String =
         SpriteResolver.resolvePokemonUrls(pokemonId.coerceAtLeast(1), SpriteMode.OFFICIAL_ARTWORK, false).first()
+
+    // A community profile is data, never an arbitrary Coil image source.
+    fun trustedAvatarUrl(type: String, url: String): String {
+        if (type == "trainer") return TRAINERS.firstOrNull { it.url == url }?.url ?: DEFAULT_TRAINER.url
+        if (type == "pokemon" && url.length <= 300) {
+            val id = url.substringAfterLast('/').removeSuffix(".png").toIntOrNull()
+            if (id != null && id in 1..99999 && pokemonAvatarUrl(id) == url) return url
+        }
+        return DEFAULT_TRAINER.url
+    }
 
     val TRAINER_TITLES: List<String> = listOf(
         "Dresseur Stratège",
