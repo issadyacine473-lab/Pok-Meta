@@ -125,20 +125,21 @@ object AiTeamValidator {
                 continue
             }
 
-            val evSpread = StatSpread(bp.evHp, bp.evAtk, bp.evDef, bp.evSpa, bp.evSpd, bp.evSpe)
+            val rawSpread = StatSpread(bp.evHp, bp.evAtk, bp.evDef, bp.evSpa, bp.evSpd, bp.evSpe)
+            val isDirectChampionsSp = regulation.useStatPoints &&
+                rawSpread.total <= regulation.maxTotalSp &&
+                rawSpread.valuesList().all { it in 0..regulation.maxSingleSp }
             val spSpread = if (regulation.useStatPoints) {
-                // Accept either direct SP (<= 32 each, <= 66 total) or EVs converted cleanly
-                if (evSpread.total <= regulation.maxTotalSp && evSpread.valuesList().all { it in 0..regulation.maxSingleSp }) {
-                    evSpread
-                } else {
-                    evSpread.toChampionsSp()
-                }
+                if (isDirectChampionsSp) rawSpread else rawSpread.toChampionsSp()
             } else null
+            val evSpread = if (isDirectChampionsSp && spSpread != null) {
+                spSpread.toEvSpread()
+            } else rawSpread
 
             val resolvedMoves = bp.moves.mapNotNull { mv ->
                 val found = PokemonDatabase.findMove(mv)?.nameEn ?: mv.trim()
                 found.takeIf { it.isNotBlank() }
-            }.take(4)
+            }.distinctBy { it.lowercase() }.take(4)
 
             val resolvedAbility = PokemonDatabase.normalizeAbilityToEn(bp.ability)
                 .ifBlank { species.abilities.firstOrNull().orEmpty() }
@@ -269,7 +270,7 @@ class AiCoachService {
             generationConfig = generationConfig {
                 responseMimeType = "application/json"
                 responseSchema = teamBuilderSchema
-                maxOutputTokens = 4096
+                maxOutputTokens = 8192
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = level
                 }

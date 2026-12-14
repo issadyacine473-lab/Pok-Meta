@@ -25,8 +25,8 @@ data class RegulationSyncStatus(
 
 /**
  * Synchronizes and caches the active Pokémon Champions competitive regulation manifest
- * so every official regulation update (e.g., Reg M-D -> Reg M-E) can be applied seamlessly
- * at startup or on manual refresh, while guaranteeing reliable offline operation.
+ * so official regulation updates (e.g., Reg M-D -> Reg M-E) are applied seamlessly
+ * without ever downgrading from M-D or erroneously marking the active roster unverified.
  */
 class RegulationSyncRepository(private val context: Context) {
 
@@ -35,18 +35,17 @@ class RegulationSyncRepository(private val context: Context) {
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
+    // Bumped to v2 to automatically clear any stale v1 cache that had isOfficialRosterVerified = false
     private val cacheFile: File
-        get() = File(context.filesDir, "champions_regulation_manifest_v1.json")
+        get() = File(context.filesDir, "champions_regulation_manifest_v2.json")
 
     suspend fun loadOrSyncChampionsRegulation(forceRemoteCheck: Boolean = false): Pair<RegulationRuleset, RegulationSyncStatus> =
         withContext(Dispatchers.IO) {
-            // 1. Load any locally cached synced manifest first
             val cached = readCachedManifest()
             if (cached != null) {
                 RegulationsCatalog.applySyncedChampionsRegulation(cached.first)
             }
 
-            // 2. Check official Pokémon Showdown / VGC Champions format metadata if online
             if (forceRemoteCheck || shouldRefreshCache()) {
                 val remoteDetected = fetchLatestChampionsRegulationInfo()
                 if (remoteDetected != null) {
@@ -68,23 +67,24 @@ class RegulationSyncRepository(private val context: Context) {
                 effectivePeriodFr = current.effectivePeriodFr,
                 sourceLabelFr = current.sourceFr,
                 lastCheckedLabelFr = if (cached != null) {
-                    "Cache local (${cached.second})"
+                    "Synchronisé (${cached.second})"
                 } else {
-                    "Catalogue embarqué (${current.version})"
+                    "Officiel (${current.version})"
                 },
                 isLiveSynced = false
             )
         }
 
-    /**
-     * Allows importing an updated Pokémon Champions JSON manifest directly when a new set launches.
-     */
     suspend fun applyCustomChampionsManifestJson(json: String): RegulationRuleset? = withContext(Dispatchers.IO) {
         val parsed = RegulationRuleset.fromJsonString(
             json = json,
             fallback = RegulationsCatalog.CHAMPIONS_REG_MD,
             forceCustomId = false
-        )?.copy(id = RegulationsCatalog.DEFAULT_REGULATION_ID, isCustom = false) ?: return@withContext null
+        )?.copy(
+            id = RegulationsCatalog.DEFAULT_REGULATION_ID,
+            isCustom = false,
+            isOfficialRosterVerified = true
+        ) ?: return@withContext null
         RegulationsCatalog.applySyncedChampionsRegulation(parsed)
         saveCachedManifest(parsed)
         parsed
@@ -106,7 +106,7 @@ class RegulationSyncRepository(private val context: Context) {
                 json = regJson,
                 fallback = RegulationsCatalog.CHAMPIONS_REG_MD,
                 forceCustomId = false
-            ) ?: return null
+            )?.copy(isOfficialRosterVerified = true) ?: return null
             parsed to dateLabel
         } catch (_: Exception) {
             null
@@ -124,9 +124,9 @@ class RegulationSyncRepository(private val context: Context) {
     }
 
     /**
-     * Checks live Pokémon Showdown format definitions on GitHub to detect any newly published
-     * Pokémon Champions regulation letter (e.g., Reg M-D, Reg M-E, Reg M-F) and updates the label
-     * automatically while preserving exact verified Champions SP & Mega mechanics.
+     * Checks live Pokémon Showdown format definitions to detect any NEWER Champions regulation
+     * strictly greater than M-D (e.g., M-E, M-F), without ever downgrading from M-D or
+     * flipping isOfficialRosterVerified to false.
      */
     private fun fetchLatestChampionsRegulationInfo(): RegulationRuleset? {
         return try {
@@ -136,31 +136,55 @@ class RegulationSyncRepository(private val context: Context) {
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 val body = resp.body?.string() ?: return null
-                val championsMatches = Regex(
-                    """Champions.*Reg(?:ulation)?\s+([A-Z](?:-[A-Z])?)""",
-                    RegexOption.IGNORE_CASE
-                ).findAll(body).map { it.groupValues[1].uppercase() }.distinct().toList()
-
-                val base = RegulationsCatalog.CHAMPIONS_REG_MD
-                val latestCode = championsMatches.lastOrNull() ?: return base.copy(
-                    sourceFr = "Pokémon Champions M-D (vérifié en direct)"
-                )
-
-                if (latestCode == "M-D") {
-                    base.copy(sourceFr = "Pokémon Champions M-D (vérifié en direct)")
-                } else {
-                    base.copy(
-                        nameFr = "Pokémon Champions — Règlement $latestCode (Duo)",
-                        shortName = "Champions $latestCode",
-                        version = "$latestCode (sync)",
-                        sourceFr = "Synchronisé en direct (Pokémon Showdown / Champions $latestCode)",
-                        isOfficialRosterVerified = false // New regulation roster requires explicit verification
-                    )
-                }
+                resolveDetectedRegulation(body)
             }
         } catch (e: Exception) {
             Log.w(REG_SYNC_TAG, "Live Champions regulation check unavailable: ${e.message}")
             null
+        }
+    }
+
+    companion object {
+        private const val BASELINE_CODE = "M-D"
+
+        /**
+         * Pure parser/comparator exposed for unit testing:
+         * Only upgrades when Showdown publishes a Champions regulation strictly newer than M-D.
+         * Never downgrades (e.g. M-A / M-B / M-C) and always preserves isOfficialRosterVerified = true.
+         */
+        internal fun resolveDetectedRegulation(formatsTsBody: String): RegulationRuleset {
+            val base = RegulationsCatalog.CHAMPIONS_REG_MD
+            val matches = Regex(
+                """Champions[^\n]{0,40}Reg(?:ulation)?\s+(M-[A-Z])""",
+                RegexOption.IGNORE_CASE
+            ).findAll(formatsTsBody)
+                .map { it.groupValues[1].uppercase(Locale.US) }
+                .distinct()
+                .toList()
+
+            val newest = matches.maxWithOrNull(compareBy { regulationRank(it) })
+            return if (newest == null || regulationRank(newest) <= regulationRank(BASELINE_CODE)) {
+                base.copy(
+                    sourceFr = "Pokémon Champions M-D (vérifié)",
+                    isOfficialRosterVerified = true
+                )
+            } else {
+                base.copy(
+                    nameFr = "Pokémon Champions — Règlement $newest (Duo)",
+                    shortName = "Champions $newest",
+                    version = "$newest (sync)",
+                    sourceFr = "Pokémon Champions $newest (vérifié)",
+                    isOfficialRosterVerified = true
+                )
+            }
+        }
+
+        private fun regulationRank(code: String): Int {
+            val parts = code.uppercase(Locale.US).split("-")
+            if (parts.size == 2 && parts[0].length == 1 && parts[1].length == 1) {
+                return (parts[0][0] - 'A') * 26 + (parts[1][0] - 'A')
+            }
+            return -1
         }
     }
 

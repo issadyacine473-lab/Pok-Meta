@@ -501,7 +501,7 @@ object ThreatAndRecommenderEngine {
             (if (TeamRole.WALL_SUPPORT in speed.teamRolesCovered) 8 else 0)
         val complianceMod = when (validation.status) {
             ValidationStatus.CONFORME -> 7
-            ValidationStatus.VERIFICATION_INCOMPLETE -> 0
+            ValidationStatus.EMPTY, ValidationStatus.VERIFICATION_INCOMPLETE -> 0
             ValidationStatus.NON_CONFORME -> -15
         }
         val synergyScore = (roleVariety + controlBonus + complianceMod).coerceIn(10, 100)

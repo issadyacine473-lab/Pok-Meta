@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.PokemonDatabase
 import com.example.engine.ThreatAssessment
 import com.example.engine.ThreatSeverity
+import com.example.model.PokemonType
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
@@ -81,56 +82,35 @@ fun ThreatsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "PROFIL COMPÉTITIF",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.7.sp
-                            ),
-                            color = colors.electricGreen
-                        )
-                        Text(
-                            text = state.activeRegulation.nameFr,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = state.activeRegulation.nameFr,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .shadow(
-                                elevation = 8.dp,
-                                shape = BentoSubCardShape,
-                                ambientColor = (if (scores.overall >= 75) colors.electricGreen else colors.mauve).copy(alpha = 0.35f)
-                            )
-                            .clip(BentoSubCardShape)
-                            .background(
-                                Brush.linearGradient(
-                                    if (scores.overall >= 75) {
-                                        listOf(colors.electricGreenDeep, colors.electricGreen)
-                                    } else {
-                                        listOf(colors.mauveDeep, colors.mauve)
-                                    }
-                                )
-                            )
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    Surface(
+                        shape = BentoSubCardShape,
+                        color = if (scores.overall >= 75) colors.electricGreenSoft else colors.mauveSoft
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
                             Text(
                                 text = "GLOBAL",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 9.sp,
-                                    letterSpacing = 0.6.sp
+                                    letterSpacing = 0.5.sp
                                 ),
-                                color = Color.White.copy(alpha = 0.85f)
+                                color = (if (scores.overall >= 75) colors.electricGreenOnSoft else colors.mauveOnSoft).copy(alpha = 0.80f)
                             )
                             Text(
                                 text = "${scores.overall}/100",
-                                style = MonoLargeStyle.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold),
-                                color = Color.White
+                                style = MonoLargeStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                                color = if (scores.overall >= 75) colors.electricGreenOnSoft else colors.mauveOnSoft
                             )
                         }
                     }
@@ -151,14 +131,14 @@ fun ThreatsScreen(
                 Spacer(Modifier.height(12.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PokeMetaStatGauge("Défense & Switch-ins", scores.defense, accentColor = colors.electricGreen)
+                    PokeMetaStatGauge("Défense", scores.defense, accentColor = colors.electricGreen)
                     if (scores.explanations.defenseFr.isNotBlank()) {
                         Text(scores.explanations.defenseFr, style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
                     }
-                    PokeMetaStatGauge("Offense (4 attaques)", scores.offense, accentColor = colors.mauve)
-                    PokeMetaStatGauge("Synergie & Rôles", scores.synergy, accentColor = colors.electricGreen)
-                    PokeMetaStatGauge("Indice Meta (Top Core)", scores.metaIndex, accentColor = colors.mauve)
-                    PokeMetaStatGauge("Indice Anti-Meta (Punition Top 15)", scores.antiMetaIndex, accentColor = colors.electricGreenVivid)
+                    PokeMetaStatGauge("Offense", scores.offense, accentColor = colors.mauve)
+                    PokeMetaStatGauge("Synergie", scores.synergy, accentColor = colors.electricGreen)
+                    PokeMetaStatGauge("Meta", scores.metaIndex, accentColor = colors.mauve)
+                    PokeMetaStatGauge("Anti-Meta", scores.antiMetaIndex, accentColor = colors.electricGreenVivid)
                     if (scores.explanations.overallFr.isNotBlank()) {
                         Surface(
                             shape = SoftChipShape,
@@ -244,11 +224,7 @@ fun ThreatsScreen(
                                         .fillMaxHeight()
                                         .fillMaxWidth(ratio)
                                         .clip(PillShape)
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                listOf(accentColor.darken(0.10f), accentColor.lighten(0.18f))
-                                            )
-                                        )
+                                        .background(accentColor)
                                 )
                             }
                             Text(
@@ -280,7 +256,7 @@ fun ThreatsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Menaces ${state.activeRegulation.shortName} (100 % légales)",
+                            text = "Menaces · ${state.activeRegulation.shortName}",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = colors.textPrimary
                         )
@@ -298,14 +274,13 @@ fun ThreatsScreen(
                             .clip(CircleShape)
                             .bounceClick(onClick = onRefreshMetaStats),
                         shape = CircleShape,
-                        color = colors.surfaceCard,
-                        border = BorderStroke(1.dp, colors.mauve.copy(alpha = 0.40f))
+                        color = colors.surfaceMuted
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Actualiser les statistiques Meta",
-                                tint = colors.mauve,
+                                tint = colors.textPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -375,18 +350,10 @@ private fun ThreatFilterPill(
     val colors = PokeMetaTheme.colors
     Surface(
         modifier = Modifier
-            .then(
-                if (selected) Modifier.shadow(6.dp, PillShape, ambientColor = activeBg.copy(alpha = 0.40f))
-                else Modifier
-            )
             .clip(PillShape)
             .bounceClick(onClick = onClick),
         shape = PillShape,
-        color = if (selected) activeBg else colors.surfaceCard,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) activeBg else colors.hairline
-        )
+        color = if (selected) activeBg else colors.surfaceSubtle
     ) {
         Text(
             text = label,
@@ -396,7 +363,7 @@ private fun ThreatFilterPill(
             color = if (selected) activeFg else colors.textSecondary,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
         )
     }
 }
@@ -409,7 +376,7 @@ private fun ThreatCard(
     onClick: () -> Unit
 ) {
     val colors = PokeMetaTheme.colors
-    val primaryType = threat.species.types.first()
+    val primaryType = threat.species.types.firstOrNull() ?: PokemonType.NORMAL
     val secondaryType = threat.species.types.getOrNull(1)
     val (severityAccent, badgeFg, badgeBg) = when (threat.severity) {
         ThreatSeverity.CRITICAL -> Triple(colors.critical, colors.critical, colors.criticalSoft)
@@ -419,48 +386,14 @@ private fun ThreatCard(
 
     PokeMetaBentoCard(
         shape = BentoCardShape,
-        borderColor = if (threat.severity == ThreatSeverity.CRITICAL) {
-            colors.critical.copy(alpha = 0.45f)
-        } else {
-            primaryType.color.copy(alpha = 0.34f)
-        },
-        contentPadding = PaddingValues(0.dp),
+        borderColor = if (threat.severity == ThreatSeverity.CRITICAL) colors.critical.copy(alpha = 0.35f) else colors.hairline,
+        contentPadding = PaddingValues(14.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(BentoCardShape)
             .bounceClick(pressedScale = 0.985f, onClick = onClick)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            primaryType.color.copy(alpha = if (colors.isDark) 0.22f else 0.12f),
-                            (secondaryType?.color ?: primaryType.color).copy(alpha = if (colors.isDark) 0.06f else 0.03f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        ) {
-            // Left vertical elemental accent bar
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .width(4.5.dp)
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(primaryType.color, secondaryType?.color ?: severityAccent)
-                        )
-                    )
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
-            ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -633,7 +566,6 @@ private fun ThreatCard(
                         }
                     }
                 }
-            }
         }
     }
 }

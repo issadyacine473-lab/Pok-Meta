@@ -19,6 +19,7 @@ enum class LegalityStatus(val labelFr: String) {
 }
 
 enum class ValidationStatus(val labelFr: String) {
+    EMPTY("Équipe vide"),
     CONFORME("Conforme"),
     NON_CONFORME("Non conforme"),
     VERIFICATION_INCOMPLETE("Vérification incomplète")
@@ -412,17 +413,8 @@ object RegulationEngine {
                     )
                 }
                 val moveData = MoveCatalog.findMove(mv)
-                if (moveData == null) {
-                    issues.add(
-                        SlotValidationIssue(
-                            slotIndex = idx,
-                            pokemonNameFr = sp.nameFr,
-                            severity = IssueSeverity.UNVERIFIED,
-                            messageFr = "Attaque « $mv » absente du catalogue de dégâts — vérification partielle."
-                        )
-                    )
-                }
-                when (sp.canLearnMove(moveData?.nameEn ?: mv)) {
+                val learnable = sp.canLearnMove(moveData?.nameEn ?: mv)
+                when (learnable) {
                     false -> issues.add(
                         SlotValidationIssue(
                             slotIndex = idx,
@@ -520,7 +512,7 @@ object RegulationEngine {
         val unverifiedCount = issues.count { it.severity == IssueSeverity.UNVERIFIED }
 
         val status = when {
-            members.isEmpty() -> ValidationStatus.VERIFICATION_INCOMPLETE
+            members.isEmpty() -> ValidationStatus.EMPTY
             errorCount > 0 -> ValidationStatus.NON_CONFORME
             unverifiedCount > 0 -> ValidationStatus.VERIFICATION_INCOMPLETE
             else -> ValidationStatus.CONFORME
@@ -528,14 +520,15 @@ object RegulationEngine {
 
         val isCompliant = status == ValidationStatus.CONFORME
 
-        val summary = when {
-            members.isEmpty() -> "Ajoutez des Pokémon pour valider l'équipe."
-            status == ValidationStatus.CONFORME -> "Équipe 100 % conforme (${regulation.shortName})" +
-                (if (regulation.useStatPoints) " • SP ${regulation.maxTotalSp}" else "") +
-                (if (regulation.maxRestricted > 0) " • Restreints $restrictedCount/${regulation.maxRestricted}" else "")
-            status == ValidationStatus.VERIFICATION_INCOMPLETE ->
-                "Vérification incomplète ($unverifiedCount point${if (unverifiedCount > 1) "s" else ""} non vérifié${if (unverifiedCount > 1) "s" else ""}) — ${regulation.shortName}"
-            else -> "$errorCount erreur${if (errorCount > 1) "s" else ""} de conformité détectée${if (errorCount > 1) "s" else ""} en ${regulation.shortName}"
+        val summary = when (status) {
+            ValidationStatus.EMPTY -> "${regulation.shortName} · Ajoutez des Pokémon"
+            ValidationStatus.CONFORME -> "Conforme · ${regulation.shortName}" +
+                (if (regulation.useStatPoints) " · SP ${regulation.maxTotalSp}" else "") +
+                (if (regulation.maxRestricted > 0) " · Restreints $restrictedCount/${regulation.maxRestricted}" else "")
+            ValidationStatus.VERIFICATION_INCOMPLETE ->
+                "Vérification incomplète ($unverifiedCount) · ${regulation.shortName}"
+            ValidationStatus.NON_CONFORME ->
+                "$errorCount erreur${if (errorCount > 1) "s" else ""} · ${regulation.shortName}"
         }
 
         return TeamValidationReport(

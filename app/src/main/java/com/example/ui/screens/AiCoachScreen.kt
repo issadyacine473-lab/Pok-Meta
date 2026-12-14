@@ -45,152 +45,106 @@ fun AiCoachScreen(
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Futuristic Cosmic-Violet AI Coach Flagship Hero Card
+        // 1. Sleek Uber Obsidian AI Coach Deck
         item {
-            PokeMetaAiSurfaceCard(contentPadding = PaddingValues(18.dp)) {
+            PokeMetaAiSurfaceCard(contentPadding = PaddingValues(16.dp)) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
-                        shape = PillShape,
-                        color = Color(0xFFC084FC).copy(alpha = 0.24f),
-                        border = BorderStroke(1.dp, Color(0xFFE9D5FF).copy(alpha = 0.45f))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = null,
-                                tint = Color(0xFFF3E8FF),
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = "COACH STRATÉGIQUE IA",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.6.sp
-                                ),
-                                color = Color(0xFFF3E8FF)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color(0xFFD8B4FE),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Coach IA",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
                     }
 
                     Surface(
                         shape = PillShape,
-                        color = Color(0xFF00DF82).copy(alpha = 0.22f),
-                        border = BorderStroke(1.dp, Color(0xFF6EE7B7).copy(alpha = 0.45f))
+                        color = Color.White.copy(alpha = 0.12f)
                     ) {
                         Text(
                             text = state.activeRegulation.shortName,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFFA7F3D0),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White.copy(alpha = 0.90f),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
-
-                Text(
-                    text = "Audit tactique sur vos données déterministes",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        lineHeight = 26.sp
-                    ),
-                    color = Color.White
-                )
-
-                Spacer(Modifier.height(6.dp))
-
-                Text(
-                    text = "Synthétise le rapport chiffré (affinités, Speed Tiers, Top Menaces) pour générer des techs Anti-Meta 100 % légales, répartitions ciblées et plans de leads.",
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = Color(0xFFE9D5FF).copy(alpha = 0.90f)
-                )
-
                 Spacer(Modifier.height(14.dp))
 
-                // Primary Luminous Violet Audit CTA + JSON Inspector button
                 val isLoading = state.aiAuditState is AiAuditState.Loading
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
+                    Button(
+                        onClick = onRunAudit,
+                        enabled = !isLoading,
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp)
-                            .shadow(
-                                elevation = 12.dp,
-                                shape = PillShape,
-                                ambientColor = Color(0xFFA855F7).copy(alpha = 0.55f),
-                                spotColor = Color(0xFFA855F7).copy(alpha = 0.55f)
-                            )
-                            .clip(PillShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFF7C3AED), Color(0xFFA855F7), Color(0xFFC084FC))
-                                )
-                            )
-                            .bounceClick(enabled = !isLoading, onClick = onRunAudit)
                             .testTag("btn_run_ai_audit"),
-                        contentAlignment = Alignment.Center
+                        shape = UberButtonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = Color.Black,
+                            disabledContainerColor = Color.White.copy(alpha = 0.20f),
+                            disabledContentColor = Color.White.copy(alpha = 0.65f)
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp)
-                        ) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    color = Color.White,
-                                    strokeWidth = 2.2.dp
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Analyse tactique en cours…",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Lancer l'Audit Stratégique IA",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
-                                )
-                            }
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = Color.Black,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Analyse…",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = colors.mauve,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Analyser l'équipe",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
                         }
                     }
 
                     Surface(
                         modifier = Modifier
                             .size(50.dp)
-                            .clip(CircleShape)
-                            .bounceClick { showJsonPayload = !showJsonPayload },
-                        shape = CircleShape,
-                        color = if (showJsonPayload) Color(0xFFA855F7).copy(alpha = 0.40f) else Color.White.copy(alpha = 0.14f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (showJsonPayload) Color(0xFFE9D5FF) else Color.White.copy(alpha = 0.28f)
-                        )
+                            .clip(BentoSubCardShape)
+                            .bounceClick(haptic = true) { showJsonPayload = !showJsonPayload },
+                        shape = BentoSubCardShape,
+                        color = if (showJsonPayload) colors.mauve else Color.White.copy(alpha = 0.12f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.DataObject,
-                                contentDescription = "Voir JSON déterministe",
+                                contentDescription = "Données JSON",
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -200,17 +154,15 @@ fun AiCoachScreen(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Secondary Futuristic Team Builder CTA
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(46.dp)
-                        .clip(PillShape)
-                        .bounceClick(onClick = onOpenAiTeamBuilder)
+                        .clip(BentoSubCardShape)
+                        .bounceClick(haptic = true, onClick = onOpenAiTeamBuilder)
                         .testTag("btn_open_ai_team_builder_from_coach"),
-                    shape = PillShape,
-                    color = Color.White.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, Color(0xFFE9D5FF).copy(alpha = 0.42f))
+                    shape = BentoSubCardShape,
+                    color = Color.White.copy(alpha = 0.12f)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxSize(),
@@ -220,13 +172,13 @@ fun AiCoachScreen(
                         Icon(
                             Icons.Default.AddCircleOutline,
                             contentDescription = null,
-                            tint = Color(0xFFF3E8FF),
+                            tint = Color.White,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Générer une nouvelle équipe (ex : contrer la meta)",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            text = "Générer une équipe",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = Color.White
                         )
                     }
@@ -234,7 +186,7 @@ fun AiCoachScreen(
             }
         }
 
-        // 2. Optional Deterministic JSON Preview
+        // 2. Optional JSON Payload Inspector
         if (showJsonPayload) {
             item {
                 PokeMetaBentoCard(
@@ -252,7 +204,7 @@ fun AiCoachScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Rapport JSON déterministe envoyé au Coach",
+                            text = "Données JSON",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.mauve
                         )
@@ -274,90 +226,30 @@ fun AiCoachScreen(
             }
         }
 
-        // 3. AI Output State Rendering
+        // 3. AI Audit Output
         item {
             when (val audit = state.aiAuditState) {
-                is AiAuditState.Idle -> {
-                    PokeMetaBentoCard(
-                        contentPadding = PaddingValues(16.dp),
-                        borderColor = colors.mauve.copy(alpha = 0.30f)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = colors.mauveSoft,
-                                modifier = Modifier.size(30.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.Psychology,
-                                        contentDescription = null,
-                                        tint = colors.mauve,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Ce que le Coach PokéMeta va auditer",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = colors.textPrimary
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AuditMissionStep(
-                                number = "01",
-                                text = "Diagnostic complet contre Hyper Offense, Balance, Distorsion, Météo & Stall."
-                            )
-                            AuditMissionStep(
-                                number = "02",
-                                text = "Ajustements 100 % légaux en ${state.activeRegulation.shortName} (Téra/Méga, techs surprises, EVs/SP ciblés)."
-                            )
-                            AuditMissionStep(
-                                number = "03",
-                                text = "Plans de jeu & leads conseillés contre les 3 menaces critiques détectées par le moteur."
-                            )
-                        }
-                    }
-                }
+                is AiAuditState.Idle -> Unit
 
                 is AiAuditState.Loading -> {
                     PokeMetaBentoCard(
                         contentPadding = PaddingValues(16.dp),
-                        borderColor = colors.mauve.copy(alpha = 0.50f)
+                        borderColor = colors.mauve.copy(alpha = 0.45f)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = colors.mauveSoft,
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(
-                                        color = colors.mauve,
-                                        strokeWidth = 2.6.dp,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "Transmission du rapport déterministe…",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = colors.textPrimary
-                                )
-                                Text(
-                                    text = "Calcul des leads, techs Anti-Meta et répartitions légales en cours.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary
-                                )
-                            }
+                            CircularProgressIndicator(
+                                color = colors.mauve,
+                                strokeWidth = 2.4.dp,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Analyse en cours…",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary
+                            )
                         }
                     }
                 }
@@ -379,7 +271,7 @@ fun AiCoachScreen(
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -387,7 +279,7 @@ fun AiCoachScreen(
                             ) {
                                 Icon(Icons.Default.CloudOff, contentDescription = null, tint = colors.critical)
                                 Text(
-                                    text = "Coach IA temporairement indisponible",
+                                    text = "Service indisponible",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     color = colors.critical
                                 )
@@ -396,11 +288,6 @@ fun AiCoachScreen(
                                 text = audit.message,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary
-                            )
-                            Text(
-                                text = "Tous les onglets déterministes (Affinités, Speed Tiers, Menaces Meta, Remplaçants Avant/Après) restent 100 % fonctionnels hors ligne.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
                             )
                         }
                     }
@@ -413,50 +300,13 @@ fun AiCoachScreen(
 }
 
 @Composable
-private fun AuditMissionStep(number: String, text: String) {
-    val colors = PokeMetaTheme.colors
-    Surface(
-        shape = SoftChipShape,
-        color = colors.surfaceSubtle,
-        border = BorderStroke(0.8.dp, colors.mauve.copy(alpha = 0.20f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                shape = PillShape,
-                color = colors.mauveSoft
-            ) {
-                Text(
-                    text = number,
-                    style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
-                    color = colors.mauveOnSoft,
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                )
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textPrimary,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
 private fun AuditMarkdownCard(
     text: String,
     isStreaming: Boolean
 ) {
     val colors = PokeMetaTheme.colors
     PokeMetaBentoCard(
-        contentPadding = PaddingValues(16.dp),
-        borderColor = if (isStreaming) colors.mauve.copy(alpha = 0.55f) else colors.electricGreen.copy(alpha = 0.45f)
+        contentPadding = PaddingValues(16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -483,7 +333,7 @@ private fun AuditMarkdownCard(
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = if (isStreaming) "Audit IA en direct…" else "Rapport stratégique PokéMeta",
+                        text = if (isStreaming) "En cours…" else "Audit",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = if (isStreaming) colors.mauveOnSoft else colors.electricGreenOnSoft
                     )

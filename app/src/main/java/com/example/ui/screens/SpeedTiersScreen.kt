@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.engine.SpeedTierEntry
 import com.example.engine.TeamRole
+import com.example.model.PokemonType
 import com.example.model.TerrainCondition
 import com.example.model.WeatherCondition
 import com.example.ui.components.PokeMetaBentoCard
@@ -71,7 +72,7 @@ fun SpeedTiersScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Modificateurs de terrain",
+                        text = "Terrain",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = colors.textPrimary
                     )
@@ -94,113 +95,75 @@ fun SpeedTiersScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Tailwind Luminous Emerald Toggle
                     val twActive = state.tailwindActive
-                    Box(
+                    Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .then(
-                                if (twActive) Modifier.shadow(8.dp, PillShape, ambientColor = colors.electricGreen.copy(alpha = 0.45f))
-                                else Modifier
-                            )
-                            .clip(PillShape)
-                            .background(
-                                if (twActive) {
-                                    Brush.horizontalGradient(listOf(colors.electricGreenDeep, colors.electricGreen))
-                                } else {
-                                    Brush.horizontalGradient(listOf(colors.surfaceSubtle, colors.surfaceSubtle))
-                                }
-                            )
+                            .clip(UberButtonShape)
                             .bounceClick(onClick = onToggleTailwind)
-                            .testTag("toggle_tailwind")
+                            .testTag("toggle_tailwind"),
+                        shape = UberButtonShape,
+                        color = if (twActive) colors.buttonPrimaryBg else colors.surfaceMuted
                     ) {
-                        Surface(
-                            color = Color.Transparent,
-                            shape = PillShape,
-                            border = BorderStroke(
-                                width = if (twActive) 0.dp else 1.dp,
-                                color = if (twActive) Color.Transparent else colors.hairline
-                            )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.Air,
-                                    contentDescription = null,
-                                    tint = if (twActive) Color.White else colors.textSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "Vent Arrière ×2",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (twActive) FontWeight.ExtraBold else FontWeight.SemiBold
-                                    ),
-                                    color = if (twActive) Color.White else colors.textPrimary,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
+                            Icon(
+                                Icons.Default.Air,
+                                contentDescription = null,
+                                tint = if (twActive) colors.buttonPrimaryFg else colors.textSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Vent Arrière ×2",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (twActive) FontWeight.Bold else FontWeight.SemiBold
+                                ),
+                                color = if (twActive) colors.buttonPrimaryFg else colors.textPrimary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
 
-                    // Trick Room Luminous Cosmic-Violet Toggle
                     val trActive = state.trickRoomActive
-                    Box(
+                    Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .then(
-                                if (trActive) Modifier.shadow(8.dp, PillShape, ambientColor = colors.mauve.copy(alpha = 0.45f))
-                                else Modifier
-                            )
-                            .clip(PillShape)
-                            .background(
-                                if (trActive) {
-                                    Brush.horizontalGradient(listOf(colors.mauveDeep, colors.mauve, colors.mauveVivid))
-                                } else {
-                                    Brush.horizontalGradient(listOf(colors.surfaceSubtle, colors.surfaceSubtle))
-                                }
-                            )
+                            .clip(UberButtonShape)
                             .bounceClick(onClick = onToggleTrickRoom)
-                            .testTag("toggle_trick_room")
+                            .testTag("toggle_trick_room"),
+                        shape = UberButtonShape,
+                        color = if (trActive) colors.buttonPrimaryBg else colors.surfaceMuted
                     ) {
-                        Surface(
-                            color = Color.Transparent,
-                            shape = PillShape,
-                            border = BorderStroke(
-                                width = if (trActive) 0.dp else 1.dp,
-                                color = if (trActive) Color.Transparent else colors.hairline
-                            )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.FlipCameraAndroid,
-                                    contentDescription = null,
-                                    tint = if (trActive) Color.White else colors.textSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "Distorsion",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (trActive) FontWeight.ExtraBold else FontWeight.SemiBold
-                                    ),
-                                    color = if (trActive) Color.White else colors.textPrimary,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
+                            Icon(
+                                Icons.Default.FlipCameraAndroid,
+                                contentDescription = null,
+                                tint = if (trActive) colors.buttonPrimaryFg else colors.textSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Distorsion",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (trActive) FontWeight.Bold else FontWeight.SemiBold
+                                ),
+                                color = if (trActive) colors.buttonPrimaryFg else colors.textPrimary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
@@ -234,7 +197,7 @@ fun SpeedTiersScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (oppTw) "Vent Arrière adverse actif (×2)" else "Simuler Vent Arrière adverse (×2)",
+                            text = if (oppTw) "Vent Arrière adverse · ×2" else "Vent Arrière adverse",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = if (oppTw) FontWeight.ExtraBold else FontWeight.SemiBold
                             ),
@@ -254,7 +217,7 @@ fun SpeedTiersScreen(
                     Icon(
                         Icons.Default.WbSunny,
                         contentDescription = "Météo",
-                        tint = colors.electricGreen,
+                        tint = colors.textPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     WeatherCondition.entries.forEach { cond ->
@@ -264,18 +227,14 @@ fun SpeedTiersScreen(
                                 .clip(PillShape)
                                 .bounceClick { onSelectWeather(cond) },
                             shape = PillShape,
-                            color = if (sel) colors.electricGreenSoft else colors.surfaceSubtle,
-                            border = BorderStroke(
-                                0.9.dp,
-                                if (sel) colors.electricGreen.copy(alpha = 0.55f) else colors.hairline
-                            )
+                            color = if (sel) colors.buttonPrimaryBg else colors.surfaceMuted
                         ) {
                             Text(
                                 text = cond.labelFr,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = if (sel) colors.electricGreenOnSoft else colors.textSecondary,
+                                color = if (sel) colors.buttonPrimaryFg else colors.textPrimary,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
@@ -293,7 +252,7 @@ fun SpeedTiersScreen(
                     Icon(
                         Icons.Default.Grass,
                         contentDescription = "Champ",
-                        tint = colors.mauve,
+                        tint = colors.textPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     TerrainCondition.entries.forEach { terr ->
@@ -303,18 +262,14 @@ fun SpeedTiersScreen(
                                 .clip(PillShape)
                                 .bounceClick { onSelectTerrain(terr) },
                             shape = PillShape,
-                            color = if (sel) colors.mauveSoft else colors.surfaceSubtle,
-                            border = BorderStroke(
-                                0.9.dp,
-                                if (sel) colors.mauve.copy(alpha = 0.55f) else colors.hairline
-                            )
+                            color = if (sel) colors.buttonPrimaryBg else colors.surfaceMuted
                         ) {
                             Text(
                                 text = terr.labelFr,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = if (sel) colors.mauveOnSoft else colors.textSecondary,
+                                color = if (sel) colors.buttonPrimaryFg else colors.textPrimary,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                             )
                         }
@@ -327,7 +282,7 @@ fun SpeedTiersScreen(
         item {
             PokeMetaBentoCard(contentPadding = PaddingValues(14.dp)) {
                 Text(
-                    text = "RÔLES TACTIQUES DÉTECTÉS",
+                    text = "RÔLES",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.6.sp
@@ -383,16 +338,15 @@ fun SpeedTiersScreen(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(PillShape)
-                        .background(Brush.horizontalGradient(listOf(colors.electricGreenDeep, colors.electricGreen)))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                Surface(
+                    shape = PillShape,
+                    color = colors.electricGreenSoft
                 ) {
                     Text(
                         text = "Votre équipe",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = colors.electricGreenOnSoft,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -418,141 +372,103 @@ private fun SpeedLadderRow(
     state: AnalyzerUiState
 ) {
     val colors = PokeMetaTheme.colors
-    val primaryType = entry.types.first()
+    val primaryType = entry.types.firstOrNull() ?: PokemonType.NORMAL
     val targetRatio = (entry.effectiveSpeed.toFloat() / maxSpeed).coerceIn(0.06f, 1f)
     val animatedRatio by animateFloatAsState(
         targetValue = targetRatio,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "speedBarRatio"
     )
-    val cardBg = if (entry.isUserTeam) colors.surfaceCard else colors.surfaceCard.copy(alpha = 0.85f)
-    val cardBorder = if (entry.isUserTeam) {
-        colors.electricGreen.copy(alpha = 0.55f)
-    } else {
-        colors.hairline
-    }
+    val cardBg = if (entry.isUserTeam) colors.electricGreenSoft.copy(alpha = if (colors.isDark) 0.55f else 0.45f) else colors.surfaceCard
+    val cardBorder = if (entry.isUserTeam) colors.electricGreen.copy(alpha = 0.45f) else colors.hairline
 
     PokeMetaBentoCard(
         containerColor = cardBg,
         borderColor = cardBorder,
         shape = BentoSubCardShape,
-        contentPadding = PaddingValues(0.dp)
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    if (entry.isUserTeam) {
-                        Brush.horizontalGradient(
-                            listOf(
-                                colors.electricGreen.copy(alpha = if (colors.isDark) 0.16f else 0.10f),
-                                Color.Transparent
-                            )
-                        )
-                    } else {
-                        Brush.horizontalGradient(
-                            listOf(
-                                primaryType.color.copy(alpha = if (colors.isDark) 0.10f else 0.05f),
-                                Color.Transparent
-                            )
-                        )
-                    }
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp)
-            ) {
-                PokemonSprite(
-                    pokemonId = entry.pokemonId,
-                    contentDescription = entry.nameFr,
-                    primaryType = primaryType,
-                    spriteMode = state.spriteMode,
-                    shiny = entry.isUserTeam && state.shinyEnabled,
-                    size = 52.dp
-                )
+            PokemonSprite(
+                pokemonId = entry.pokemonId,
+                contentDescription = entry.nameFr,
+                primaryType = primaryType,
+                spriteMode = state.spriteMode,
+                shiny = entry.isUserTeam && state.shinyEnabled,
+                size = 50.dp
+            )
 
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = entry.nameFr,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = if (entry.isUserTeam) FontWeight.Bold else FontWeight.SemiBold
+                        ),
+                        color = if (entry.isUserTeam) colors.textPrimary else colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Surface(
+                        shape = PillShape,
+                        color = if (entry.isUserTeam) colors.electricGreen else colors.surfaceSubtle
                     ) {
                         Text(
-                            text = entry.nameFr,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = if (entry.isUserTeam) FontWeight.ExtraBold else FontWeight.Bold
-                            ),
-                            color = if (entry.isUserTeam) colors.textPrimary else colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            text = "${entry.effectiveSpeed}",
+                            style = MonoStatStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            color = if (entry.isUserTeam) Color.White else colors.textPrimary,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Surface(
-                            shape = PillShape,
-                            color = if (entry.isUserTeam) colors.electricGreenSoft else colors.mauveSoft
-                        ) {
-                            Text(
-                                text = "${entry.effectiveSpeed}",
-                                style = MonoStatStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
-                                color = if (entry.isUserTeam) colors.electricGreenOnSoft else colors.mauveOnSoft,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
-                            )
-                        }
                     }
+                }
 
-                    // Expressive Animated Gradient Speed Bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(PillShape)
+                        .background(colors.surfaceMuted)
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
+                            .fillMaxHeight()
+                            .fillMaxWidth(animatedRatio)
                             .clip(PillShape)
-                            .background(colors.surfaceMuted)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(animatedRatio)
-                                .clip(PillShape)
-                                .background(
-                                    if (entry.isUserTeam) {
-                                        Brush.horizontalGradient(
-                                            listOf(colors.electricGreenDeep, colors.electricGreen, colors.electricGreenVivid)
-                                        )
-                                    } else {
-                                        Brush.horizontalGradient(
-                                            listOf(primaryType.color.copy(alpha = 0.75f), colors.mauve.copy(alpha = 0.80f))
-                                        )
-                                    }
-                                )
-                        )
-                    }
+                            .background(if (entry.isUserTeam) colors.electricGreen else colors.textMuted)
+                    )
+                }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Base ${entry.baseSpeed} · ${entry.subtitleFr}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (entry.modifierTags.isNotEmpty()) {
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Base ${entry.baseSpeed} · ${entry.subtitleFr}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            text = entry.modifierTags.joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (entry.isUserTeam) colors.electricGreen else colors.mauve,
+                            maxLines = 1
                         )
-                        if (entry.modifierTags.isNotEmpty()) {
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = entry.modifierTags.joinToString(" · "),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (entry.isUserTeam) colors.electricGreen else colors.mauve,
-                                maxLines = 1
-                            )
-                        }
                     }
                 }
             }

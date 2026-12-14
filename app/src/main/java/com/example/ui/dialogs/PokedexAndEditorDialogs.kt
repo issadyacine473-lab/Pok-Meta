@@ -12,21 +12,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.data.MoveCatalog
 import com.example.data.PokemonDatabase
 import com.example.engine.RegulationEngine
 import com.example.engine.StatCalculationEngine
@@ -35,6 +37,8 @@ import com.example.ui.components.LegalityBadge
 import com.example.ui.components.PokemonSprite
 import com.example.ui.components.PokemonTypeLogo
 import com.example.ui.components.TypeBadge
+import com.example.ui.components.UberPrimaryButton
+import com.example.ui.components.UberSecondaryButton
 import com.example.ui.components.bounceClick
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
@@ -76,63 +80,98 @@ fun PokedexPickerDialog(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.88f),
+                .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.90f),
             shape = BentoCardShape,
-            color = colors.surfaceCard
+            color = colors.canvasBg,
+            border = BorderStroke(1.dp, colors.hairline)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Clean Uber header bar
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Pokédex intégral (EN / FR)",
-                            style = MaterialTheme.typography.titleLarge,
+                            text = "Pokédex",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 22.sp
+                            ),
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "${state.pokedexIndex.size} formes indexées · ${state.activeRegulation.shortName}",
+                            text = "${state.pokedexIndex.size} formes · ${state.activeRegulation.shortName}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = colors.mauve
+                            color = colors.textSecondary
                         )
                     }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Fermer", tint = colors.textSecondary)
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceMuted)
+                            .bounceClick(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Fermer",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
-
+                // Uber-style flat search bar
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Rechercher (Rayquaza, Drattak, Ogerpon, Mega…)", color = colors.textMuted) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = colors.electricGreen) },
+                    placeholder = {
+                        Text(
+                            "Rechercher un Pokémon (FR, EN, #…)",
+                            color = colors.textMuted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Default.Search, contentDescription = null, tint = colors.textPrimary)
+                    },
+                    trailingIcon = if (query.isNotBlank()) {
+                        {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Effacer", tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    } else null,
                     singleLine = true,
                     shape = PillShape,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
                         .testTag("pokedex_search_input"),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.electricGreen,
-                        unfocusedBorderColor = colors.hairline,
-                        focusedContainerColor = colors.surfaceSubtle,
-                        unfocusedContainerColor = colors.surfaceSubtle,
+                        focusedBorderColor = colors.textPrimary,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = colors.surfaceMuted,
+                        unfocusedContainerColor = colors.surfaceMuted,
                         focusedTextColor = colors.textPrimary,
                         unfocusedTextColor = colors.textPrimary
                     )
                 )
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
 
                 // Real Type Emblem Filter Chips
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
@@ -140,13 +179,13 @@ fun PokedexPickerDialog(
                             .clip(PillShape)
                             .clickable { selectedTypeFilter = null },
                         shape = PillShape,
-                        color = if (selectedTypeFilter == null) colors.mauve else colors.surfaceSubtle
+                        color = if (selectedTypeFilter == null) colors.buttonPrimaryBg else colors.surfaceMuted
                     ) {
                         Text(
                             text = "Tous",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (selectedTypeFilter == null) Color.White else colors.textSecondary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            color = if (selectedTypeFilter == null) colors.buttonPrimaryFg else colors.textPrimary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
                     PokemonType.entries.forEach { t ->
@@ -156,12 +195,12 @@ fun PokedexPickerDialog(
                                 .clip(PillShape)
                                 .clickable { selectedTypeFilter = if (isSel) null else t },
                             shape = PillShape,
-                            color = if (isSel) t.color.copy(alpha = 0.24f) else colors.surfaceSubtle
+                            color = if (isSel) colors.buttonPrimaryBg else colors.surfaceSubtle
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 PokemonTypeLogo(type = t, size = 15.dp, withBadgeCircle = true)
                                 Text(
@@ -169,7 +208,7 @@ fun PokedexPickerDialog(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSel) colors.textPrimary else colors.textSecondary
+                                    color = if (isSel) colors.buttonPrimaryFg else colors.textPrimary
                                 )
                             }
                         }
@@ -179,13 +218,15 @@ fun PokedexPickerDialog(
                 Spacer(Modifier.height(6.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = "Uniquement légaux (${state.activeRegulation.shortName})",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                         color = colors.textPrimary,
                         modifier = Modifier.weight(1f)
                     )
@@ -199,53 +240,71 @@ fun PokedexPickerDialog(
                     )
                 }
 
-                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = colors.hairline)
 
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(filteredEntries, key = { "${it.id}_${it.slug}" }) { entry ->
-                        val legality = remember(entry, state.activeRegulation) {
-                            RegulationEngine.evaluateIndexEntry(entry, state.activeRegulation)
-                        }
-                        val rowPrimaryType = entry.types.firstOrNull() ?: PokemonType.GRASS
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(BentoSubCardShape)
-                                .bounceClick(pressedScale = 0.985f) { onSelectSlug(entry.slug) },
-                            shape = BentoSubCardShape,
-                            color = colors.surfaceElevated,
-                            border = BorderStroke(0.9.dp, rowPrimaryType.color.copy(alpha = 0.34f))
+                if (filteredEntries.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(24.dp)
                         ) {
-                            Box(
+                            Text(
+                                text = "Aucun Pokémon trouvé",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary
+                            )
+                            UberSecondaryButton(
+                                text = "Réinitialiser les filtres",
+                                onClick = {
+                                    query = ""
+                                    selectedTypeFilter = null
+                                    legalOnly = false
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(modifier = Modifier.weight(1f)) {
+                        items(filteredEntries, key = { "${it.id}_${it.slug}" }) { entry ->
+                            val legality = remember(entry, state.activeRegulation) {
+                                RegulationEngine.evaluateIndexEntry(entry, state.activeRegulation)
+                            }
+                            val rowPrimaryType = entry.types.firstOrNull() ?: PokemonType.NORMAL
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                rowPrimaryType.color.copy(alpha = if (colors.isDark) 0.20f else 0.12f),
-                                                Color.Transparent
-                                            )
-                                        )
-                                    )
+                                    .clickable { onSelectSlug(entry.slug) }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    PokemonSprite(
-                                        pokemonId = entry.id,
-                                        contentDescription = entry.nameFr,
-                                        primaryType = rowPrimaryType,
-                                        spriteMode = state.spriteMode,
-                                        shiny = state.shinyEnabled,
-                                        size = 56.dp,
-                                        showWatermark = true
-                                    )
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Surface(
+                                        shape = BentoSubCardShape,
+                                        color = colors.surfaceSubtle
+                                    ) {
+                                        PokemonSprite(
+                                            pokemonId = entry.id,
+                                            contentDescription = entry.nameFr,
+                                            primaryType = rowPrimaryType,
+                                            spriteMode = state.spriteMode,
+                                            shiny = state.shinyEnabled,
+                                            size = 54.dp
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -253,7 +312,7 @@ fun PokedexPickerDialog(
                                         ) {
                                             Text(
                                                 text = if (entry.nameFr != entry.nameEn) "${entry.nameFr} (${entry.nameEn})" else entry.nameFr,
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = colors.textPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
@@ -267,19 +326,21 @@ fun PokedexPickerDialog(
                                                 entry.types.forEach { TypeBadge(it, compact = true) }
                                             }
                                         }
-                                        Text(
-                                            text = if (!legality.isPlayable) {
-                                                "${legality.reasonFr} Autorisé en : ${legality.allowedInOtherFormats.take(3).joinToString(", ").ifBlank { "Custom" }}"
-                                            } else {
-                                                "Formats : ${legality.allowedInOtherFormats.take(4).joinToString(", ")}"
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (legality.isPlayable) colors.textMuted else colors.watch,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        if (!legality.isPlayable) {
+                                            Text(
+                                                text = legality.reasonFr,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.watch,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
+                                HorizontalDivider(
+                                    color = colors.hairline,
+                                    modifier = Modifier.padding(start = 82.dp)
+                                )
                             }
                         }
                     }
@@ -305,18 +366,18 @@ fun PokemonSlotEditorDialog(
     var nature by remember(member.uid) { mutableStateOf(member.nature) }
     var evs by remember(member.uid) { mutableStateOf(member.evs) }
     var ivs by remember(member.uid) { mutableStateOf(member.ivs) }
-    var spSpread by remember(member.uid) { mutableStateOf(member.effectiveSpSpread) }
+    val initialSp = remember(member.uid) { member.effectiveSpSpread }
+    var spSpread by remember(member.uid) { mutableStateOf(initialSp) }
     var moves by remember(member.uid) {
-        mutableStateOf(
-            List(4) { i -> member.moves.getOrElse(i) { member.species.notableMoves.getOrElse(i) { "Protect" } } }
-        )
+        val seed = member.moves.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+        mutableStateOf(List(4) { i -> seed.getOrElse(i) { "" } })
     }
 
     var itemMenuOpen by remember { mutableStateOf(false) }
     var natureMenuOpen by remember { mutableStateOf(false) }
     var editingMoveSlot by remember { mutableStateOf<Int?>(null) }
 
-    val previewMember = remember(member, item, ability, teraType, nature, evs, ivs, spSpread, moves) {
+    val previewMember = remember(member, item, ability, teraType, nature, evs, ivs, spSpread, moves, useSp) {
         member.copy(
             item = item,
             ability = ability,
@@ -336,11 +397,7 @@ fun PokemonSlotEditorDialog(
         )
     }
 
-    val primaryType = member.species.types.first()
-    val secondaryType = member.species.types.getOrNull(1)
-    val heroGradient = remember(primaryType, secondaryType, colors.isDark) {
-        elementalCardGradient(primaryType, secondaryType, colors.isDark)
-    }
+    val primaryType = member.species.types.firstOrNull() ?: PokemonType.NORMAL
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -348,45 +405,51 @@ fun PokemonSlotEditorDialog(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.90f),
+                .fillMaxWidth(0.95f)
+                .fillMaxHeight(0.91f),
             shape = BentoCardShape,
-            color = colors.surfaceCard,
-            border = BorderStroke(1.1.dp, primaryType.color.copy(alpha = 0.45f))
+            color = colors.canvasBg,
+            border = BorderStroke(1.dp, colors.hairline)
         ) {
-            Column {
-                // Vibrant Elemental Hero Header
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Brush.linearGradient(heroGradient))
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Authentic Uber Sleek Monochrome Header
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = if (colors.isDark) colors.surfaceCard else Color(0xFF000000)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            PokemonSprite(
-                                pokemonId = member.species.id,
-                                contentDescription = member.species.nameFr,
-                                primaryType = primaryType,
-                                spriteMode = state.spriteMode,
-                                shiny = state.shinyEnabled,
-                                size = 68.dp,
-                                heldItem = item.takeIf { it.isNotBlank() },
-                                showWatermark = true,
-                                onVibrantBackground = true
-                            )
+                            Surface(
+                                shape = BentoSubCardShape,
+                                color = Color.White.copy(alpha = 0.10f)
+                            ) {
+                                PokemonSprite(
+                                    pokemonId = member.species.id,
+                                    contentDescription = member.species.nameFr,
+                                    primaryType = primaryType,
+                                    spriteMode = state.spriteMode,
+                                    shiny = state.shinyEnabled,
+                                    size = 64.dp,
+                                    heldItem = item.takeIf { it.isNotBlank() }
+                                )
+                            }
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = member.species.nameFr,
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 20.sp
+                                    ),
                                     color = Color.White,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -397,40 +460,37 @@ fun PokemonSlotEditorDialog(
                                     }
                                 }
                                 Text(
-                                    text = "BST ${member.species.baseStats.bst} · Base Vit ${member.species.baseStats.spe}",
-                                    style = MonoSmallStyle.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White.copy(alpha = 0.88f)
+                                    text = "BST ${member.species.baseStats.bst} · Vit ${calcStats.spe}",
+                                    style = MonoSmallStyle.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White.copy(alpha = 0.72f)
                                 )
                             }
                         }
                         Column(
                             horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
+                            Box(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.14f))
                                     .bounceClick(onClick = onDismiss),
-                                shape = CircleShape,
-                                color = Color(0xFF0A1218).copy(alpha = 0.35f)
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = "Fermer",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "Fermer",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(17.dp)
+                                )
                             }
                             Surface(
                                 modifier = Modifier
                                     .clip(PillShape)
                                     .bounceClick(onClick = onChangeSpecies),
                                 shape = PillShape,
-                                color = Color(0xFF0A1218).copy(alpha = 0.42f),
-                                border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.35f))
+                                color = Color.White.copy(alpha = 0.16f)
                             ) {
                                 Text(
                                     text = "Changer",
@@ -451,7 +511,11 @@ fun PokemonSlotEditorDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Ability chips
-                    Text("Talent", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
+                    Text(
+                        text = "Talent",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary
+                    )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -463,22 +527,26 @@ fun PokemonSlotEditorDialog(
                                     .clip(PillShape)
                                     .clickable { ability = ab },
                                 shape = PillShape,
-                                color = if (selected) colors.electricGreenSoft else colors.surfaceSubtle
+                                color = if (selected) colors.buttonPrimaryBg else colors.surfaceMuted
                             ) {
                                 Text(
                                     text = PokemonDatabase.translateAbilityToFr(ab),
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (selected) colors.electricGreenOnSoft else colors.textSecondary,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    color = if (selected) colors.buttonPrimaryFg else colors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                 )
                             }
                         }
                     }
 
                     // Held item selector
-                    Text("Objet tenu", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
+                    Text(
+                        text = "Objet tenu",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary
+                    )
                     Box {
                         Surface(
                             modifier = Modifier
@@ -486,27 +554,53 @@ fun PokemonSlotEditorDialog(
                                 .clip(BentoSubCardShape)
                                 .clickable { itemMenuOpen = true },
                             shape = BentoSubCardShape,
-                            color = colors.surfaceSubtle
+                            color = colors.surfaceMuted
                         ) {
-                            Text(
-                                text = if (item.isBlank()) "Aucun objet" else "${PokemonDatabase.translateItemToFr(item)} ($item)",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (item.isBlank()) "Aucun objet" else "${PokemonDatabase.translateItemToFr(item)} ($item)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                            }
                         }
                         DropdownMenu(
                             expanded = itemMenuOpen,
                             onDismissRequest = { itemMenuOpen = false },
-                            modifier = Modifier.heightIn(max = 280.dp)
+                            containerColor = colors.surfaceCard,
+                            modifier = Modifier.heightIn(max = 300.dp)
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Aucun objet") },
+                                text = { Text("Aucun objet", color = colors.textPrimary) },
                                 onClick = { item = ""; itemMenuOpen = false }
                             )
+                            member.species.megaForms.forEach { mf ->
+                                if (mf.megaStone.isNotBlank()) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "★ ${PokemonDatabase.translateItemToFr(mf.megaStone)} (${mf.megaStone})",
+                                                fontWeight = FontWeight.Bold,
+                                                color = colors.electricGreen
+                                            )
+                                        },
+                                        onClick = { item = mf.megaStone; itemMenuOpen = false }
+                                    )
+                                }
+                            }
                             PokemonDatabase.ITEMS_CATALOG.forEach { (en, fr) ->
                                 DropdownMenuItem(
-                                    text = { Text("$fr ($en)") },
+                                    text = { Text("$fr ($en)", color = colors.textPrimary) },
                                     onClick = { item = en; itemMenuOpen = false }
                                 )
                             }
@@ -514,7 +608,11 @@ fun PokemonSlotEditorDialog(
                     }
 
                     // Nature selector
-                    Text("Nature", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
+                    Text(
+                        text = "Nature",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary
+                    )
                     Box {
                         Surface(
                             modifier = Modifier
@@ -522,38 +620,52 @@ fun PokemonSlotEditorDialog(
                                 .clip(BentoSubCardShape)
                                 .clickable { natureMenuOpen = true },
                             shape = BentoSubCardShape,
-                            color = colors.surfaceSubtle
+                            color = colors.surfaceMuted
                         ) {
                             val pStat = nature.plus
                             val mStat = nature.minus
                             val modText = if (pStat != null && mStat != null) {
                                 " (+${pStat.labelFr} / -${mStat.labelFr})"
                             } else " (Neutre)"
-                            Text(
-                                text = "${nature.nameFr}$modText",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${nature.nameFr}$modText",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                            }
                         }
                         DropdownMenu(
                             expanded = natureMenuOpen,
                             onDismissRequest = { natureMenuOpen = false },
+                            containerColor = colors.surfaceCard,
                             modifier = Modifier.heightIn(max = 280.dp)
                         ) {
                             Nature.entries.forEach { nat ->
                                 val tag = if (nat.plus != null && nat.minus != null) " (+${nat.plus.labelFr}/-${nat.minus.labelFr})" else ""
                                 DropdownMenuItem(
-                                    text = { Text("${nat.nameFr}$tag") },
+                                    text = { Text("${nat.nameFr}$tag", color = colors.textPrimary) },
                                     onClick = { nature = nat; natureMenuOpen = false }
                                 )
                             }
                         }
                     }
 
-                    // Tera-Type selector with real official PokemonTypeLogo
+                    // Tera-Type selector
                     if (state.activeRegulation.allowTera) {
-                        Text("Type Téra", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
+                        Text(
+                            text = "Type Téra",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textPrimary
+                        )
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -565,9 +677,7 @@ fun PokemonSlotEditorDialog(
                                         .clip(PillShape)
                                         .clickable { teraType = t },
                                     shape = PillShape,
-                                    color = if (selected) {
-                                        t.color.copy(alpha = if (colors.isDark) 0.30f else 0.22f)
-                                    } else colors.surfaceSubtle
+                                    color = if (selected) colors.buttonPrimaryBg else colors.surfaceMuted
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -580,7 +690,7 @@ fun PokemonSlotEditorDialog(
                                             style = MaterialTheme.typography.labelMedium.copy(
                                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                             ),
-                                            color = if (selected) colors.textPrimary else colors.textSecondary
+                                            color = if (selected) colors.buttonPrimaryFg else colors.textPrimary
                                         )
                                     }
                                 }
@@ -588,7 +698,7 @@ fun PokemonSlotEditorDialog(
                         }
                     }
 
-                    // Champions Stat Points (66 SP / 32 max) OR Classic EVs (510 / 252) + Live Calculated Stats
+                    // Champions Stat Points (66 SP / 32 max) OR Classic EVs (510 / 252)
                     if (useSp) {
                         val spTotal = spSpread.total
                         val spOver = spTotal > state.activeRegulation.maxTotalSp
@@ -598,12 +708,12 @@ fun PokemonSlotEditorDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Points de Stats Champions ($spTotal/${state.activeRegulation.maxTotalSp} SP)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (spOver) colors.critical else colors.mauve
+                                text = "Points de Stats ($spTotal/${state.activeRegulation.maxTotalSp} SP)",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (spOver) colors.critical else colors.textPrimary
                             )
                             Text(
-                                text = "IVs fixes 31",
+                                text = "IVs 31",
                                 style = MonoSmallStyle,
                                 color = colors.textMuted
                             )
@@ -625,11 +735,11 @@ fun PokemonSlotEditorDialog(
                                         .clip(PillShape)
                                         .clickable { spSpread = spread },
                                     shape = PillShape,
-                                    color = colors.surfaceSubtle
+                                    color = colors.surfaceMuted
                                 ) {
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = colors.textPrimary,
                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
                                     )
@@ -646,6 +756,9 @@ fun PokemonSlotEditorDialog(
                         )
                         spRows.forEach { (info, setter) ->
                             val (label, currentSp, finalStat) = info
+                            val otherSp = (spSpread.total - currentSp).coerceAtLeast(0)
+                            val maxAllowed = (state.activeRegulation.maxTotalSp - otherSp)
+                                .coerceIn(0, state.activeRegulation.maxSingleSp)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -654,12 +767,12 @@ fun PokemonSlotEditorDialog(
                                 Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, modifier = Modifier.width(30.dp))
                                 Slider(
                                     value = currentSp.toFloat(),
-                                    onValueChange = { setter(it.toInt().coerceIn(0, state.activeRegulation.maxSingleSp)) },
+                                    onValueChange = { setter(it.toInt().coerceIn(0, maxAllowed)) },
                                     valueRange = 0f..state.activeRegulation.maxSingleSp.toFloat(),
                                     modifier = Modifier.weight(1f),
                                     colors = SliderDefaults.colors(
-                                        thumbColor = colors.electricGreen,
-                                        activeTrackColor = colors.electricGreen,
+                                        thumbColor = colors.textPrimary,
+                                        activeTrackColor = colors.textPrimary,
                                         inactiveTrackColor = colors.surfaceMuted
                                     )
                                 )
@@ -680,11 +793,11 @@ fun PokemonSlotEditorDialog(
                         ) {
                             Text(
                                 text = "Répartition EVs (${evs.total}/510)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (evOver) colors.critical else colors.mauve
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (evOver) colors.critical else colors.textPrimary
                             )
                             Text(
-                                text = "Vit : ${calcStats.spe} (EV ${evs.spe} · IV ${ivs.spe})",
+                                text = "Vit ${calcStats.spe} · IV ${ivs.spe}",
                                 style = MonoSmallStyle,
                                 color = colors.electricGreen
                             )
@@ -706,36 +819,57 @@ fun PokemonSlotEditorDialog(
                                         .clip(PillShape)
                                         .clickable { evs = spread },
                                     shape = PillShape,
-                                    color = colors.surfaceSubtle
+                                    color = colors.surfaceMuted
                                 ) {
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = colors.textPrimary,
                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
                                     )
                                 }
                             }
                         }
-                        // Live stats summary strip
-                        Text(
-                            text = "Stats Nv.${state.activeRegulation.defaultLevel} : PV ${calcStats.hp} · Atk ${calcStats.atk} · Déf ${calcStats.def} · SpA ${calcStats.spa} · SpD ${calcStats.spd} · Vit ${calcStats.spe}",
-                            style = MonoSmallStyle,
-                            color = colors.textSecondary
+                        val evRows = listOf(
+                            Triple("PV", evs.hp, calcStats.hp) to { v: Int -> evs = evs.copy(hp = v) },
+                            Triple("Atk", evs.atk, calcStats.atk) to { v: Int -> evs = evs.copy(atk = v) },
+                            Triple("Déf", evs.def, calcStats.def) to { v: Int -> evs = evs.copy(def = v) },
+                            Triple("SpA", evs.spa, calcStats.spa) to { v: Int -> evs = evs.copy(spa = v) },
+                            Triple("SpD", evs.spd, calcStats.spd) to { v: Int -> evs = evs.copy(spd = v) },
+                            Triple("Vit", evs.spe, calcStats.spe) to { v: Int -> evs = evs.copy(spe = v) }
                         )
-                        Slider(
-                            value = evs.spe.toFloat(),
-                            onValueChange = { v ->
-                                val snapped = ((v / 4f).toInt() * 4).coerceIn(0, 252)
-                                evs = evs.copy(spe = snapped)
-                            },
-                            valueRange = 0f..252f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = colors.electricGreen,
-                                activeTrackColor = colors.electricGreen,
-                                inactiveTrackColor = colors.surfaceMuted
-                            )
-                        )
+                        evRows.forEach { (info, setter) ->
+                            val (label, currentEv, finalStat) = info
+                            val otherEvs = (evs.total - currentEv).coerceAtLeast(0)
+                            val maxAllowed = ((510 - otherEvs) / 4 * 4).coerceIn(0, 252)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, modifier = Modifier.width(30.dp))
+                                Slider(
+                                    value = currentEv.toFloat(),
+                                    onValueChange = { v ->
+                                        val snapped = ((v / 4f).toInt() * 4).coerceIn(0, maxAllowed)
+                                        setter(snapped)
+                                    },
+                                    valueRange = 0f..252f,
+                                    modifier = Modifier.weight(1f),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = colors.textPrimary,
+                                        activeTrackColor = colors.textPrimary,
+                                        inactiveTrackColor = colors.surfaceMuted
+                                    )
+                                )
+                                Text(
+                                    text = "${currentEv} ($finalStat)",
+                                    style = MonoSmallStyle,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.width(74.dp)
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -747,12 +881,12 @@ fun PokemonSlotEditorDialog(
                                     .clip(PillShape)
                                     .clickable { ivs = ivs.copy(spe = if (ivs.spe == 0) 31 else 0) },
                                 shape = PillShape,
-                                color = colors.surfaceSubtle
+                                color = colors.surfaceMuted
                             ) {
                                 Text(
                                     text = if (ivs.spe == 0) "Passer à 31 IV" else "0 IV (Distorsion)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.mauve,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.textPrimary,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
@@ -760,7 +894,11 @@ fun PokemonSlotEditorDialog(
                     }
 
                     // 4 Moves selector
-                    Text("4 Attaques équipées", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
+                    Text(
+                        text = "Attaques (4)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         moves.forEachIndexed { idx, mvName ->
                             val mv = PokemonDatabase.findMove(mvName)
@@ -773,14 +911,18 @@ fun PokemonSlotEditorDialog(
                                 color = colors.surfaceSubtle
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${idx + 1}. ${mv?.nameFr ?: mvName}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.textPrimary,
+                                        text = if (mvName.isBlank()) "${idx + 1}. Choisir une attaque…" else "${idx + 1}. ${mv?.nameFr ?: mvName}",
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (mvName.isBlank()) FontWeight.Normal else FontWeight.SemiBold
+                                        ),
+                                        color = if (mvName.isBlank()) colors.textMuted else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     if (mv != null) {
@@ -802,53 +944,57 @@ fun PokemonSlotEditorDialog(
                     }
                 }
 
+                HorizontalDivider(color = colors.hairline)
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .height(48.dp)
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = PillShape,
-                            ambientColor = colors.electricGreen.copy(alpha = 0.40f)
-                        )
-                        .clip(PillShape)
-                        .background(
-                            Brush.horizontalGradient(listOf(colors.electricGreenDeep, colors.electricGreen))
-                        )
-                        .bounceClick {
+                ) {
+                    UberPrimaryButton(
+                        text = "Enregistrer",
+                        onClick = {
+                            val cleanedMoves = moves.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+                            val megaMatchIdx = if (state.activeRegulation.allowMega) {
+                                member.species.megaForms.indexOfFirst { it.megaStone.equals(item, ignoreCase = true) }
+                            } else -1
+                            val syncedEvs = if (useSp && spSpread != initialSp) {
+                                spSpread.toEvSpread()
+                            } else evs
                             onSave(
                                 member.copy(
                                     item = item,
                                     ability = ability,
                                     teraType = teraType,
                                     nature = nature,
-                                    evs = evs,
+                                    evs = syncedEvs,
                                     ivs = ivs,
-                                    spSpread = if (useSp) spSpread else member.spSpread,
-                                    moves = moves
+                                    spSpread = if (useSp) spSpread else null,
+                                    moves = cleanedMoves,
+                                    selectedMegaIndex = if (megaMatchIdx >= 0) megaMatchIdx else member.selectedMegaIndex,
+                                    simulateMega = if (megaMatchIdx >= 0) true else if (member.species.megaForms.isNotEmpty() && !member.species.megaForms.any { it.megaStone.equals(item, ignoreCase = true) }) false else member.simulateMega
                                 )
                             )
                         },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Enregistrer le Pokémon",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
         }
     }
 
-    // Move picker sub-dialog (prioritizes learnable moves first!)
+    // Move picker sub-dialog (uses full MoveCatalog including hydrated PokéAPI moves, clear option & duplicate detection)
     val mvSlot = editingMoveSlot
     if (mvSlot != null) {
-        var mvQuery by remember { mutableStateOf("") }
+        var mvQuery by remember(mvSlot) { mutableStateOf("") }
+        val otherEquippedKeys = remember(moves, mvSlot) {
+            moves.mapIndexedNotNull { idx, mv ->
+                if (idx != mvSlot && mv.isNotBlank()) PokemonDatabase.normalizeKey(mv) else null
+            }.toSet()
+        }
         val filteredMoves = remember(mvQuery, member.species) {
             val q = PokemonDatabase.normalizeKey(mvQuery)
-            PokemonDatabase.MOVES
+            MoveCatalog.allKnownMoves()
                 .filter { m ->
                     q.isBlank() ||
                         PokemonDatabase.normalizeKey(m.nameFr).contains(q) ||
@@ -867,26 +1013,69 @@ fun PokemonSlotEditorDialog(
             onDismissRequest = { editingMoveSlot = null },
             containerColor = colors.surfaceCard,
             shape = BentoCardShape,
-            title = { Text("Choisir l'attaque #${mvSlot + 1}", color = colors.textPrimary) },
+            title = {
+                Text(
+                    text = "Attaque #${mvSlot + 1}",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary
+                )
+            },
             text = {
-                Column(modifier = Modifier.heightIn(max = 360.dp)) {
+                Column(modifier = Modifier.heightIn(max = 380.dp)) {
                     OutlinedTextField(
                         value = mvQuery,
                         onValueChange = { mvQuery = it },
                         placeholder = { Text("Nom FR/EN ou type…", color = colors.textMuted) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp)) },
                         singleLine = true,
                         shape = PillShape,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.textPrimary,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = colors.surfaceMuted,
+                            unfocusedContainerColor = colors.surfaceMuted,
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary
+                        )
                     )
+                    if (moves.getOrNull(mvSlot).orEmpty().isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(SoftChipShape)
+                                .clickable {
+                                    moves = moves.toMutableList().apply { set(mvSlot, "") }
+                                    editingMoveSlot = null
+                                },
+                            shape = SoftChipShape,
+                            color = colors.criticalSoft
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = colors.critical, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = "Effacer cet emplacement",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.critical
+                                )
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         items(filteredMoves, key = { it.id }) { m ->
                             val learnable = member.species.canLearnMove(m.nameEn)
+                            val alreadyEquipped = PokemonDatabase.normalizeKey(m.nameEn) in otherEquippedKeys
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(SoftChipShape)
-                                    .clickable {
+                                    .clickable(enabled = !alreadyEquipped) {
                                         moves = moves.toMutableList().apply { set(mvSlot, m.nameEn) }
                                         editingMoveSlot = null
                                     }
@@ -897,17 +1086,24 @@ fun PokemonSlotEditorDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = m.nameFr,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = if (learnable == false) colors.textMuted else colors.textPrimary
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                        color = if (alreadyEquipped || learnable == false) colors.textMuted else colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = buildString {
                                             append(m.nameEn)
-                                            if (learnable == true) append(" · Apprenable")
-                                            else if (learnable == false) append(" · Non apprise")
+                                            if (alreadyEquipped) append(" · Déjà équipée")
+                                            else if (learnable == true) append(" · Apprenable")
+                                            else if (learnable == false) append(" · Hors movepool")
                                         },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (learnable == true) colors.electricGreenOnSoft else colors.textMuted
+                                        color = when {
+                                            alreadyEquipped -> colors.watch
+                                            learnable == true -> colors.electricGreen
+                                            else -> colors.textMuted
+                                        }
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -921,7 +1117,7 @@ fun PokemonSlotEditorDialog(
             },
             confirmButton = {
                 TextButton(onClick = { editingMoveSlot = null }) {
-                    Text("Fermer", color = colors.mauve)
+                    Text("Fermer", color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
         )

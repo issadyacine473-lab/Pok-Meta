@@ -18,11 +18,12 @@ object PokeMetaTheme {
         @Composable get() = LocalPokeMetaColors.current
 }
 
-// Smooth editorial rounded corners (replacing beveled terminal cuts)
-val BentoCardShape = RoundedCornerShape(24.dp)
-val BentoSubCardShape = RoundedCornerShape(16.dp)
+// Uber Base Design System crisp corner geometry
+val BentoCardShape = RoundedCornerShape(12.dp)
+val BentoSubCardShape = RoundedCornerShape(10.dp)
+val UberButtonShape = RoundedCornerShape(10.dp)
 val PillShape = RoundedCornerShape(50)
-val SoftChipShape = RoundedCornerShape(12.dp)
+val SoftChipShape = RoundedCornerShape(8.dp)
 
 private val LightM3ColorScheme = lightColorScheme(
     primary = LightPokeMetaColors.electricGreen,
@@ -39,7 +40,7 @@ private val LightM3ColorScheme = lightColorScheme(
     onBackground = LightPokeMetaColors.textPrimary,
     surface = LightPokeMetaColors.surfaceCard,
     onSurface = LightPokeMetaColors.textPrimary,
-    surfaceVariant = LightPokeMetaColors.surfaceMuted,
+    surfaceVariant = LightPokeMetaColors.surfaceSubtle,
     onSurfaceVariant = LightPokeMetaColors.textSecondary,
     outline = LightPokeMetaColors.hairline,
     outlineVariant = LightPokeMetaColors.hairline,
@@ -51,35 +52,35 @@ private val LightM3ColorScheme = lightColorScheme(
 
 private val DarkM3ColorScheme = darkColorScheme(
     primary = DarkPokeMetaColors.electricGreen,
-    onPrimary = Color(0xFF062113),
+    onPrimary = Color.Black,
     primaryContainer = DarkPokeMetaColors.electricGreenSoft,
     onPrimaryContainer = DarkPokeMetaColors.electricGreenOnSoft,
     secondary = DarkPokeMetaColors.mauve,
-    onSecondary = Color(0xFF1C1233),
+    onSecondary = Color.Black,
     secondaryContainer = DarkPokeMetaColors.mauveSoft,
     onSecondaryContainer = DarkPokeMetaColors.mauveOnSoft,
     tertiary = DarkPokeMetaColors.mauve,
-    onTertiary = Color(0xFF1C1233),
+    onTertiary = Color.Black,
     background = DarkPokeMetaColors.canvasBg,
     onBackground = DarkPokeMetaColors.textPrimary,
     surface = DarkPokeMetaColors.surfaceCard,
     onSurface = DarkPokeMetaColors.textPrimary,
-    surfaceVariant = DarkPokeMetaColors.surfaceMuted,
+    surfaceVariant = DarkPokeMetaColors.surfaceElevated,
     onSurfaceVariant = DarkPokeMetaColors.textSecondary,
     outline = DarkPokeMetaColors.hairline,
     outlineVariant = DarkPokeMetaColors.hairline,
     error = DarkPokeMetaColors.critical,
-    onError = Color(0xFF2B0912),
+    onError = Color.Black,
     errorContainer = DarkPokeMetaColors.criticalSoft,
     onErrorContainer = DarkPokeMetaColors.critical
 )
 
 private val PokeMetaShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
+    extraSmall = RoundedCornerShape(6.dp),
     small = SoftChipShape,
     medium = BentoSubCardShape,
     large = BentoCardShape,
-    extraLarge = RoundedCornerShape(28.dp)
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 @Composable

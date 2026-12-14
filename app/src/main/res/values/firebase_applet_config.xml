@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-pokemeta-096b6ea6-fe32-4d38-a2c2-a49b3254a2c4</string>
     <string name="recaptcha_site_key" translatable="false">6Ldk2kYuAAAAAJW7al1m-Wqd0x90P12MbUF-La3I</string>
 </resources>

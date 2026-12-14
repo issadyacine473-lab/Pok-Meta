@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,74 +37,101 @@ fun ShowdownImportExportDialog(
     onImport: (String) -> Boolean
 ) {
     val colors = PokeMetaTheme.colors
-    var pasteText by remember { mutableStateOf(currentExportText) }
+    var pasteText by remember(currentExportText) { mutableStateOf(currentExportText) }
+    var copiedFeedback by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
+
+    LaunchedEffect(copiedFeedback) {
+        if (copiedFeedback) {
+            kotlinx.coroutines.delay(1800)
+            copiedFeedback = false
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceCard,
         shape = BentoCardShape,
-        title = { Text("Import / Export Poképaste", color = colors.textPrimary) },
+        title = { Text("Poképaste", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "Copiez votre Poképaste ci-dessous ou collez une équipe Showdown (EN & FR) pour l'importer en un clic.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
                 OutlinedTextField(
                     value = pasteText,
-                    onValueChange = { pasteText = it },
+                    onValueChange = {
+                        pasteText = it
+                        importError = null
+                    },
                     shape = BentoSubCardShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(220.dp),
                     textStyle = MonoSmallStyle.copy(color = colors.textPrimary, fontSize = 11.sp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.electricGreen,
+                        focusedBorderColor = colors.textPrimary,
                         unfocusedBorderColor = colors.hairline,
                         focusedContainerColor = colors.surfaceSubtle,
                         unfocusedContainerColor = colors.surfaceSubtle
                     )
                 )
+                if (importError != null) {
+                    Text(importError!!, style = MaterialTheme.typography.bodySmall, color = colors.critical)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
-                        onClick = { clipboard.setText(AnnotatedString(currentExportText)) },
-                        shape = PillShape,
+                        onClick = {
+                            val toCopy = pasteText.ifBlank { currentExportText }
+                            if (toCopy.isNotBlank()) {
+                                clipboard.setText(AnnotatedString(toCopy))
+                                copiedFeedback = true
+                            }
+                        },
+                        shape = UberButtonShape,
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.surfaceSubtle,
-                            contentColor = colors.textPrimary
+                            containerColor = if (copiedFeedback) colors.electricGreenSoft else colors.surfaceMuted,
+                            contentColor = if (copiedFeedback) colors.electricGreenOnSoft else colors.textPrimary
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Copier", style = MaterialTheme.typography.labelSmall)
+                        Text(if (copiedFeedback) "Copié !" else "Copier", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold))
                     }
                     FilledTonalButton(
-                        onClick = { pasteText = "" },
-                        shape = PillShape,
+                        onClick = {
+                            pasteText = ""
+                            importError = null
+                        },
+                        shape = UberButtonShape,
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.surfaceSubtle,
-                            contentColor = colors.textSecondary
+                            containerColor = colors.surfaceMuted,
+                            contentColor = colors.textPrimary
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Effacer", style = MaterialTheme.typography.labelSmall)
+                        Text("Effacer", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold))
                     }
                 }
             }
         },
         confirmButton = {
             Button(
-                onClick = { if (onImport(pasteText)) onDismiss() },
-                shape = PillShape,
+                onClick = {
+                    if (pasteText.isBlank()) {
+                        importError = "Collez un Poképaste valide avant d'importer."
+                    } else if (onImport(pasteText)) {
+                        onDismiss()
+                    } else {
+                        importError = "Format Showdown non reconnu."
+                    }
+                },
+                shape = UberButtonShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.electricGreen,
-                    contentColor = if (colors.isDark) Color(0xFF062113) else Color.White
+                    containerColor = colors.buttonPrimaryBg,
+                    contentColor = colors.buttonPrimaryFg
                 )
             ) {
-                Text("Importer")
+                Text("Importer", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -121,17 +149,26 @@ fun ShareTeamDialog(
 ) {
     val colors = PokeMetaTheme.colors
     var inputCode by remember { mutableStateOf("") }
+    var linkCopied by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+
+    LaunchedEffect(linkCopied) {
+        if (linkCopied) {
+            kotlinx.coroutines.delay(1800)
+            linkCopied = false
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceCard,
         shape = BentoCardShape,
-        title = { Text("Partager l'équipe", color = colors.textPrimary) },
+        title = { Text("Partager l'équipe", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Votre lien compact encodé :", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
+                Text("Lien d'équipe", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.textSecondary)
                 Surface(
                     shape = BentoSubCardShape,
                     color = colors.surfaceSubtle
@@ -147,62 +184,87 @@ fun ShareTeamDialog(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
-                        onClick = { clipboard.setText(AnnotatedString(shareLink)) },
-                        shape = PillShape,
+                        onClick = {
+                            clipboard.setText(AnnotatedString(shareLink))
+                            linkCopied = true
+                        },
+                        shape = UberButtonShape,
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.surfaceSubtle,
-                            contentColor = colors.textPrimary
+                            containerColor = if (linkCopied) colors.electricGreenSoft else colors.surfaceMuted,
+                            contentColor = if (linkCopied) colors.electricGreenOnSoft else colors.textPrimary
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Copier lien", style = MaterialTheme.typography.labelSmall)
+                        Text(if (linkCopied) "Copié !" else "Copier", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold))
                     }
                     Button(
                         onClick = {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "$shareLink\n\n$pokepaste")
+                            runCatching {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "$shareLink\n\n$pokepaste")
+                                }
+                                context.startActivity(Intent.createChooser(send, "Partager l'équipe PokéMeta"))
                             }
-                            context.startActivity(Intent.createChooser(send, "Partager l'équipe PokéMeta"))
                         },
-                        shape = PillShape,
+                        shape = UberButtonShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.electricGreen,
-                            contentColor = if (colors.isDark) Color(0xFF062113) else Color.White
+                            containerColor = colors.buttonPrimaryBg,
+                            contentColor = colors.buttonPrimaryFg
                         ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Envoyer", style = MaterialTheme.typography.labelSmall)
+                        Text("Envoyer", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
                     }
                 }
 
                 HorizontalDivider(color = colors.hairline)
 
-                Text("Charger un lien reçu :", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                Text("Importer un lien", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.textSecondary)
                 OutlinedTextField(
                     value = inputCode,
-                    onValueChange = { inputCode = it },
+                    onValueChange = {
+                        inputCode = it
+                        importError = null
+                    },
                     placeholder = { Text("Coller le code d'équipe…", color = colors.textMuted) },
                     shape = PillShape,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.textPrimary,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = colors.surfaceMuted,
+                        unfocusedContainerColor = colors.surfaceMuted,
+                        focusedTextColor = colors.textPrimary,
+                        unfocusedTextColor = colors.textPrimary
+                    )
                 )
+                if (importError != null) {
+                    Text(importError!!, style = MaterialTheme.typography.bodySmall, color = colors.critical)
+                }
             }
         },
         confirmButton = {
             if (inputCode.isNotBlank()) {
                 Button(
-                    onClick = { if (onImportLink(inputCode)) onDismiss() },
-                    shape = PillShape,
+                    onClick = {
+                        if (onImportLink(inputCode)) {
+                            onDismiss()
+                        } else {
+                            importError = "Code d'équipe invalide ou corrompu."
+                        }
+                    },
+                    shape = UberButtonShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.mauve,
-                        contentColor = Color.White
+                        containerColor = colors.buttonPrimaryBg,
+                        contentColor = colors.buttonPrimaryFg
                     )
-                ) { Text("Charger") }
+                ) { Text("Charger", fontWeight = FontWeight.Bold) }
             }
         },
         dismissButton = {
@@ -219,22 +281,30 @@ fun SaveTeamDialog(
     onSave: (String, Boolean) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
-    var name by remember { mutableStateOf(initialName) }
-    var saveAsCopy by remember { mutableStateOf(!canOverwriteExisting) }
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var saveAsCopy by remember(canOverwriteExisting) { mutableStateOf(!canOverwriteExisting) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceCard,
         shape = BentoCardShape,
-        title = { Text("Sauvegarder l'équipe", color = colors.textPrimary) },
+        title = { Text("Sauvegarder l'équipe", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Nom de l'équipe") },
-                    shape = PillShape,
+                    shape = BentoSubCardShape,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.textPrimary,
+                        unfocusedBorderColor = colors.hairline,
+                        focusedContainerColor = colors.surfaceSubtle,
+                        unfocusedContainerColor = colors.surfaceSubtle,
+                        focusedTextColor = colors.textPrimary,
+                        unfocusedTextColor = colors.textPrimary
+                    )
                 )
                 if (canOverwriteExisting) {
                     Row(
@@ -252,7 +322,7 @@ fun SaveTeamDialog(
                             onCheckedChange = { saveAsCopy = it },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = colors.mauve
+                                checkedTrackColor = colors.electricGreen
                             )
                         )
                     }
@@ -261,13 +331,22 @@ fun SaveTeamDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(name, saveAsCopy); onDismiss() },
-                shape = PillShape,
+                onClick = {
+                    val trimmed = name.trim()
+                    if (trimmed.isNotEmpty()) {
+                        onSave(trimmed, saveAsCopy)
+                        onDismiss()
+                    }
+                },
+                enabled = name.isNotBlank(),
+                shape = UberButtonShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.electricGreen,
-                    contentColor = if (colors.isDark) Color(0xFF062113) else Color.White
+                    containerColor = colors.buttonPrimaryBg,
+                    contentColor = colors.buttonPrimaryFg,
+                    disabledContainerColor = colors.surfaceMuted,
+                    disabledContentColor = colors.textMuted
                 )
-            ) { Text(if (saveAsCopy) "Enregistrer copie" else "Sauvegarder") }
+            ) { Text(if (saveAsCopy) "Enregistrer copie" else "Sauvegarder", fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Annuler", color = colors.textSecondary) }
@@ -304,21 +383,29 @@ fun SavedTeamsListDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceCard,
         shape = BentoCardShape,
-        title = { Text("Mes équipes (${teams.size})", color = colors.textPrimary) },
+        title = { Text("Mes équipes (${teams.size})", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     placeholder = { Text("Filtrer mes équipes…", color = colors.textMuted) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = colors.mauve) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = colors.textPrimary) },
                     singleLine = true,
                     shape = PillShape,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.textPrimary,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = colors.surfaceMuted,
+                        unfocusedContainerColor = colors.surfaceMuted,
+                        focusedTextColor = colors.textPrimary,
+                        unfocusedTextColor = colors.textPrimary
+                    )
                 )
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 310.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(filtered, key = { it.id }) { team ->
                         val isActive = team.id == activeTeamId
@@ -338,7 +425,7 @@ fun SavedTeamsListDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = team.name,
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = if (isActive) colors.electricGreenOnSoft else colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -357,7 +444,7 @@ fun SavedTeamsListDialog(
                                         Icon(
                                             Icons.Default.ContentCopy,
                                             contentDescription = "Dupliquer",
-                                            tint = colors.mauve,
+                                            tint = colors.textPrimary,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -396,7 +483,7 @@ fun SavedTeamsListDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Fermer", color = colors.mauve) }
+            TextButton(onClick = onDismiss) { Text("Fermer", color = colors.textPrimary, fontWeight = FontWeight.SemiBold) }
         }
     )
 
@@ -405,28 +492,35 @@ fun SavedTeamsListDialog(
             onDismissRequest = { renamingTeam = null },
             containerColor = colors.surfaceCard,
             shape = BentoCardShape,
-            title = { Text("Renommer l'équipe", color = colors.textPrimary) },
+            title = { Text("Renommer l'équipe", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
                     singleLine = true,
-                    shape = PillShape,
+                    shape = BentoSubCardShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onRename(t.id, renameText)
-                        renamingTeam = null
+                        val trimmed = renameText.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onRename(t.id, trimmed)
+                            renamingTeam = null
+                        }
                     },
-                    shape = PillShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.electricGreen)
-                ) { Text("Valider") }
+                    enabled = renameText.isNotBlank(),
+                    shape = UberButtonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.buttonPrimaryBg,
+                        contentColor = colors.buttonPrimaryFg
+                    )
+                ) { Text("Valider", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { renamingTeam = null }) { Text("Annuler") }
+                TextButton(onClick = { renamingTeam = null }) { Text("Annuler", color = colors.textSecondary) }
             }
         )
     }
@@ -436,7 +530,7 @@ fun SavedTeamsListDialog(
             onDismissRequest = { confirmDeleteTeam = null },
             containerColor = colors.surfaceCard,
             shape = BentoCardShape,
-            title = { Text("Supprimer « ${t.name} » ?", color = colors.textPrimary) },
+            title = { Text("Supprimer « ${t.name} » ?", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
             text = { Text("Cette action est irréversible.", color = colors.textSecondary) },
             confirmButton = {
                 Button(
@@ -444,12 +538,12 @@ fun SavedTeamsListDialog(
                         onDelete(t.id)
                         confirmDeleteTeam = null
                     },
-                    shape = PillShape,
+                    shape = UberButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = colors.critical, contentColor = Color.White)
-                ) { Text("Supprimer") }
+                ) { Text("Supprimer", fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDeleteTeam = null }) { Text("Annuler") }
+                TextButton(onClick = { confirmDeleteTeam = null }) { Text("Annuler", color = colors.textSecondary) }
             }
         )
     }
@@ -462,14 +556,15 @@ fun CustomRulesetDialog(
     onApply: (RegulationRuleset) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
-    var maxRestricted by remember { mutableIntStateOf(currentCustom.maxRestricted) }
-    var allowMega by remember { mutableStateOf(currentCustom.allowMega) }
-    var allowTera by remember { mutableStateOf(currentCustom.allowTera) }
-    var allowParadox by remember { mutableStateOf(currentCustom.allowParadox) }
-    var allowSubLeg by remember { mutableStateOf(currentCustom.allowSubLegendaries) }
-    var itemClause by remember { mutableStateOf(currentCustom.itemClause) }
-    var level50 by remember { mutableStateOf(currentCustom.defaultLevel == 50) }
-    var jsonText by remember { mutableStateOf(currentCustom.toJsonString()) }
+    var maxRestricted by remember(currentCustom) { mutableIntStateOf(currentCustom.maxRestricted) }
+    var allowMega by remember(currentCustom) { mutableStateOf(currentCustom.allowMega) }
+    var allowTera by remember(currentCustom) { mutableStateOf(currentCustom.allowTera) }
+    var allowParadox by remember(currentCustom) { mutableStateOf(currentCustom.allowParadox) }
+    var allowSubLeg by remember(currentCustom) { mutableStateOf(currentCustom.allowSubLegendaries) }
+    var itemClause by remember(currentCustom) { mutableStateOf(currentCustom.itemClause) }
+    var useStatPoints by remember(currentCustom) { mutableStateOf(currentCustom.useStatPoints) }
+    var level50 by remember(currentCustom) { mutableStateOf(currentCustom.defaultLevel == 50) }
+    var jsonText by remember(currentCustom) { mutableStateOf(currentCustom.toJsonString()) }
     var jsonError by remember { mutableStateOf<String?>(null) }
 
     fun syncJsonFromToggles() {
@@ -480,6 +575,7 @@ fun CustomRulesetDialog(
             allowParadox = allowParadox,
             allowSubLegendaries = allowSubLeg,
             itemClause = itemClause,
+            useStatPoints = useStatPoints,
             defaultLevel = if (level50) 50 else 100
         )
         jsonText = updated.toJsonString()
@@ -489,11 +585,11 @@ fun CustomRulesetDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceCard,
         shape = BentoCardShape,
-        title = { Text("Mode personnalisé (JSON)", color = colors.textPrimary) },
+        title = { Text("Format personnalisé", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textPrimary) },
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 420.dp)
+                    .heightIn(max = 430.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -502,7 +598,7 @@ fun CustomRulesetDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Quota Restreints : $maxRestricted", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                    Text("Restreints max : $maxRestricted", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(0, 1, 2, 6).forEach { q ->
                             val sel = maxRestricted == q
@@ -511,18 +607,19 @@ fun CustomRulesetDialog(
                                     .clip(PillShape)
                                     .clickable { maxRestricted = q; syncJsonFromToggles() },
                                 shape = PillShape,
-                                color = if (sel) colors.mauve else colors.surfaceSubtle
+                                color = if (sel) colors.buttonPrimaryBg else colors.surfaceMuted
                             ) {
                                 Text(
                                     text = "$q",
-                                    style = MonoSmallStyle,
-                                    color = if (sel) Color.White else colors.textPrimary,
+                                    style = MonoSmallStyle.copy(fontWeight = FontWeight.Bold),
+                                    color = if (sel) colors.buttonPrimaryFg else colors.textPrimary,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }
                         }
                     }
                 }
+                RuleToggleRow("Points de Stats Champions (66 SP)", useStatPoints) { useStatPoints = it; syncJsonFromToggles() }
                 RuleToggleRow("Méga-Évolutions autorisées", allowMega) { allowMega = it; syncJsonFromToggles() }
                 RuleToggleRow("Téracristallisation active", allowTera) { allowTera = it; syncJsonFromToggles() }
                 RuleToggleRow("Paradoxes autorisés", allowParadox) { allowParadox = it; syncJsonFromToggles() }
@@ -530,14 +627,14 @@ fun CustomRulesetDialog(
                 RuleToggleRow("Item Clause (objets uniques)", itemClause) { itemClause = it; syncJsonFromToggles() }
                 RuleToggleRow("Niveau 50 (sinon Nv. 100)", level50) { level50 = it; syncJsonFromToggles() }
 
-                Text("Édition / Import JSON direct :", style = MaterialTheme.typography.labelMedium, color = colors.mauve)
+                Text("JSON", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.textSecondary)
                 OutlinedTextField(
                     value = jsonText,
                     onValueChange = { jsonText = it; jsonError = null },
                     shape = BentoSubCardShape,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(145.dp),
+                        .height(140.dp),
                     textStyle = MonoSmallStyle.copy(color = colors.textPrimary, fontSize = 10.sp)
                 )
                 if (jsonError != null) {
@@ -556,9 +653,12 @@ fun CustomRulesetDialog(
                         jsonError = "JSON invalide. Vérifiez la syntaxe."
                     }
                 },
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.mauve, contentColor = Color.White)
-            ) { Text("Appliquer") }
+                shape = UberButtonShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.buttonPrimaryBg,
+                    contentColor = colors.buttonPrimaryFg
+                )
+            ) { Text("Appliquer", fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Annuler", color = colors.textSecondary) }
@@ -574,7 +674,7 @@ private fun RuleToggleRow(label: String, checked: Boolean, onCheckedChange: (Boo
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,

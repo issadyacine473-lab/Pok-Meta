@@ -103,33 +103,55 @@ class MetaRepository(private val context: Context) {
 
     private fun fetchSmogonUsageMap(smogonFormatKey: String): Map<String, Double>? {
         return try {
-            val req = Request.Builder()
-                .url("https://www.smogon.com/stats/$smogonFormatKey.json")
-                .build()
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val body = resp.body?.string() ?: return null
-                val root = JSONObject(body)
-                val data = root.optJSONObject("data") ?: return null
-                val map = mutableMapOf<String, Double>()
-                val keys = data.keys()
-                while (keys.hasNext()) {
-                    val monName = keys.next()
-                    val monObj = data.optJSONObject(monName) ?: continue
-                    val usage = monObj.optDouble("usage", -1.0)
-                    if (usage > 0.0) {
-                        val slug = monName.lowercase()
-                            .replace(" ", "-")
-                            .replace(".", "")
-                            .replace("'", "")
-                        val pct = if (usage <= 1.0) usage * 100.0 else usage
-                        map[slug] = (pct * 10.0).toInt() / 10.0
+            val latestMonth = fetchLatestSmogonMonth() ?: return null
+            val candidateRatings = listOf("1630", "1500", "0")
+            for (rating in candidateRatings) {
+                val url = "https://www.smogon.com/stats/$latestMonth/chaos/$smogonFormatKey-$rating.json"
+                val req = Request.Builder().url(url).build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use
+                    val body = resp.body?.string() ?: return@use
+                    val root = JSONObject(body)
+                    val data = root.optJSONObject("data") ?: return@use
+                    val map = mutableMapOf<String, Double>()
+                    val keys = data.keys()
+                    while (keys.hasNext()) {
+                        val monName = keys.next()
+                        val monObj = data.optJSONObject(monName) ?: continue
+                        val usage = monObj.optDouble("usage", -1.0)
+                        if (usage > 0.0) {
+                            val slug = monName.lowercase()
+                                .replace(" ", "-")
+                                .replace(".", "")
+                                .replace("'", "")
+                            val pct = if (usage <= 1.0) usage * 100.0 else usage
+                            map[slug] = (pct * 10.0).toInt() / 10.0
+                        }
                     }
+                    if (map.isNotEmpty()) return map
                 }
-                map
             }
+            null
         } catch (e: Exception) {
             Log.w(META_REPO_TAG, "Smogon stats fetch unavailable for $smogonFormatKey: ${e.message}")
+            null
+        }
+    }
+
+    private fun fetchLatestSmogonMonth(): String? {
+        return try {
+            val req = Request.Builder().url("https://www.smogon.com/stats/").build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val html = resp.body?.string() ?: return null
+                Regex("""href="(20\d{2}-\d{2})/"""")
+                    .findAll(html)
+                    .map { it.groupValues[1] }
+                    .distinct()
+                    .sorted()
+                    .lastOrNull()
+            }
+        } catch (_: Exception) {
             null
         }
     }

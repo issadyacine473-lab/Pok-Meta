@@ -281,6 +281,21 @@ data class StatSpread(
         return StatSpread(capped[0], capped[1], capped[2], capped[3], capped[4], capped[5])
     }
 
+    fun toEvSpread(): StatSpread {
+        // Inverse of Champions SP -> legal EVs (multiple of 4, <= 252 per stat, <= 508 total)
+        fun spToRawEv(sp: Int): Int = if (sp <= 0) 0 else ((sp - 1) * 8 + 4).coerceIn(0, 252)
+        val raw = listOf(spToRawEv(hp), spToRawEv(atk), spToRawEv(def), spToRawEv(spa), spToRawEv(spd), spToRawEv(spe))
+        val out = IntArray(6)
+        var budget = 508
+        for (idx in raw.indices.sortedByDescending { raw[it] }) {
+            val take = raw[idx].coerceAtMost(budget)
+            val rounded = (take / 4) * 4
+            out[idx] = rounded
+            budget -= rounded
+        }
+        return StatSpread(out[0], out[1], out[2], out[3], out[4], out[5])
+    }
+
     companion object {
         val PERFECT_IVS = StatSpread(31, 31, 31, 31, 31, 31)
         val ZERO_EVS = StatSpread(0, 0, 0, 0, 0, 0)

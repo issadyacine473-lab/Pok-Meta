@@ -312,7 +312,7 @@ object MoveCatalog {
     }
 
     fun allKnownMoves(): List<MoveData> {
-        val extra = dynamicMoves.values.distinctBy { it.id }.filter { it.id !in coreByKey }
+        val extra = dynamicMoves.values.distinctBy { normalize(it.id) }.filter { normalize(it.id) !in coreByKey }
         return CORE_MOVES + extra
     }
 

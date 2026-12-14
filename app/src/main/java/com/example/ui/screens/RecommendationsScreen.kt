@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.dp
 import com.example.data.PokemonDatabase
 import com.example.engine.MicroAdjustment
 import com.example.engine.ReplacementCandidate
+import com.example.model.PokemonType
 import com.example.ui.components.PokeMetaBentoCard
 import com.example.ui.components.PokemonSprite
 import com.example.ui.components.TypeBadge
+import com.example.ui.components.UberPrimaryButton
 import com.example.ui.components.bounceClick
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
@@ -74,7 +76,7 @@ fun RecommendationsScreen(
                         }
                     }
                     Text(
-                        text = "Micro-ajustements ciblés",
+                        text = "Ajustements",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = colors.textPrimary
                     )
@@ -88,7 +90,7 @@ fun RecommendationsScreen(
                         border = BorderStroke(0.8.dp, colors.legal.copy(alpha = 0.35f))
                     ) {
                         Text(
-                            text = "Votre configuration d'objets, Téra-Types et coverage est déjà très optimisée pour ${state.activeRegulation.shortName}.",
+                            text = "Aucun ajustement requis.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.electricGreenOnSoft,
                             modifier = Modifier.padding(12.dp)
@@ -135,31 +137,26 @@ fun RecommendationsScreen(
                                             color = colors.textSecondary
                                         )
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(PillShape)
-                                            .background(
-                                                Brush.horizontalGradient(
-                                                    listOf(colors.electricGreenDeep, colors.electricGreen)
-                                                )
-                                            )
-                                            .bounceClick { onApplyMicroAdjustment(adj) }
-                                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                                    Button(
+                                        onClick = { onApplyMicroAdjustment(adj) },
+                                        shape = UberButtonShape,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.buttonPrimaryBg,
+                                            contentColor = colors.buttonPrimaryFg
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(15.dp)
-                                            )
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(
-                                                text = "Appliquer",
-                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                color = Color.White
-                                            )
-                                        }
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = "Appliquer",
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                        )
                                     }
                                 }
                             }
@@ -224,7 +221,7 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "3 Remplaçants Meta",
+                    text = "Remplaçants Meta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
@@ -234,7 +231,7 @@ fun RecommendationsScreen(
                     border = BorderStroke(0.9.dp, colors.mauve.copy(alpha = 0.40f))
                 ) {
                     Text(
-                        text = "100 % légal · ${state.activeRegulation.shortName}",
+                        text = state.activeRegulation.shortName,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.mauveOnSoft,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -261,7 +258,7 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "3 Remplaçants Anti-Meta",
+                    text = "Remplaçants Anti-Meta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
@@ -307,7 +304,7 @@ private fun ReplacementCard(
     val tagBg = if (rep.isAntiMeta) colors.electricGreenSoft else colors.mauveSoft
     val tagFg = if (rep.isAntiMeta) colors.electricGreenOnSoft else colors.mauveOnSoft
     val sp = rep.candidateMember.species
-    val primaryType = sp.types.first()
+    val primaryType = sp.types.firstOrNull() ?: PokemonType.NORMAL
     val secondaryType = sp.types.getOrNull(1)
 
     val deltaDef = rep.afterScores.defense - rep.beforeScores.defense
@@ -317,21 +314,11 @@ private fun ReplacementCard(
 
     PokeMetaBentoCard(
         contentPadding = PaddingValues(0.dp),
-        borderColor = primaryType.color.copy(alpha = 0.42f)
+        borderColor = colors.hairline
     ) {
-        // Subtle elemental top showcase wash
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            primaryType.color.copy(alpha = if (colors.isDark) 0.28f else 0.16f),
-                            (secondaryType?.color ?: primaryType.color).copy(alpha = if (colors.isDark) 0.10f else 0.05f),
-                            Color.Transparent
-                        )
-                    )
-                )
                 .padding(horizontal = 14.dp, vertical = 14.dp)
         ) {
             Row(
@@ -423,42 +410,13 @@ private fun ReplacementCard(
 
             Spacer(Modifier.height(12.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = PillShape,
-                        ambientColor = ctaShadowColor.copy(alpha = 0.35f),
-                        spotColor = ctaShadowColor.copy(alpha = 0.35f)
-                    )
-                    .clip(PillShape)
-                    .background(Brush.horizontalGradient(ctaGradient))
-                    .bounceClick(onClick = onApply),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(horizontal = 14.dp)
-                ) {
-                    Icon(
-                        Icons.Default.SwapHoriz,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Remplacer ${rep.replaceMemberNameFr} par ${sp.nameFr}",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            UberPrimaryButton(
+                text = "Remplacer ${rep.replaceMemberNameFr} par ${sp.nameFr}",
+                leadingIcon = Icons.Default.SwapHoriz,
+                onClick = onApply,
+                height = 48.dp,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

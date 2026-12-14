@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "TrainerProfile": {
+      "title": "TrainerProfile",
+      "description": "Public competitive trainer profile for PokéMeta with customizable Trainer or Pokémon sprite avatar (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public trainer pseudonym (1-40 chars)."
+        },
+        "trainerTitle": {
+          "type": "string",
+          "description": "Competitive title shown on profile (0-50 chars)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short trainer bio (0-240 chars)."
+        },
+        "avatarType": {
+          "type": "string",
+          "enum": ["trainer", "pokemon"],
+          "description": "Whether the profile picture uses a Trainer sprite or a Pokémon sprite."
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "Identifier of the chosen Trainer sprite or Pokémon numeric ID."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Resolved HTTPS image URL of the chosen Trainer or Pokémon sprite."
+        },
+        "favoriteFormat": {
+          "type": "string",
+          "description": "Preferred competitive regulation ID (e.g., champions_reg_md)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "trainerTitle",
+        "bio",
+        "avatarType",
+        "avatarId",
+        "avatarUrl",
+        "favoriteFormat",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamPost": {
+      "title": "TeamPost",
+      "description": "Community-published competitive Pokémon team shared on the PokéMeta feed.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the post author."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name at publish time."
+        },
+        "authorAvatarType": {
+          "type": "string",
+          "enum": ["trainer", "pokemon"]
+        },
+        "authorAvatarId": {
+          "type": "string"
+        },
+        "authorAvatarUrl": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "description": "Published team title (1-80 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Strategy notes / caption (0-600 chars)."
+        },
+        "regulationId": {
+          "type": "string",
+          "description": "Target regulation ID (e.g., champions_reg_md)."
+        },
+        "regulationShortName": {
+          "type": "string",
+          "description": "Short label of the regulation (e.g., Champions M-D)."
+        },
+        "archetypeTag": {
+          "type": "string",
+          "description": "Archetype label (e.g., META, ANTI-META, DISTORSION, HYPER OFFENSE)."
+        },
+        "pokepaste": {
+          "type": "string",
+          "description": "Full Showdown Poképaste text for 1-tap import (1-6000 chars)."
+        },
+        "pokemonIds": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "description": "Up to 6 Pokémon sprite IDs in the team."
+        },
+        "pokemonNames": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Up to 6 Pokémon display names in French."
+        },
+        "pokemonTypes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Up to 6 primary type IDs for elemental styling."
+        },
+        "overallScore": {
+          "type": "integer",
+          "description": "PokéMeta global score (0-100)."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total number of likes."
+        },
+        "commentsCount": {
+          "type": "integer",
+          "description": "Total number of comments."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Visibility scope enforced on community feed queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "authorAvatarType",
+        "authorAvatarId",
+        "authorAvatarUrl",
+        "title",
+        "description",
+        "regulationId",
+        "regulationShortName",
+        "archetypeTag",
+        "pokepaste",
+        "pokemonIds",
+        "pokemonNames",
+        "pokemonTypes",
+        "overallScore",
+        "likesCount",
+        "commentsCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeamLike": {
+      "title": "TeamLike",
+      "description": "Per-user like marker for a community TeamPost.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "userId", "createdAt"]
+    },
+    "TeamComment": {
+      "title": "TeamComment",
+      "description": "Community comment posted on a TeamPost.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarType": {
+          "type": "string",
+          "enum": ["trainer", "pokemon"]
+        },
+        "authorAvatarId": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "postId",
+        "userId",
+        "authorName",
+        "authorAvatarType",
+        "authorAvatarId",
+        "authorAvatarUrl",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/TrainerProfile" },
+      "description": "Public Trainer profiles keyed by Firebase Auth UID (zero PII)."
+    },
+    "/team_posts/{postId}": {
+      "schema": { "$ref": "#/entities/TeamPost" },
+      "description": "Community-published competitive teams feed."
+    },
+    "/team_posts/{postId}/likes/{likeUserId}": {
+      "schema": { "$ref": "#/entities/TeamLike" },
+      "description": "Atomic per-user likes subcollection keyed by liker UID."
+    },
+    "/team_posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/TeamComment" },
+      "description": "Community comments subcollection under each published team post."
+    }
+  }
+}

@@ -84,23 +84,39 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<AnalyzerUiState> = _uiState.asStateFlow()
 
     private var analysisJob: Job? = null
+    private var moveHydrationJob: Job? = null
     private var aiAuditJob: Job? = null
     private var aiTeamGenJob: Job? = null
     private var metaSyncJob: Job? = null
+    private var latestSyncedChampionsReg: RegulationRuleset? = null
 
     init {
-        loadInitialState()
-        syncFullPokedex()
-        syncChampionsRegulationOnLaunch()
+        initializeWorkspace()
     }
 
-    private fun loadInitialState() {
+    private fun resolveRegulation(regulationId: String, custom: RegulationRuleset): RegulationRuleset {
+        val synced = latestSyncedChampionsReg
+        if (synced != null) {
+            if (regulationId == RegulationsCatalog.DEFAULT_REGULATION_ID) return synced
+            if (regulationId == "champions_reg_md_solo") {
+                return synced.copy(
+                    id = "champions_reg_md_solo",
+                    nameFr = synced.nameFr.replace("(Duo)", "(Solo)"),
+                    shortName = "${synced.shortName} Solo",
+                    isDoubles = false
+                )
+            }
+        }
+        return RegulationsCatalog.findById(regulationId, custom)
+    }
+
+    private fun initializeWorkspace() {
         viewModelScope.launch {
             val (regId, customReg, spritePrefs) = storage.loadPreferences()
             val darkEnabled = storage.loadDarkThemeEnabled()
             val saved = storage.loadSavedTeams()
             val draft = storage.loadActiveDraft()
-            val regulation = RegulationsCatalog.findById(
+            val regulation = resolveRegulation(
                 draft?.regulationId?.takeIf { it.isNotBlank() } ?: regId,
                 customReg
             )
@@ -135,7 +151,10 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                     isDarkTheme = darkEnabled
                 )
             }
+            // Compute initial analysis synchronously in background first, then trigger remote syncs without racing
             scheduleAnalysisAndDraftPersist(persistDraft = false)
+            syncFullPokedex()
+            syncChampionsRegulationOnLaunch()
             refreshMetaStats(forceRefresh = false)
         }
     }
@@ -143,10 +162,13 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
     private fun syncChampionsRegulationOnLaunch() {
         viewModelScope.launch {
             val (updatedChampReg, status) = regSync.loadOrSyncChampionsRegulation(forceRemoteCheck = false)
+            latestSyncedChampionsReg = updatedChampReg
             _uiState.update { state ->
-                val updatedActive = if (state.activeRegulation.id == RegulationsCatalog.DEFAULT_REGULATION_ID) {
-                    updatedChampReg
-                } else state.activeRegulation
+                val updatedActive = when (state.activeRegulation.id) {
+                    RegulationsCatalog.DEFAULT_REGULATION_ID -> updatedChampReg
+                    "champions_reg_md_solo" -> resolveRegulation("champions_reg_md_solo", state.customRegulation)
+                    else -> state.activeRegulation
+                }
                 state.copy(
                     activeRegulation = updatedActive,
                     regulationSyncStatus = status
@@ -160,18 +182,21 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshingRegulation = true) }
             val (updatedChampReg, status) = regSync.loadOrSyncChampionsRegulation(forceRemoteCheck = true)
+            latestSyncedChampionsReg = updatedChampReg
             _uiState.update { state ->
-                val updatedActive = if (state.activeRegulation.id == RegulationsCatalog.DEFAULT_REGULATION_ID) {
-                    updatedChampReg
-                } else state.activeRegulation
+                val updatedActive = when (state.activeRegulation.id) {
+                    RegulationsCatalog.DEFAULT_REGULATION_ID -> updatedChampReg
+                    "champions_reg_md_solo" -> resolveRegulation("champions_reg_md_solo", state.customRegulation)
+                    else -> state.activeRegulation
+                }
                 state.copy(
                     activeRegulation = updatedActive,
                     regulationSyncStatus = status,
                     isRefreshingRegulation = false,
                     snackbarMessage = if (status.isLiveSynced) {
-                        "Règlement Pokémon Champions synchronisé : ${status.activeVersion}"
+                        "Règlement Champions synchronisé (${status.activeVersion})"
                     } else {
-                        "Hors ligne — règlement Champions actif : ${status.activeVersion}"
+                        "Règlement Champions actif (${status.activeVersion})"
                     }
                 )
             }
@@ -215,6 +240,17 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         analysisJob?.cancel()
         analysisJob = viewModelScope.launch {
             _uiState.update { it.copy(isAnalyzing = true) }
+            if (persistDraft) {
+                storage.saveActiveDraft(
+                    ActiveDraftSnapshot(
+                        activeTeamId = snapshot.activeTeamId,
+                        activeTeamName = snapshot.teamName,
+                        regulationId = snapshot.activeRegulation.id,
+                        members = snapshot.members
+                    )
+                )
+            }
+
             val context = BattleContext.fromRegulation(
                 regulation = snapshot.activeRegulation,
                 userTailwind = snapshot.tailwindActive,
@@ -237,21 +273,44 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             }
             _uiState.update { it.copy(analysis = computed, isAnalyzing = false) }
 
-            if (persistDraft) {
-                storage.saveActiveDraft(
-                    ActiveDraftSnapshot(
-                        activeTeamId = snapshot.activeTeamId,
-                        activeTeamName = snapshot.teamName,
-                        regulationId = snapshot.activeRegulation.id,
-                        members = snapshot.members
-                    )
-                )
+            val unknownMoves = snapshot.members
+                .flatMap { it.moves }
+                .distinct()
+                .filter { MoveCatalog.findMove(it) == null }
+            if (unknownMoves.isNotEmpty()) {
+                moveHydrationJob?.cancel()
+                moveHydrationJob = viewModelScope.launch {
+                    val hydrated = pokeApi.ensureMovesRegistered(unknownMoves)
+                    if (hydrated) {
+                        val latest = _uiState.value
+                        val latestContext = BattleContext.fromRegulation(
+                            regulation = latest.activeRegulation,
+                            userTailwind = latest.tailwindActive,
+                            trickRoomActive = latest.trickRoomActive,
+                            weather = latest.weather,
+                            terrain = latest.terrain,
+                            opponentTailwind = latest.opponentTailwindActive
+                        )
+                        val latestOverrides = if (latest.metaSyncMetadata.formatId == latest.activeRegulation.id) {
+                            latest.metaSyncMetadata.liveUsageOverrides
+                        } else emptyMap()
+                        val recomputed = withContext(Dispatchers.Default) {
+                            ThreatAndRecommenderEngine.runFullAnalysis(
+                                members = latest.members,
+                                regulation = latest.activeRegulation,
+                                battleContext = latestContext,
+                                liveUsageOverrides = latestOverrides
+                            )
+                        }
+                        _uiState.update { it.copy(analysis = recomputed) }
+                    }
+                }
             }
         }
     }
 
     fun selectTab(tab: NavTab) {
-        _uiState.update { it.copy(activeTab = tab) }
+        _uiState.update { it.copy(showWelcomeHub = false, activeTab = tab) }
     }
 
     fun openWelcomeHub() {
@@ -296,7 +355,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         aiAuditJob?.cancel()
         aiTeamGenJob?.cancel()
         val custom = _uiState.value.customRegulation
-        val reg = RegulationsCatalog.findById(regulationId, custom)
+        val reg = resolveRegulation(regulationId, custom)
         updateAndRecompute { state ->
             val updatedMembers = state.members.map { m ->
                 m.copy(
@@ -334,7 +393,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
     fun loadSavedTeam(team: SavedTeam) {
         aiAuditJob?.cancel()
-        val reg = RegulationsCatalog.findById(team.regulationId, _uiState.value.customRegulation)
+        val reg = resolveRegulation(team.regulationId, _uiState.value.customRegulation)
         updateAndRecompute { state ->
             state.copy(
                 showWelcomeHub = false,
@@ -458,6 +517,19 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             } else {
                 StatSpread(4, 0, 0, 252, 0, 252)
             }
+            val fallbackMoves = species.notableMoves
+                .ifEmpty {
+                    species.learnset
+                        .mapNotNull { slugKey -> MoveCatalog.findMove(slugKey)?.nameEn }
+                        .take(4)
+                }
+                .take(4)
+            val resolvedMoves = metaPreset?.moves
+                ?.filter { species.canLearnMove(it) != false }
+                ?.take(4)
+                ?.ifEmpty { fallbackMoves }
+                ?: fallbackMoves
+
             val newMember = TeamMember(
                 species = species,
                 item = metaPreset?.item ?: "",
@@ -467,23 +539,26 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 nature = metaPreset?.nature ?: if (species.baseStats.atk >= species.baseStats.spa) Nature.JOLLY else Nature.TIMID,
                 evs = baseEvs,
                 spSpread = if (reg.useStatPoints) baseEvs.toChampionsSp() else null,
-                moves = metaPreset?.moves?.filter { species.canLearnMove(it) != false }?.take(4)
-                    ?.ifEmpty { species.notableMoves.take(4) }
-                    ?: species.notableMoves.take(4)
+                moves = resolvedMoves
             )
 
             updateAndRecompute { state ->
                 val list = state.members.toMutableList()
+                val message: String
                 if (replaceIndex != null && replaceIndex in list.indices) {
                     list[replaceIndex] = newMember
+                    message = "${species.nameFr} remplace le slot ${replaceIndex + 1}."
                 } else if (list.size < 6) {
                     list.add(newMember)
+                    message = "${species.nameFr} ajouté à l'équipe."
+                } else {
+                    message = "Équipe complète (6/6). Touchez un Pokémon pour le remplacer."
                 }
                 state.copy(
                     members = list,
                     isLoadingSpeciesDetail = false,
                     aiAuditState = AiAuditState.Idle,
-                    snackbarMessage = "${species.nameFr} ajouté à l'équipe."
+                    snackbarMessage = message
                 )
             }
         }
@@ -654,7 +729,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             return false
         }
         val (name, regId, members) = decoded
-        val reg = RegulationsCatalog.findById(regId, _uiState.value.customRegulation)
+        val reg = resolveRegulation(regId, _uiState.value.customRegulation)
         updateAndRecompute { state ->
             state.copy(
                 showWelcomeHub = false,
@@ -669,6 +744,62 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             )
         }
         return true
+    }
+
+    /**
+     * Loads a community-published team into the user's active roster with its matching regulation.
+     */
+    fun loadCommunityTeam(title: String, regulationId: String, pokepaste: String) {
+        val reg = resolveRegulation(regulationId, _uiState.value.customRegulation)
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingSpeciesDetail = true) }
+            val initial = ShowdownParser.parsePokepasteDetailed(
+                rawText = pokepaste,
+                defaultLevel = reg.defaultLevel,
+                speciesResolver = { pokeApi.findCachedSpeciesSync(it) }
+            )
+            val resolvedMap = mutableMapOf<String, PokemonSpecies>()
+            for (entry in initial.unresolvedEntries) {
+                pokeApi.getSpeciesDetails(entry.rawName)?.let { sp ->
+                    resolvedMap[entry.rawName.lowercase()] = sp
+                }
+            }
+            val finalResult = if (initial.unresolvedEntries.isEmpty()) initial else {
+                ShowdownParser.parsePokepasteDetailed(
+                    rawText = pokepaste,
+                    defaultLevel = reg.defaultLevel,
+                    speciesResolver = { name ->
+                        pokeApi.findCachedSpeciesSync(name) ?: resolvedMap[name.lowercase()]
+                    }
+                )
+            }
+            if (finalResult.members.isEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingSpeciesDetail = false,
+                        snackbarMessage = "Impossible d'importer cette équipe communautaire."
+                    )
+                }
+                return@launch
+            }
+            updateAndRecompute { state ->
+                state.copy(
+                    showWelcomeHub = false,
+                    activeTab = NavTab.TEAM,
+                    activeTeamId = "",
+                    teamName = title.ifBlank { "Équipe communauté" },
+                    activeRegulation = reg,
+                    members = finalResult.members,
+                    isLoadingSpeciesDetail = false,
+                    lastImportUnresolved = finalResult.unresolvedEntries,
+                    lastAiTeamStrategy = null,
+                    aiAuditState = AiAuditState.Idle,
+                    snackbarMessage = "Équipe chargée : $title"
+                )
+            }
+            storage.saveActiveRegulation(reg.id)
+            refreshMetaStats(forceRefresh = false)
+        }
     }
 
     /**

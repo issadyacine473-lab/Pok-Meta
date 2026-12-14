@@ -63,20 +63,19 @@ fun AffinitiesScreen(
         if (members.isNotEmpty() && hasSimulatable) {
             item {
                 PokeMetaBentoCard(
-                    contentPadding = PaddingValues(14.dp),
-                    borderColor = colors.mauve.copy(alpha = 0.30f)
+                    contentPadding = PaddingValues(14.dp)
                 ) {
                     Text(
                         text = when {
-                            state.activeRegulation.allowTera && state.activeRegulation.allowMega -> "SIMULATEUR TÉRA & MÉGA EN DIRECT"
-                            state.activeRegulation.allowMega -> "SIMULATEUR MÉGA-ÉVOLUTION EN DIRECT"
-                            else -> "SIMULATEUR TÉRACRISTALLISATION EN DIRECT"
+                            state.activeRegulation.allowTera && state.activeRegulation.allowMega -> "TÉRA & MÉGA"
+                            state.activeRegulation.allowMega -> "MÉGA"
+                            else -> "TÉRA"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.6.sp
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
                         ),
-                        color = colors.mauve
+                        color = colors.textSecondary
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(
@@ -249,28 +248,21 @@ fun AffinitiesScreen(
                                 )
                             }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Aucune faiblesse critique non couverte",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = colors.electricGreenOnSoft
-                            )
-                            Text(
-                                text = "Couverture défensive équilibrée sur les 18 types",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.electricGreenOnSoft.copy(alpha = 0.85f)
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(PillShape)
-                                .background(Brush.horizontalGradient(listOf(colors.electricGreenDeep, colors.electricGreen)))
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        Text(
+                            text = "Aucune faiblesse critique",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = colors.electricGreenOnSoft,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            shape = PillShape,
+                            color = colors.electricGreen
                         ) {
                             Text(
                                 text = "${affinity.defenseScore}/100",
-                                style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
-                                color = Color.White
+                                style = MonoSmallStyle.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -285,15 +277,9 @@ fun AffinitiesScreen(
                 borderColor = colors.hairline
             ) {
                 Text(
-                    text = "Matrice défensive 18 types",
+                    text = "Matrice défensive",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "Talents (Lévitation, Torche, Absorb-Eau, Sel Purif…) & Ballon inclus • Touchez un type",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
                 )
                 Spacer(Modifier.height(10.dp))
 
@@ -316,7 +302,7 @@ fun AffinitiesScreen(
                             PokemonSprite(
                                 pokemonId = m.activeSpriteId,
                                 contentDescription = m.species.nameFr,
-                                primaryType = m.activeTypes.first(),
+                                primaryType = m.activeTypes.firstOrNull() ?: PokemonType.NORMAL,
                                 spriteMode = state.spriteMode,
                                 shiny = state.shinyEnabled,
                                 size = 38.dp
@@ -370,7 +356,7 @@ fun AffinitiesScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Couverture offensive réelle",
+                            text = "Offense",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = colors.textPrimary
                         )
@@ -380,16 +366,15 @@ fun AffinitiesScreen(
                             color = colors.textSecondary
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .clip(PillShape)
-                            .background(Brush.horizontalGradient(listOf(colors.electricGreenDeep, colors.electricGreen)))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    Surface(
+                        shape = PillShape,
+                        color = colors.electricGreenSoft
                     ) {
                         Text(
                             text = "${off.coverageScore}/100",
-                            style = MonoStatStyle.copy(fontWeight = FontWeight.ExtraBold),
-                            color = Color.White
+                            style = MonoStatStyle.copy(fontWeight = FontWeight.Bold),
+                            color = colors.electricGreenOnSoft,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -457,12 +442,12 @@ fun AffinitiesScreen(
                 Spacer(Modifier.height(12.dp))
 
                 Text(
-                    text = "RÉSISTANCES DOUBLES-TYPES CLÉS",
+                    text = "DOUBLES-TYPES CLÉS",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.6.sp
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
                     ),
-                    color = colors.mauve
+                    color = colors.textSecondary
                 )
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {

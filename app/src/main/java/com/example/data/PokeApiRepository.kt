@@ -32,6 +32,80 @@ class PokeApiRepository(private val context: Context) {
     private val detailsCacheDir: File
         get() = File(context.filesDir, "pokeapi_species_cache_v2").apply { if (!exists()) mkdirs() }
 
+    private val moveCacheDir: File
+        get() = File(context.filesDir, "pokeapi_move_cache_v1").apply { if (!exists()) mkdirs() }
+
+    /**
+     * Fetches and registers real PokéAPI move metadata (type, power, accuracy, category, priority, FR name)
+     * into [MoveCatalog] for any move not already present, returning true if at least one move was newly added.
+     */
+    suspend fun ensureMovesRegistered(moveNames: Collection<String>): Boolean = withContext(Dispatchers.IO) {
+        var addedAny = false
+        for (raw in moveNames) {
+            if (raw.isBlank() || MoveCatalog.findMove(raw) != null) continue
+            val slug = normalizeSlugQuery(raw)
+            if (slug.isBlank()) continue
+            val diskFile = File(moveCacheDir, "${slug.replace(Regex("[^a-z0-9_-]"), "_")}.json")
+            val rawJson = if (diskFile.exists() && diskFile.length() > 30) {
+                runCatching { diskFile.readText() }.getOrNull()
+            } else {
+                fetchWithRetry("https://pokeapi.co/api/v2/move/$slug", maxAttempts = 1)?.also { fetched ->
+                    runCatching { diskFile.writeText(fetched) }
+                }
+            } ?: continue
+
+            parseMoveDetailJson(rawJson, slug)?.let { moveData ->
+                MoveCatalog.registerDynamicMove(moveData)
+                addedAny = true
+            }
+        }
+        addedAny
+    }
+
+    private fun parseMoveDetailJson(raw: String, slug: String): MoveData? = try {
+        val obj = JSONObject(raw)
+        val typeName = obj.optJSONObject("type")?.optString("name").orEmpty()
+        val type = PokemonType.fromString(typeName) ?: PokemonType.NORMAL
+        val damageClass = obj.optJSONObject("damage_class")?.optString("name").orEmpty().lowercase()
+        val category = when (damageClass) {
+            "physical" -> MoveCategory.PHYSICAL
+            "special" -> MoveCategory.SPECIAL
+            else -> MoveCategory.STATUS
+        }
+        val power = if (obj.isNull("power")) 0 else obj.optInt("power", 0).coerceAtLeast(0)
+        val accuracy = if (obj.isNull("accuracy")) 100 else obj.optInt("accuracy", 100).coerceIn(1, 100)
+        val pp = if (obj.isNull("pp")) 15 else obj.optInt("pp", 15).coerceAtLeast(1)
+        val priority = obj.optInt("priority", 0)
+        val namesArr = obj.optJSONArray("names")
+        var nameEn = formatSlugToDisplayName(slug)
+        var nameFr = nameEn
+        if (namesArr != null) {
+            for (i in 0 until namesArr.length()) {
+                val n = namesArr.optJSONObject(i) ?: continue
+                val lang = n.optJSONObject("language")?.optString("name")
+                val value = n.optString("name").takeIf { it.isNotBlank() } ?: continue
+                if (lang == "en") nameEn = value
+                if (lang == "fr") nameFr = value
+            }
+        }
+        val targetName = obj.optJSONObject("target")?.optString("name").orEmpty()
+        val isSpread = targetName == "all-opponents" || targetName == "all-other-pokemon"
+        MoveData(
+            id = slug,
+            nameEn = nameEn,
+            nameFr = nameFr,
+            type = type,
+            category = category,
+            power = power,
+            accuracy = accuracy,
+            pp = pp,
+            priority = priority,
+            isSpread = isSpread
+        )
+    } catch (_: Exception) {
+        null
+    }
+
     /**
      * Loads the full Pokédex index (~1,300+ Pokémon & forms) combining the instant embedded
      * FR/EN competitive catalog with the dynamically fetched & cached PokéAPI index.

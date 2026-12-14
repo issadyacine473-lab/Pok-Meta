@@ -502,4 +502,117 @@ class PokeMetaEngineAndPersistenceTest {
         val landoEval = RegulationEngine.evaluateSpecies(lando, regMd)
         assertFalse("Landorus-Therian must be banned in Champions Reg M-D", landoEval.isPlayable)
     }
+
+    // -------------------------------------------------------------------------
+    // 11. Zero spurious VERIFICATION_INCOMPLETE on preloaded teams, empty teams & sync
+    // -------------------------------------------------------------------------
+    @Test
+    fun `all preloaded teams verify CONFORME, empty team returns EMPTY, and RegulationSync never downgrades M-D`() {
+        // Every preloaded team must be 100% CONFORME in its own regulation
+        for (preset in TeamStorageRepository.defaultPreloadedTeams()) {
+            val reg = RegulationsCatalog.findById(preset.regulationId)
+            val report = RegulationEngine.validateTeam(preset.members, reg)
+            assertEquals(
+                "Preset '${preset.name}' must be CONFORME (issues: ${report.issues.map { it.messageFr }})",
+                ValidationStatus.CONFORME,
+                report.status
+            )
+            assertTrue(report.isCompliant)
+        }
+
+        // Empty roster must return EMPTY, never VERIFICATION_INCOMPLETE
+        val emptyReport = RegulationEngine.validateTeam(emptyList(), RegulationsCatalog.CHAMPIONS_REG_MD)
+        assertEquals(ValidationStatus.EMPTY, emptyReport.status)
+
+        // Older Champions format in Showdown formats.ts (e.g., Reg M-A) must NOT downgrade M-D or set unverified
+        val olderFormatsTs = """
+            name: "[Gen 9] Champions Reg M-A Doubles",
+            name: "[Gen 9] Champions Reg M-B Doubles"
+        """.trimIndent()
+        val resolvedOld = com.example.data.RegulationSyncRepository.resolveDetectedRegulation(olderFormatsTs)
+        assertEquals("Champions M-D", resolvedOld.shortName)
+        assertTrue(resolvedOld.isOfficialRosterVerified)
+
+        // Newer Champions format (e.g., Reg M-E) upgrades cleanly while remaining verified
+        val newerFormatsTs = """name: "[Gen 9] Champions Reg M-E Doubles""""
+        val resolvedNew = com.example.data.RegulationSyncRepository.resolveDetectedRegulation(newerFormatsTs)
+        assertEquals("Champions M-E", resolvedNew.shortName)
+        assertTrue(resolvedNew.isOfficialRosterVerified)
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. MoveCatalog deduplication & AiTeamValidator Champions SP -> EV sync
+    // -------------------------------------------------------------------------
+    @Test
+    fun `move catalog deduplicates normalized ids and AiTeamValidator syncs EVs from Champions SP`() = runBlocking {
+        MoveCatalog.registerDynamicMove(
+            MoveData(
+                id = "protect",
+                nameEn = "Protect",
+                nameFr = "Abri",
+                type = PokemonType.NORMAL,
+                category = MoveCategory.STATUS,
+                power = 0,
+                accuracy = 100
+            )
+        )
+        MoveCatalog.registerDynamicMove(
+            MoveData(
+                id = "custom_test_move",
+                nameEn = "Custom Test Move",
+                nameFr = "Custom Test Move",
+                type = PokemonType.DRAGON,
+                category = MoveCategory.SPECIAL,
+                power = 85,
+                accuracy = 100
+            )
+        )
+        val allMoves = MoveCatalog.allKnownMoves()
+        val protectCount = allMoves.count { it.id.lowercase().replace(Regex("[^a-z0-9]"), "") == "protect" }
+        assertEquals("Core move 'protect' must not be duplicated by dynamic moves", 1, protectCount)
+        assertTrue("Dynamic move should be present in allKnownMoves()", allMoves.any { it.id == "custom_test_move" })
+
+        val regMd = RegulationsCatalog.CHAMPIONS_REG_MD
+        val presetMembers = TeamStorageRepository.defaultPreloadedTeams()
+            .first { it.regulationId == regMd.id }
+            .members
+            .mapIndexed { idx, m ->
+                val sp = if (idx == 0) StatSpread(32, 2, 0, 0, 32, 0) else m.effectiveSpSpread
+                GeneratedMemberBlueprint(
+                    speciesSlug = m.species.slug,
+                    item = m.item,
+                    ability = m.ability,
+                    teraType = m.teraType.nameEn,
+                    nature = m.nature.nameEn,
+                    evHp = sp.hp,
+                    evAtk = sp.atk,
+                    evDef = sp.def,
+                    evSpa = sp.spa,
+                    evSpd = sp.spd,
+                    evSpe = sp.spe,
+                    moves = m.moves
+                )
+            }
+        val spBlueprint = GeneratedTeamBlueprint(
+            teamName = "Champions SP Sync Test",
+            strategySummary = "Test SP vers EV.",
+            members = presetMembers
+        )
+        val result = AiTeamValidator.validateBlueprint(
+            blueprint = spBlueprint,
+            regulation = regMd,
+            speciesResolver = { slug -> PokemonDatabase.findBySlugOrName(slug) }
+        )
+        assertTrue(
+            "Valid 6-member Champions SP team should be accepted (reasons: ${result.rejectionReasonsFr})",
+            result.isAccepted
+        )
+        val firstMember = result.members.first()
+        assertEquals(32, firstMember.spSpread?.hp)
+        assertEquals(32, firstMember.spSpread?.spd)
+        assertEquals(252, firstMember.evs.hp)
+        assertEquals(252, firstMember.evs.spd)
+        assertEquals(4, firstMember.evs.atk)
+        assertTrue("Converted EVs must never exceed 510", firstMember.evs.total <= 510)
+    }
 }

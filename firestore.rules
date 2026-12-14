@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidAvatarType(val) {
+      return val is string && (val == 'trainer' || val == 'pokemon');
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    // =========================================================================
+    // TrainerProfile Validation (/profiles/{userId})
+    // =========================================================================
+    function isValidProfileFields(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'displayName', 'trainerTitle', 'bio',
+        'avatarType', 'avatarId', 'avatarUrl', 'favoriteFormat',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'displayName', 'trainerTitle', 'bio',
+        'avatarType', 'avatarId', 'avatarUrl', 'favoriteFormat',
+        'createdAt', 'updatedAt'
+      ])
+      && data.userId == userId
+      && data.userId == request.auth.uid
+      && isNonEmptyString(data.displayName, 40)
+      && isBoundedString(data.trainerTitle, 50)
+      && isBoundedString(data.bio, 240)
+      && isValidAvatarType(data.avatarType)
+      && isNonEmptyString(data.avatarId, 60)
+      && isNonEmptyString(data.avatarUrl, 300)
+      && isNonEmptyString(data.favoriteFormat, 60)
+      && isValidTimestamp(data.createdAt)
+      && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProfileCreate(userId) {
+      return isValidProfileFields(incoming(), userId);
+    }
+
+    function isValidProfileUpdate(userId) {
+      return isValidProfileFields(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt;
+    }
+
+    // =========================================================================
+    // TeamPost Validation (/team_posts/{postId})
+    // =========================================================================
+    function isValidTeamPostCommon(data) {
+      return data.keys().hasAll([
+        'userId', 'authorName', 'authorAvatarType', 'authorAvatarId', 'authorAvatarUrl',
+        'title', 'description', 'regulationId', 'regulationShortName', 'archetypeTag',
+        'pokepaste', 'pokemonIds', 'pokemonNames', 'pokemonTypes',
+        'overallScore', 'likesCount', 'commentsCount', 'visibility',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'authorName', 'authorAvatarType', 'authorAvatarId', 'authorAvatarUrl',
+        'title', 'description', 'regulationId', 'regulationShortName', 'archetypeTag',
+        'pokepaste', 'pokemonIds', 'pokemonNames', 'pokemonTypes',
+        'overallScore', 'likesCount', 'commentsCount', 'visibility',
+        'createdAt', 'updatedAt'
+      ])
+      && isNonEmptyString(data.userId, 128)
+      && isNonEmptyString(data.authorName, 40)
+      && isValidAvatarType(data.authorAvatarType)
+      && isNonEmptyString(data.authorAvatarId, 60)
+      && isNonEmptyString(data.authorAvatarUrl, 300)
+      && isNonEmptyString(data.title, 80)
+      && isBoundedString(data.description, 600)
+      && isNonEmptyString(data.regulationId, 50)
+      && isNonEmptyString(data.regulationShortName, 40)
+      && isNonEmptyString(data.archetypeTag, 30)
+      && isNonEmptyString(data.pokepaste, 6000)
+      && data.pokemonIds is list && data.pokemonIds.size() >= 1 && data.pokemonIds.size() <= 6
+      && data.pokemonNames is list && data.pokemonNames.size() >= 1 && data.pokemonNames.size() <= 6
+      && data.pokemonTypes is list && data.pokemonTypes.size() >= 1 && data.pokemonTypes.size() <= 6
+      && data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100
+      && data.likesCount is int && data.likesCount >= 0
+      && data.commentsCount is int && data.commentsCount >= 0
+      && data.visibility == 'public'
+      && isValidTimestamp(data.createdAt)
+      && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeamPostCreate() {
+      return isValidTeamPostCommon(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0;
+    }
+
+    function isValidTeamPostOwnerEdit() {
+      let diff = incoming().diff(existing());
+      return existing().userId == request.auth.uid
+        && isValidTeamPostCommon(incoming())
+        && diff.affectedKeys().hasOnly([
+          'title', 'description', 'archetypeTag',
+          'authorName', 'authorAvatarType', 'authorAvatarId', 'authorAvatarUrl',
+          'updatedAt'
+        ])
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().likesCount == existing().likesCount
+        && incoming().commentsCount == existing().commentsCount
+        && incoming().pokepaste == existing().pokepaste;
+    }
+
+    function isValidTeamPostLikeIncrement(postId) {
+      let diff = incoming().diff(existing());
+      let likePath = /databases/$(database)/documents/team_posts/$(postId)/likes/$(request.auth.uid);
+      return diff.affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+        && incoming().likesCount is int
+        && incoming().likesCount == existing().likesCount + 1
+        && isValidTimestamp(incoming().updatedAt)
+        && !exists(likePath)
+        && existsAfter(likePath);
+    }
+
+    function isValidTeamPostLikeDecrement(postId) {
+      let diff = incoming().diff(existing());
+      let likePath = /databases/$(database)/documents/team_posts/$(postId)/likes/$(request.auth.uid);
+      return diff.affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+        && incoming().likesCount is int
+        && incoming().likesCount == existing().likesCount - 1
+        && incoming().likesCount >= 0
+        && isValidTimestamp(incoming().updatedAt)
+        && exists(likePath)
+        && !existsAfter(likePath);
+    }
+
+    function isValidTeamPostCommentCounterChange() {
+      let diff = incoming().diff(existing());
+      return diff.affectedKeys().hasOnly(['commentsCount', 'updatedAt'])
+        && incoming().commentsCount is int
+        && (
+          incoming().commentsCount == existing().commentsCount + 1
+          || (incoming().commentsCount == existing().commentsCount - 1 && incoming().commentsCount >= 0)
+        )
+        && isValidTimestamp(incoming().updatedAt);
+    }
+
+    // =========================================================================
+    // TeamLike & TeamComment Validation
+    // =========================================================================
+    function isValidTeamLikeCreate(postId, likeUserId) {
+      return incoming().keys().hasAll(['postId', 'userId', 'createdAt'])
+        && incoming().keys().hasOnly(['postId', 'userId', 'createdAt'])
+        && incoming().postId == postId
+        && incoming().userId == likeUserId
+        && incoming().userId == request.auth.uid
+        && isValidTimestamp(incoming().createdAt);
+    }
+
+    function isValidTeamCommentCreate(postId) {
+      return incoming().keys().hasAll([
+        'postId', 'userId', 'authorName', 'authorAvatarType',
+        'authorAvatarId', 'authorAvatarUrl', 'text', 'createdAt'
+      ])
+      && incoming().keys().hasOnly([
+        'postId', 'userId', 'authorName', 'authorAvatarType',
+        'authorAvatarId', 'authorAvatarUrl', 'text', 'createdAt'
+      ])
+      && incoming().postId == postId
+      && incoming().userId == request.auth.uid
+      && isNonEmptyString(incoming().authorName, 40)
+      && isValidAvatarType(incoming().authorAvatarType)
+      && isNonEmptyString(incoming().authorAvatarId, 60)
+      && isNonEmptyString(incoming().authorAvatarUrl, 300)
+      && isNonEmptyString(incoming().text, 500)
+      && isValidTimestamp(incoming().createdAt);
+    }
+
+    // =========================================================================
+    // Collection Match Blocks
+    // =========================================================================
+    match /profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidProfileCreate(userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidProfileUpdate(userId);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /team_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+      allow create: if isSignedIn() && isValidId(postId) && isValidTeamPostCreate();
+      allow update: if isSignedIn() && isValidId(postId) && (
+        isValidTeamPostOwnerEdit()
+        || isValidTeamPostLikeIncrement(postId)
+        || isValidTeamPostLikeDecrement(postId)
+        || isValidTeamPostCommentCounterChange()
+      );
+      allow delete: if isSignedIn() && isValidId(postId) && existing().userId == request.auth.uid;
+
+      match /likes/{likeUserId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(likeUserId);
+        allow list: if isSignedIn() && isValidId(postId) && resource.data.postId == postId;
+        allow create: if isOwner(likeUserId) && isValidId(postId) && isValidId(likeUserId) && isValidTeamLikeCreate(postId, likeUserId);
+        allow update: if false;
+        allow delete: if isOwner(likeUserId) && isValidId(postId) && isValidId(likeUserId);
+      }
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId);
+        allow list: if isSignedIn() && isValidId(postId) && resource.data.postId == postId;
+        allow create: if isSignedIn() && isValidId(postId) && isValidId(commentId) && isValidTeamCommentCreate(postId);
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && (
+          existing().userId == request.auth.uid
+          || get(/databases/$(database)/documents/team_posts/$(postId)).data.userId == request.auth.uid
+        );
+      }
+    }
+
+    // Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
