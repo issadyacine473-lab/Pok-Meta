@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,18 +9,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.PokemonDatabase
 import com.example.engine.MicroAdjustment
@@ -31,7 +25,6 @@ import com.example.ui.components.PokeMetaBentoCard
 import com.example.ui.components.PokemonSprite
 import com.example.ui.components.TypeBadge
 import com.example.ui.components.UberPrimaryButton
-import com.example.ui.components.bounceClick
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
 
@@ -43,19 +36,50 @@ fun RecommendationsScreen(
 ) {
     val colors = PokeMetaTheme.colors
     val analysis = state.analysis
+    var pending by remember(state.members, state.activeRegulation) { mutableStateOf<ReplacementCandidate?>(null) }
+    pending?.let { swap ->
+        val source = state.members.find { it.uid == swap.replaceMemberUid }
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("Confirmer le remplacement ?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${swap.replaceMemberNameFr} → ${swap.candidateMember.species.nameFr}",
+                        style = MaterialTheme.typography.titleMedium)
+                    Text("Score global   ${swap.beforeScores.overall} → ${swap.afterScores.overall}")
+                    MetricBar(swap.beforeScores.overall / 100f, colors.textSecondary, Modifier.fillMaxWidth())
+                    MetricBar(swap.afterScores.overall / 100f, colors.electricGreen, Modifier.fillMaxWidth())
+                    Text("Menaces critiques   ${swap.criticalThreatsBefore} → ${swap.criticalThreatsAfter}")
+                    Text("Le changement sera appliqué à ton brouillon.", color = colors.textSecondary)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = source?.isLocked == false && !state.isAnalyzing,
+                    onClick = { pending = null; onApplyReplacement(swap) }) { Text("Remplacer") }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Annuler") } }
+        )
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("recommendations_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            return@LazyColumn
+        }
         // 1. Targeted Micro-Adjustments
         item {
             PokeMetaBentoCard(
                 contentPadding = PaddingValues(16.dp),
-                borderColor = colors.borderGlow
+                borderColor = colors.hairline
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -172,8 +196,7 @@ fun RecommendationsScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = BentoCardShape,
-                    color = colors.watchSoft,
-                    border = BorderStroke(1.2.dp, colors.watch.copy(alpha = 0.50f))
+                    color = colors.watchSoft
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -182,12 +205,12 @@ fun RecommendationsScreen(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = colors.watch.copy(alpha = 0.18f),
+                            color = colors.watch.copy(alpha = 0.10f),
                             modifier = Modifier.size(38.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Default.WarningAmber,
+                                    Icons.Outlined.TrackChanges,
                                     contentDescription = null,
                                     tint = colors.watch,
                                     modifier = Modifier.size(21.dp)
@@ -196,9 +219,9 @@ fun RecommendationsScreen(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Maillon faible : ${analysis.weakestLinkNameFr}",
+                                text = "À renforcer · ${analysis.weakestLinkNameFr}",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = colors.watch
+                                color = colors.mauveOnSoft
                             )
                             Text(
                                 text = analysis.weakestLinkReasonFr.orEmpty(),
@@ -221,14 +244,13 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Remplaçants Meta",
+                    text = "Remplaçants méta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
                 Surface(
                     shape = PillShape,
-                    color = colors.mauveSoft,
-                    border = BorderStroke(0.9.dp, colors.mauve.copy(alpha = 0.40f))
+                    color = colors.mauveSoft
                 ) {
                     Text(
                         text = state.activeRegulation.shortName,
@@ -243,7 +265,7 @@ fun RecommendationsScreen(
             ReplacementCard(
                 rep = rep,
                 state = state,
-                onApply = { onApplyReplacement(rep) }
+                onApply = { pending = rep }
             )
         }
 
@@ -258,14 +280,13 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Remplaçants Anti-Meta",
+                    text = "Choix anti-méta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
                 Surface(
                     shape = PillShape,
-                    color = colors.electricGreenSoft,
-                    border = BorderStroke(0.9.dp, colors.electricGreen.copy(alpha = 0.40f))
+                    color = colors.electricGreenSoft
                 ) {
                     Text(
                         text = "Contre Top 15",
@@ -280,7 +301,7 @@ fun RecommendationsScreen(
             ReplacementCard(
                 rep = rep,
                 state = state,
-                onApply = { onApplyReplacement(rep) }
+                onApply = { pending = rep }
             )
         }
 
@@ -288,6 +309,7 @@ fun RecommendationsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReplacementCard(
     rep: ReplacementCandidate,
@@ -295,17 +317,10 @@ private fun ReplacementCard(
     onApply: () -> Unit
 ) {
     val colors = PokeMetaTheme.colors
-    val ctaGradient = if (rep.isAntiMeta) {
-        listOf(colors.electricGreenDeep, colors.electricGreen)
-    } else {
-        listOf(colors.mauveDeep, colors.mauve, colors.mauveVivid)
-    }
-    val ctaShadowColor = if (rep.isAntiMeta) colors.electricGreen else colors.mauve
     val tagBg = if (rep.isAntiMeta) colors.electricGreenSoft else colors.mauveSoft
     val tagFg = if (rep.isAntiMeta) colors.electricGreenOnSoft else colors.mauveOnSoft
     val sp = rep.candidateMember.species
     val primaryType = sp.types.firstOrNull() ?: PokemonType.NORMAL
-    val secondaryType = sp.types.getOrNull(1)
 
     val deltaDef = rep.afterScores.defense - rep.beforeScores.defense
     val deltaOff = rep.afterScores.offense - rep.beforeScores.offense
@@ -316,15 +331,16 @@ private fun ReplacementCard(
         contentPadding = PaddingValues(0.dp),
         borderColor = colors.hairline
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 14.dp)
         ) {
+            val compact = maxWidth < 296.dp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
             ) {
                 PokemonSprite(
                     pokemonId = sp.id,
@@ -332,7 +348,7 @@ private fun ReplacementCard(
                     primaryType = primaryType,
                     spriteMode = state.spriteMode,
                     shiny = state.shinyEnabled,
-                    size = 72.dp,
+                    size = if (compact) 54.dp else 72.dp,
                     heldItem = rep.candidateMember.item,
                     showWatermark = true
                 )
@@ -347,18 +363,15 @@ private fun ReplacementCard(
                             text = sp.nameFr,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(6.dp))
                         Surface(
                             shape = PillShape,
-                            color = tagBg,
-                            border = BorderStroke(0.8.dp, ctaShadowColor.copy(alpha = 0.40f))
+                            color = tagBg
                         ) {
                             Text(
-                                text = "${rep.usagePercent}%",
+                                text = "${rep.usagePercent.toString().replace('.', ',')} %",
                                 style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
                                 color = tagFg,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -366,22 +379,23 @@ private fun ReplacementCard(
                         }
                     }
 
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        sp.types.forEach { TypeBadge(it, compact = true) }
+                        Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            sp.types.forEach { TypeBadge(it, compact = true) }
+                        }
                         Text(
                             text = "${PokemonDatabase.translateAbilityToFr(rep.candidateMember.ability)} · ${PokemonDatabase.translateItemToFr(rep.candidateMember.item)}",
+                            modifier = Modifier.align(Alignment.CenterVertically),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     Text(
-                        text = rep.rationaleFr,
+                        text = "À la place de ${rep.replaceMemberNameFr} · ${rep.rationaleFr}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
@@ -411,7 +425,7 @@ private fun ReplacementCard(
             Spacer(Modifier.height(12.dp))
 
             UberPrimaryButton(
-                text = "Remplacer ${rep.replaceMemberNameFr} par ${sp.nameFr}",
+                text = "Voir la comparaison",
                 leadingIcon = Icons.Default.SwapHoriz,
                 onClick = onApply,
                 height = 48.dp,
@@ -434,32 +448,21 @@ private fun DeltaChip(
     val isGood = if (invertPositive) delta < 0 else delta > 0
     val isBad = if (invertPositive) delta > 0 else delta < 0
     val deltaColor = when {
-        isGood -> colors.legal
-        isBad -> colors.critical
-        else -> colors.textMuted
-    }
-    val chipBg = when {
-        isGood -> colors.legalSoft.copy(alpha = 0.55f)
-        isBad -> colors.criticalSoft.copy(alpha = 0.55f)
-        else -> colors.surfaceSubtle
-    }
-    val borderCol = when {
-        isGood -> colors.legal.copy(alpha = 0.35f)
-        isBad -> colors.critical.copy(alpha = 0.35f)
-        else -> colors.hairline
+        isGood -> colors.electricGreen
+        isBad -> colors.mauve
+        else -> colors.textSecondary
     }
     val prefix = if (delta > 0) "+" else ""
     Surface(
         modifier = modifier,
         shape = SoftChipShape,
-        color = chipBg,
-        border = BorderStroke(0.8.dp, borderCol)
+        color = colors.surfaceSubtle
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
             Text(
                 text = "$before→$after",
                 style = MonoSmallStyle.copy(fontWeight = FontWeight.SemiBold),
