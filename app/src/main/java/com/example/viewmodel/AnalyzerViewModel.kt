@@ -72,12 +72,17 @@ data class AnalyzerUiState(
     val aiAuditState: AiAuditState = AiAuditState.Idle,
     val aiTeamGenState: AiTeamGenState = AiTeamGenState.Idle,
     val lastAiTeamStrategy: String? = null,
+    val histories: Map<String, List<TeamVersion>> = emptyMap(),
+    val undoVersionId: String? = null,
     val snackbarMessage: String? = null
 ) {
+    val history: List<TeamVersion> get() = histories[activeTeamId].orEmpty()
+
     val hasUnsavedChanges: Boolean
         get() {
             val saved = savedTeams.firstOrNull { it.id == activeTeamId } ?: return members.isNotEmpty()
-            return saved.members != members || saved.regulationId != activeRegulation.id
+            return saved.members != members || saved.name != teamName || saved.regulationId != activeRegulation.id ||
+                (activeRegulation.id == "custom" && (saved.customRules ?: customRegulation) != activeRegulation)
         }
 
     fun navigateTo(tab: NavTab) = copy(
@@ -131,7 +136,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             val options = storage.loadDisplayOptions()
             val saved = storage.loadSavedTeams()
             val draft = storage.loadActiveDraft()
-            val regulation = resolveRegulation(
+            val regulation = draft?.customRules ?: resolveRegulation(
                 draft?.regulationId?.takeIf { it.isNotBlank() } ?: regId,
                 customReg
             )
@@ -151,14 +156,17 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 initialMembers = recent?.members.orEmpty()
             }
 
+            val histories = storage.loadHistories(saved.map { it.id }.toSet() + initialTeamId)
             _uiState.update { state ->
                 state.copy(
+                    histories = histories,
                     libraryReady = true,
                     activeTeamId = initialTeamId,
                     teamName = initialTeamName,
                     members = initialMembers,
                     savedTeams = saved,
-                    activeRegulation = regulation,
+                    activeRegulation = if (draft != null) regulation else
+                        saved.firstOrNull { it.id == initialTeamId }?.customRules ?: regulation,
                     customRegulation = customReg,
                     spriteMode = spritePrefs.first,
                     shinyEnabled = spritePrefs.second,
@@ -244,16 +252,24 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
      */
     private fun updateAndRecompute(
         persistDraft: Boolean = true,
+        newDraft: Boolean = false,
         transform: (AnalyzerUiState) -> AnalyzerUiState
     ) {
-        _uiState.update(transform)
-        scheduleAnalysisAndDraftPersist(persistDraft = persistDraft)
+        _uiState.update { current ->
+            val next = transform(current)
+            when {
+                newDraft -> next.copy(histories = next.histories - "", undoVersionId = null)
+                next.activeTeamId != current.activeTeamId -> next.copy(undoVersionId = null)
+                else -> next
+            }
+        }
+        scheduleAnalysisAndDraftPersist(persistDraft = persistDraft, historyChanged = newDraft)
     }
 
-    private fun scheduleAnalysisAndDraftPersist(persistDraft: Boolean) {
+    private fun scheduleAnalysisAndDraftPersist(persistDraft: Boolean, historyChanged: Boolean = false) {
         val snapshot = _uiState.value
         // An analysis refresh must not cancel an editor save.
-        if (persistDraft) persistEditor(snapshot)
+        if (persistDraft) persistEditor(snapshot, historyChanged)
         moveHydrationJob?.cancel()
         analysisJob?.cancel()
         analysisJob = viewModelScope.launch {
@@ -316,11 +332,22 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun persistEditor(snapshot: AnalyzerUiState) {
+    private fun persistEditor(
+        snapshot: AnalyzerUiState,
+        historyChanged: Boolean = false,
+        includeLibrary: Boolean = false,
+        deletedId: String? = null
+    ) {
         viewModelScope.launch {
-            storage.saveActiveDraft(ActiveDraftSnapshot(
-                snapshot.activeTeamId, snapshot.teamName, snapshot.activeRegulation.id, snapshot.members
-            ))
+            try {
+                storage.saveWorkspace(
+                    snapshot.draftSnapshot(), snapshot.history.takeIf { historyChanged },
+                    snapshot.savedTeams.takeIf { includeLibrary }, deletedId
+                )
+            } catch (_: java.io.IOException) {
+                _uiState.update { it.copy(undoVersionId = null,
+                    snackbarMessage = "Enregistrement impossible. Vérifie l’espace disponible.") }
+            }
         }
     }
 
@@ -337,7 +364,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         val rules = current.display.defaultFormatId?.let { resolveRegulation(it, current.customRegulation) }
             ?: current.activeRegulation
         aiAuditJob?.cancel()
-        updateAndRecompute { state ->
+        updateAndRecompute(newDraft = true) { state ->
             state.copy(
                 showWelcomeHub = false,
                 activeTab = NavTab.TEAM,
@@ -434,8 +461,8 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
     fun loadSavedTeam(team: SavedTeam) {
         aiAuditJob?.cancel()
-        val reg = resolveRegulation(team.regulationId, _uiState.value.customRegulation)
-        updateAndRecompute { state ->
+        val reg = team.customRules ?: resolveRegulation(team.regulationId, _uiState.value.customRegulation)
+        updateAndRecompute(newDraft = team.id.isBlank()) { state ->
             state.copy(
                 showWelcomeHub = false,
                 activeTab = NavTab.TEAM,
@@ -466,6 +493,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
         val previous = state.savedTeams.getOrNull(existingIdx)
         val teamObj = SavedTeam(
+            customRules = state.activeRegulation.takeIf { it.id == "custom" },
             pinned = reuseExisting && previous?.pinned == true,
             coverUid = previous?.coverUid?.takeIf { id -> state.members.any { it.uid == id } },
             savedScore = state.analysis.scores.overall.takeIf { state.members.isNotEmpty() && !state.isAnalyzing },
@@ -485,13 +513,14 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         _uiState.update {
             it.copy(
                 activeTeamId = teamObj.id,
+                histories = it.historyForSave(targetId),
+                undoVersionId = null,
                 teamName = cleanName,
                 savedTeams = nextList,
                 snackbarMessage = if (forceNewCopy) "Copie enregistrée : $cleanName" else "Équipe sauvegardée localement."
             )
         }
-        viewModelScope.launch { storage.saveTeams(nextList) }
-        persistEditor(_uiState.value)
+        persistEditor(_uiState.value, historyChanged = true, includeLibrary = true)
     }
 
     fun duplicateSavedTeam(teamId: String) {
@@ -540,12 +569,13 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { state ->
             state.copy(
                 savedTeams = nextList,
-                activeTeamId = if (state.activeTeamId == teamId) "" else state.activeTeamId,
+                activeTeamId = if (wasActive) "" else state.activeTeamId,
+                histories = if (wasActive) state.histories - teamId - "" else state.histories - teamId,
+                undoVersionId = null,
                 snackbarMessage = "Équipe supprimée."
             )
         }
-        viewModelScope.launch { storage.saveTeams(nextList) }
-        if (wasActive) persistEditor(_uiState.value)
+        persistEditor(_uiState.value, historyChanged = wasActive, includeLibrary = true, deletedId = teamId)
     }
 
     fun addOrReplacePokemonBySlug(slug: String, replaceIndex: Int? = null) {
@@ -746,7 +776,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         } else {
             "${members.size} Pokémon importés • ${unresolved.size} non résolu(s) : ${unresolved.joinToString { it.rawName }}"
         }
-        updateAndRecompute { state ->
+        updateAndRecompute(newDraft = true) { state ->
             state.copy(
                 showWelcomeHub = false,
                 activeTab = NavTab.TEAM,
@@ -786,7 +816,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
         }
         val (name, regId, members) = decoded
         val reg = resolveRegulation(regId, _uiState.value.customRegulation)
-        updateAndRecompute { state ->
+        updateAndRecompute(newDraft = true) { state ->
             state.copy(
                 showWelcomeHub = false,
                 activeTab = NavTab.TEAM,
@@ -838,7 +868,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 }
                 return@launch
             }
-            updateAndRecompute { state ->
+            updateAndRecompute(newDraft = true) { state ->
                 state.copy(
                     showWelcomeHub = false,
                     activeTab = NavTab.TEAM,
@@ -861,50 +891,21 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
     /**
      * Applies a micro-adjustment safely: NEVER pads with duplicate "Protect" moves!
      */
-    fun applyMicroAdjustment(adj: MicroAdjustment) {
-        updateAndRecompute { state ->
-            val updated = state.members.map { m ->
-                if (m.uid != adj.memberUid) return@map m
-                when (adj.kind) {
-                    AdjustmentKind.TERA_TYPE -> {
-                        val t = PokemonType.fromString(adj.newValue) ?: m.teraType
-                        m.copy(teraType = t)
-                    }
-                    AdjustmentKind.ITEM -> m.copy(item = adj.newValue)
-                    AdjustmentKind.MOVE -> {
-                        val list = m.moves.toMutableList()
-                        val alreadyHas = list.any { it.equals(adj.newValue, ignoreCase = true) }
-                        if (!alreadyHas) {
-                            if (list.size < 4) {
-                                list.add(adj.newValue)
-                            } else {
-                                list[adj.replaceMoveIndex.coerceIn(0, list.lastIndex)] = adj.newValue
-                            }
-                        }
-                        m.copy(moves = list)
-                    }
-                }
-            }
-            state.copy(
-                members = updated,
-                aiAuditState = AiAuditState.Idle,
-                snackbarMessage = "Ajustement appliqué : ${adj.titleFr}"
-            )
-        }
+    private fun commitAdvice(transform: (AnalyzerUiState) -> AnalyzerUiState) {
+        val current = _uiState.value
+        val next = transform(current)
+        if (next === current) return
+        aiAuditJob?.cancel()
+        _uiState.value = next
+        scheduleAnalysisAndDraftPersist(persistDraft = true, historyChanged = true)
+        if (current.activeRegulation != next.activeRegulation) refreshMetaStats(forceRefresh = false)
     }
 
-    fun applyReplacement(candidate: ReplacementCandidate) {
-        updateAndRecompute { state ->
-            val list = state.members.map { m ->
-                if (m.uid == candidate.replaceMemberUid) candidate.candidateMember else m
-            }
-            state.copy(
-                members = list,
-                aiAuditState = AiAuditState.Idle,
-                snackbarMessage = "${candidate.replaceMemberNameFr} remplacé par ${candidate.candidateMember.species.nameFr}."
-            )
-        }
-    }
+    fun applyMicroAdjustment(adj: MicroAdjustment) = commitAdvice { it.withAdjustment(adj) }
+
+    fun applyReplacement(candidate: ReplacementCandidate) = commitAdvice { it.withReplacement(candidate) }
+
+    fun restoreVersion(id: String) = commitAdvice { it.withRestoredVersion(id, ::resolveRegulation) }
 
     fun runAiStrategicAudit() {
         val state = _uiState.value
@@ -1004,7 +1005,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 val (blueprint, validated) = acceptedResult
-                updateAndRecompute { state ->
+                updateAndRecompute(newDraft = true) { state ->
                     state.copy(
                         showWelcomeHub = false,
                         activeTab = NavTab.TEAM,
@@ -1054,6 +1055,6 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearSnackbar() {
-        _uiState.update { it.copy(snackbarMessage = null) }
+        _uiState.update { it.copy(snackbarMessage = null, undoVersionId = null) }
     }
 }

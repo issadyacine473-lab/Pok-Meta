@@ -1,6 +1,18 @@
-# PokéMeta 2.3.2 pour Android
+# PokéMeta 2.4 pour Android
 
-Ce dépôt contient le projet Android natif en Kotlin et Jetpack Compose. Ouvrir dans Android Studio le dossier qui contient `settings.gradle.kts`. La configuration de compilation cible Android 36.1 et le projet inclut le wrapper Gradle. La version 2.3.2 porte le code 7. Vérifier ce numéro avant une publication si une version plus récente a déjà été distribuée.
+Ce dépôt contient le projet Android natif en Kotlin et Jetpack Compose. Ouvrir dans Android Studio le dossier qui contient `settings.gradle.kts`. La configuration de compilation cible Android 36.1 et le projet inclut le wrapper Gradle. La version 2.4 porte le code 8. Vérifier ce numéro avant une publication si une version plus récente a déjà été distribuée.
+
+## Conseils et historique
+
+Dans **Analyse → Conseils**, toucher une proposition pour comparer les Pokémon, les scores et les menaces avant et après le remplacement. La simulation utilise le format et les conditions de combat actuels. Une menace peut s’aggraver même si le nombre total de menaces critiques diminue. La fiche détaille ces changements par adversaire.
+
+**Remplacer dans le brouillon** applique le conseil. **Annuler** ouvre une confirmation. L’icône d’historique dans **Équipe** et **Conseils** permet de retrouver les cinq derniers états précédant un remplacement conseillé, un ajustement appliqué ou une restauration. Les modifications manuelles seules ne créent pas de version.
+
+Restaurer une version remplace tout le brouillon, avec son nom, son format et ses Pokémon dans leur ordre d’origine. Les modifications manuelles faites depuis le conseil sont aussi remplacées. Le brouillon actuel rejoint l’historique pour permettre un retour. Utiliser **Sauvegarder** pour mettre à jour l’équipe dans la bibliothèque.
+
+L’historique est propre à chaque équipe et au brouillon en cours. Un brouillon sauvegardé pour la première fois conserve ses versions. Commencer un autre brouillon après avoir abandonné une équipe non enregistrée efface son historique. Importer une équipe ou créer une équipe depuis un modèle démarre un historique vide. Supprimer une équipe supprime aussi ses versions.
+
+Les calculs et les versions fonctionnent hors ligne. DataStore conserve les versions localement avec le brouillon. Les liens partagés et les publications ne contiennent pas l’historique. Une installation existante démarre avec un historique vide et conserve ses équipes et son brouillon.
 
 ## Protection des équipes
 
@@ -44,6 +56,6 @@ Conserver la clé de publication existante dans l’environnement de signature. 
 
 Avant diffusion, vérifier sur téléphone la connexion Google, la lecture du profil et de la communauté, la déconnexion et le mode invité. Vérifier les règles Firestore dans un environnement isolé avant toute modification du serveur.
 
-L’APK local 2.3.2 conserve le suffixe `.preview` de la version locale 2.3.1. Il fonctionne sans client Firebase. Pour reproduire cette variante dans une copie sans configuration Firebase, utiliser `./gradlew -I gradle/local-apk.gradle :app:assembleLocal` avec le trousseau local déjà présent. La variante est non débogable et utilise la clé de développement locale. La variante de publication conserve son propre identifiant et sa propre signature. Android sépare leurs données.
+L’APK local 2.4 conserve le suffixe `.preview` de la version locale 2.3.2. Il fonctionne sans client Firebase. Pour reproduire cette variante dans une copie sans configuration Firebase, utiliser `./gradlew -I gradle/local-apk.gradle :app:assembleLocal` avec le trousseau local déjà présent. La variante est non débogable et utilise la clé de développement locale. La variante de publication conserve son propre identifiant et sa propre signature. Android sépare leurs données.
 
 Les tests automatisés du projet se lancent avec `./gradlew :app:testDebugUnitTest`. Ils ne nécessitent aucune donnée de production.

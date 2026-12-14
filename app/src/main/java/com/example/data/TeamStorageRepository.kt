@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,12 +19,14 @@ data class ActiveDraftSnapshot(
     val activeTeamId: String,
     val activeTeamName: String,
     val regulationId: String,
-    val members: List<TeamMember>
+    val members: List<TeamMember>,
+    val customRules: RegulationRuleset? = null
 )
 
 class TeamStorageRepository(private val context: Context) {
 
     private object Keys {
+        fun history(teamId: String) = stringPreferencesKey("team_history_v1_" + teamId)
         val SAVED_TEAMS_JSON_V1 = stringPreferencesKey("saved_teams_json_v1")
         val SAVED_TEAMS_JSON_V2 = stringPreferencesKey("saved_teams_json_v2")
         val ACTIVE_DRAFT_JSON_V2 = stringPreferencesKey("active_draft_json_v2")
@@ -82,6 +86,38 @@ class TeamStorageRepository(private val context: Context) {
             } else {
                 prefs[Keys.ACTIVE_DRAFT_JSON_V2] = serializeDraftSnapshot(snapshot)
             }
+        }
+    }
+
+    suspend fun loadHistories(teamIds: Set<String>): Map<String, List<TeamVersion>> = withContext(Dispatchers.Default) {
+        val prefs = context.pokeMetaDataStore.data.first()
+        buildMap {
+            for (id in teamIds) {
+                val raw = prefs[Keys.history(id)] ?: continue
+                val versions = TeamHistory.decode(id, raw)
+                if (versions.isNotEmpty()) put(id, versions)
+            }
+        }
+    }
+
+    // DataStore commits the draft and its restore points in a single transaction.
+    // The empty key is reserved for the one unsaved draft. Never reuse it across imports.
+    suspend fun saveWorkspace(
+        snapshot: ActiveDraftSnapshot,
+        history: List<TeamVersion>?,
+        library: List<SavedTeam>? = null,
+        deletedId: String? = null
+    ) {
+        context.pokeMetaDataStore.edit { prefs ->
+            val owner = snapshot.activeTeamId
+            prefs[Keys.ACTIVE_DRAFT_JSON_V2] = serializeDraftSnapshot(snapshot)
+            if (owner.isNotEmpty()) prefs.remove(Keys.history(""))
+            if (history != null) {
+                if (history.isEmpty()) prefs.remove(Keys.history(owner))
+                else prefs[Keys.history(owner)] = TeamHistory.encode(history)
+            }
+            if (library != null) prefs[Keys.SAVED_TEAMS_JSON_V2] = serializeSavedTeamsToJson(library)
+            if (deletedId != null) prefs.remove(Keys.history(deletedId))
         }
     }
 
@@ -374,6 +410,7 @@ class TeamStorageRepository(private val context: Context) {
                 obj.put("id", team.id)
                 obj.put("name", team.name)
                 obj.put("regulationId", team.regulationId)
+                team.customRules?.let { obj.put("customRules", it.toJsonString()) }
                 obj.put("archetypeTag", team.archetypeTag)
                 obj.put("pinned", team.pinned)
                 obj.put("coverUid", team.coverUid)
@@ -408,6 +445,7 @@ class TeamStorageRepository(private val context: Context) {
                         id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
                         name = obj.optString("name", "Équipe"),
                         regulationId = obj.optString("regulationId", RegulationsCatalog.DEFAULT_REGULATION_ID),
+                        customRules = readCustomRules(obj),
                         archetypeTag = obj.optString("archetypeTag", "Custom"),
                         members = members,
                         pinned = obj.optBoolean("pinned"),
@@ -421,12 +459,18 @@ class TeamStorageRepository(private val context: Context) {
             }
         }
 
+        private fun readCustomRules(obj: JSONObject): RegulationRuleset? =
+            if (obj.optString("regulationId") == "custom" && obj.has("customRules")) {
+                RegulationRuleset.fromJsonString(obj.getString("customRules"), RegulationsCatalog.DEFAULT_CUSTOM)
+            } else null
+
         fun serializeDraftSnapshot(snapshot: ActiveDraftSnapshot): String {
             val obj = JSONObject()
             obj.put("schemaVersion", 2)
             obj.put("activeTeamId", snapshot.activeTeamId)
             obj.put("activeTeamName", snapshot.activeTeamName)
             obj.put("regulationId", snapshot.regulationId)
+            snapshot.customRules?.let { obj.put("customRules", it.toJsonString()) }
             val mArr = JSONArray()
             snapshot.members.forEach { mArr.put(serializeMember(it)) }
             obj.put("members", mArr)
@@ -443,6 +487,7 @@ class TeamStorageRepository(private val context: Context) {
                 }
                 ActiveDraftSnapshot(
                     activeTeamId = obj.optString("activeTeamId", ""),
+                    customRules = readCustomRules(obj),
                     activeTeamName = obj.optString("activeTeamName", "Nouvelle équipe"),
                     regulationId = obj.optString("regulationId", RegulationsCatalog.DEFAULT_REGULATION_ID),
                     members = members

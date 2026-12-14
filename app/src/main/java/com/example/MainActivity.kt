@@ -256,6 +256,8 @@ fun PokeMetaApp(
     var coverFor by remember { mutableStateOf<SavedTeam?>(null) }
     var sharingTeam by remember { mutableStateOf<SavedTeam?>(null) }
     var pendingReplacement by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var historyOpen by rememberSaveable(state.activeTeamId) { mutableStateOf(false) }
+    var restoreId by rememberSaveable(state.activeTeamId) { mutableStateOf<String?>(null) }
     val screenStates = rememberSaveableStateHolder()
     val library = remember(state.savedTeams) { TeamLibrary(state.savedTeams) }
     val homeList = rememberLazyListState()
@@ -338,11 +340,26 @@ fun PokeMetaApp(
         }
     }
 
-    LaunchedEffect(state.snackbarMessage) {
-        val msg = state.snackbarMessage
-        if (msg != null) {
-            snackbarHostState.showSnackbar(msg)
-            viewModel.clearSnackbar()
+    LaunchedEffect(state.snackbarMessage, state.undoVersionId) {
+        val msg = state.snackbarMessage ?: return@LaunchedEffect
+        val versionId = state.undoVersionId
+        val result = snackbarHostState.showSnackbar(
+            message = msg,
+            actionLabel = if (versionId != null) "Annuler" else null,
+            duration = if (versionId != null) SnackbarDuration.Long else SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed && versionId != null) restoreId = versionId
+        viewModel.clearSnackbar()
+    }
+
+    if (historyOpen) {
+        TeamHistorySheet(state, onDismiss = { historyOpen = false }, onSelect = { restoreId = it })
+    }
+    state.history.firstOrNull { it.id == restoreId }?.let { version ->
+        RestoreTeamDialog(state, version, onDismiss = { restoreId = null }) {
+            restoreId = null
+            historyOpen = false
+            viewModel.restoreVersion(version.id)
         }
     }
 
@@ -396,6 +413,7 @@ fun PokeMetaApp(
                             onOpenImportExport = { showImportExport = true },
                             onOpenShare = { showShareDialog = true },
                             onOpenSaveTeam = { showSaveDialog = true },
+                            onOpenHistory = { historyOpen = true },
                             onOpenSavedTeamsList = { panel = Panel.LIBRARY },
                             onOpenCustomRuleset = { showCustomRulesetDialog = true },
                             onStartNewEmptyTeam = { shortcut(Shortcut.NEW) },
@@ -468,6 +486,7 @@ fun PokeMetaApp(
                                     NavTab.RECOMMENDATIONS -> RecommendationsScreen(
                                         state = state,
                                         onApplyMicroAdjustment = viewModel::applyMicroAdjustment,
+                                        onOpenHistory = { historyOpen = true },
                                         onApplyReplacement = viewModel::applyReplacement
                                     )
 

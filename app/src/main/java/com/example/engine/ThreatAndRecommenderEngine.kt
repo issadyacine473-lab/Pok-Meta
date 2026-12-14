@@ -80,7 +80,8 @@ data class ReplacementCandidate(
     val beforeScores: TeamScores,
     val afterScores: TeamScores,
     val criticalThreatsBefore: Int,
-    val criticalThreatsAfter: Int
+    val criticalThreatsAfter: Int,
+    val threatChanges: List<ThreatChange> = emptyList()
 )
 
 data class FullCompetitiveAnalysis(
@@ -210,7 +211,7 @@ object ThreatAndRecommenderEngine {
                 battleContext = battleContext,
                 legalMeta = legalMeta,
                 currentScores = scores,
-                currentCriticalCount = threats.count { it.severity == ThreatSeverity.CRITICAL }
+                currentThreats = threats
             )
         } else {
             emptyList<ReplacementCandidate>() to emptyList()
@@ -575,7 +576,7 @@ object ThreatAndRecommenderEngine {
             }
             if (critWeakHits > 0) {
                 score -= critWeakHits * 14
-                reasons.add("aggrave $critWeakHits faiblesse(s) critique(s)")
+                reasons.add(if (critWeakHits == 1) "accentue une faiblesse critique" else "accentue $critWeakHits faiblesses critiques")
             }
 
             val top15 = threats.take(15)
@@ -738,8 +739,10 @@ object ThreatAndRecommenderEngine {
         battleContext: BattleContext,
         legalMeta: List<MetaThreatEntry>,
         currentScores: TeamScores,
-        currentCriticalCount: Int
+        currentThreats: List<ThreatAssessment>
     ): Pair<List<ReplacementCandidate>, List<ReplacementCandidate>> {
+        val baseline = currentThreats.associateBy { it.entry.slug }
+        val currentCriticalCount = currentThreats.count { it.severity == ThreatSeverity.CRITICAL }
         val replaceIdx = members.indexOfFirst { it.uid == replaceUid }
         if (replaceIdx == -1) return emptyList<ReplacementCandidate>() to emptyList()
         val replacedMember = members[replaceIdx]
@@ -798,28 +801,18 @@ object ThreatAndRecommenderEngine {
             val trialScores = computeScores(trialTeam, trialVal, trialAff, trialSpd, trialThreats, legalMeta)
             val critAfter = trialThreats.count { it.severity == ThreatSeverity.CRITICAL }
 
-            val deltaDef = trialScores.defense - currentScores.defense
-            val deltaOff = trialScores.offense - currentScores.offense
-            val deltaCrit = currentCriticalCount - critAfter
-            val rationale = buildString {
-                if (deltaCrit == 1) append("Une menace critique en moins. ")
-                if (deltaCrit > 1) append("$deltaCrit menaces critiques en moins. ")
-                if (deltaDef > 0) append("Défense +$deltaDef. ")
-                if (deltaOff > 0) append("Offense +$deltaOff. ")
-                if (isEmpty()) append("Apporte le rôle ${SpeedEngine.detectRoles(candidateMember).joinToString("/") { it.labelFr }} en ${regulation.shortName}.")
-            }
-
             return ReplacementCandidate(
                 isAntiMeta = entry.isAntiMetaPick || entry.usagePercent < 15.0,
                 replaceMemberUid = replacedMember.uid,
                 replaceMemberNameFr = replacedMember.species.nameFr,
                 candidateMember = candidateMember,
                 usagePercent = entry.usagePercent,
-                rationaleFr = rationale.trim(),
+                rationaleFr = replacementSummary(currentScores, trialScores, currentCriticalCount, critAfter),
                 beforeScores = currentScores,
                 afterScores = trialScores,
                 criticalThreatsBefore = currentCriticalCount,
-                criticalThreatsAfter = critAfter
+                criticalThreatsAfter = critAfter,
+                threatChanges = compareThreats(baseline, trialThreats)
             )
         }
 

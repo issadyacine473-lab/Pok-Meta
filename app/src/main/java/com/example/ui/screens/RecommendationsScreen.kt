@@ -1,30 +1,26 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.PokemonDatabase
 import com.example.engine.MicroAdjustment
 import com.example.engine.ReplacementCandidate
-import com.example.model.PokemonType
-import com.example.ui.components.PokeMetaBentoCard
+import com.example.model.TeamMember
+import com.example.ui.components.FormatLogo
 import com.example.ui.components.PokemonSprite
-import com.example.ui.components.TypeBadge
-import com.example.ui.components.UberPrimaryButton
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
 
@@ -32,447 +28,146 @@ import com.example.viewmodel.AnalyzerUiState
 fun RecommendationsScreen(
     state: AnalyzerUiState,
     onApplyMicroAdjustment: (MicroAdjustment) -> Unit,
-    onApplyReplacement: (ReplacementCandidate) -> Unit
+    onApplyReplacement: (ReplacementCandidate) -> Unit,
+    onOpenHistory: () -> Unit = {}
 ) {
-    val colors = PokeMetaTheme.colors
+    val c = PokeMetaTheme.colors
     val analysis = state.analysis
-    var pending by remember(state.members, state.activeRegulation) { mutableStateOf<ReplacementCandidate?>(null) }
-    pending?.let { swap ->
-        val source = state.members.find { it.uid == swap.replaceMemberUid }
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            title = { Text("Confirmer le remplacement ?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("${swap.replaceMemberNameFr} → ${swap.candidateMember.species.nameFr}",
-                        style = MaterialTheme.typography.titleMedium)
-                    Text("Score global   ${swap.beforeScores.overall} → ${swap.afterScores.overall}")
-                    MetricBar(swap.beforeScores.overall / 100f, colors.textSecondary, Modifier.fillMaxWidth())
-                    MetricBar(swap.afterScores.overall / 100f, colors.electricGreen, Modifier.fillMaxWidth())
-                    Text("Menaces critiques   ${swap.criticalThreatsBefore} → ${swap.criticalThreatsAfter}")
-                    Text("Le changement sera appliqué à ton brouillon.", color = colors.textSecondary)
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = source?.isLocked == false && !state.isAnalyzing,
-                    onClick = { pending = null; onApplyReplacement(swap) }) { Text("Remplacer") }
-            },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("Annuler") } }
-        )
+    val source = state.members.find { it.uid == analysis.weakestLinkUid }
+    val candidates = analysis.metaReplacements + analysis.antiMetaReplacements
+    // Re-resolve a visible suggestion after a background refresh. Never apply an old simulation.
+    var selected by remember(state.members, state.activeRegulation) { mutableStateOf<String?>(null) }
+    val selectedCandidate = candidates.find { it.candidateMember.species.slug == selected }
+    if (source != null && selectedCandidate != null) {
+        ComparisonSheet(source, selectedCandidate, state, onDismiss = { selected = null }) {
+            selected = null
+            onApplyReplacement(selectedCandidate)
+        }
     }
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("recommendations_screen"),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().testTag("recommendations_screen"),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item("focus") {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (source != null) {
+                    MemberArt(source, state, 56)
+                    Column(Modifier.weight(1f)) {
+                        Text("À renforcer", color = c.mauve, style = MaterialTheme.typography.labelLarge)
+                        Text(source.species.nameFr, color = c.textPrimary, style = MaterialTheme.typography.headlineSmall)
+                    }
+                } else {
+                    Text("Conseils", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                }
+                HistoryButton(onOpenHistory, Modifier.background(c.surfaceCard, PillShape))
+            }
+            if (source != null) {
+                Text(analysis.weakestLinkReasonFr.orEmpty(), Modifier.padding(top = 6.dp),
+                    color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         if (state.members.isEmpty()) {
             emptyAnalysis()
             return@LazyColumn
         }
-        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
-            return@LazyColumn
-        }
-        // 1. Targeted Micro-Adjustments
-        item {
-            PokeMetaBentoCard(
-                contentPadding = PaddingValues(16.dp),
-                borderColor = colors.hairline
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = colors.electricGreenSoft,
-                        modifier = Modifier.size(30.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.AutoFixHigh,
-                                contentDescription = null,
-                                tint = colors.electricGreen,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = "Ajustements",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = colors.textPrimary
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-
-                if (analysis.microAdjustments.isEmpty()) {
-                    Surface(
-                        shape = SoftChipShape,
-                        color = colors.legalSoft,
-                        border = BorderStroke(0.8.dp, colors.legal.copy(alpha = 0.35f))
-                    ) {
-                        Text(
-                            text = "Aucun ajustement requis.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.electricGreenOnSoft,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        analysis.microAdjustments.forEach { adj ->
-                            Surface(
-                                shape = BentoSubCardShape,
-                                color = colors.surfaceSubtle,
-                                border = BorderStroke(0.9.dp, colors.hairline)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Surface(
-                                            shape = PillShape,
-                                            color = colors.mauveSoft
-                                        ) {
-                                            Text(
-                                                text = adj.kind.labelFr,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = colors.mauveOnSoft,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                        Text(
-                                            text = adj.titleFr,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = colors.textPrimary
-                                        )
-                                        Text(
-                                            text = adj.rationaleFr,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = colors.textSecondary
-                                        )
-                                    }
-                                    Button(
-                                        onClick = { onApplyMicroAdjustment(adj) },
-                                        shape = UberButtonShape,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colors.buttonPrimaryBg,
-                                            contentColor = colors.buttonPrimaryFg
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            text = "Appliquer",
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. Weakest Link Identification
-        if (analysis.weakestLinkNameFr != null) {
+        if (state.isAnalyzing && source == null) return@LazyColumn
+        if (candidates.isEmpty() && analysis.microAdjustments.isEmpty()) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = BentoCardShape,
-                    color = colors.watchSoft
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.watch.copy(alpha = 0.10f),
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Outlined.TrackChanges,
-                                    contentDescription = null,
-                                    tint = colors.watch,
-                                    modifier = Modifier.size(21.dp)
-                                )
+                Text(if (state.members.all { it.isLocked }) "Déverrouille un Pokémon pour obtenir des conseils."
+                    else "Aucun changement proposé pour cette équipe.", color = c.textSecondary)
+            }
+        }
+        if (analysis.metaReplacements.isNotEmpty()) {
+            item("meta") {
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Remplaçants méta", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    FormatLogo(state.activeRegulation.id, Modifier.size(20.dp))
+                    Text(state.activeRegulation.shortName, Modifier.padding(start = 5.dp),
+                        color = c.textSecondary, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            items(analysis.metaReplacements, key = { "meta_${it.candidateMember.species.slug}" }) { item ->
+                ReplacementCard(item, state) { selected = item.candidateMember.species.slug }
+            }
+        }
+        if (analysis.microAdjustments.isNotEmpty()) {
+            item("adjustments") {
+                Text("Ajustements", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleLarge)
+                Column(Modifier.padding(top = 10.dp).background(c.surfaceCard, BentoCardShape).padding(16.dp)) {
+                    analysis.microAdjustments.forEachIndexed { index, adj ->
+                        if (index != 0) HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.hairline)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(adj.titleFr, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = { onApplyMicroAdjustment(adj) },
+                                enabled = !state.isAnalyzing && state.members.any { it.uid == adj.memberUid && !it.isLocked }) {
+                                Text("Appliquer", color = c.electricGreen)
                             }
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "À renforcer · ${analysis.weakestLinkNameFr}",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = colors.mauveOnSoft
-                            )
-                            Text(
-                                text = analysis.weakestLinkReasonFr.orEmpty(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textPrimary
-                            )
-                        }
+                        Text(adj.rationaleFr, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                     }
                 }
             }
         }
-
-        // 3. Top 3 Meta Replacements (100% legal)
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Remplaçants méta",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = colors.textPrimary
-                )
-                Surface(
-                    shape = PillShape,
-                    color = colors.mauveSoft
-                ) {
-                    Text(
-                        text = state.activeRegulation.shortName,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = colors.mauveOnSoft,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+        if (analysis.antiMetaReplacements.isNotEmpty()) {
+            item("anti") {
+                Text("Choix anti-méta", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleLarge)
             }
-        }
-        items(analysis.metaReplacements, key = { "meta_${it.candidateMember.species.slug}" }) { rep ->
-            ReplacementCard(
-                rep = rep,
-                state = state,
-                onApply = { pending = rep }
-            )
-        }
-
-        // 4. Top 3 Anti-Meta Replacements (100% legal)
-        item {
-            Spacer(Modifier.height(2.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Choix anti-méta",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = colors.textPrimary
-                )
-                Surface(
-                    shape = PillShape,
-                    color = colors.electricGreenSoft
-                ) {
-                    Text(
-                        text = "Contre Top 15",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = colors.electricGreenOnSoft,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+            items(analysis.antiMetaReplacements, key = { "anti_${it.candidateMember.species.slug}" }) { item ->
+                ReplacementCard(item, state) { selected = item.candidateMember.species.slug }
             }
-        }
-        items(analysis.antiMetaReplacements, key = { "anti_${it.candidateMember.species.slug}" }) { rep ->
-            ReplacementCard(
-                rep = rep,
-                state = state,
-                onApply = { pending = rep }
-            )
-        }
-
-        item { Spacer(Modifier.height(20.dp)) }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ReplacementCard(
-    rep: ReplacementCandidate,
-    state: AnalyzerUiState,
-    onApply: () -> Unit
-) {
-    val colors = PokeMetaTheme.colors
-    val tagBg = if (rep.isAntiMeta) colors.electricGreenSoft else colors.mauveSoft
-    val tagFg = if (rep.isAntiMeta) colors.electricGreenOnSoft else colors.mauveOnSoft
-    val sp = rep.candidateMember.species
-    val primaryType = sp.types.firstOrNull() ?: PokemonType.NORMAL
-
-    val deltaDef = rep.afterScores.defense - rep.beforeScores.defense
-    val deltaOff = rep.afterScores.offense - rep.beforeScores.offense
-    val deltaSyn = rep.afterScores.synergy - rep.beforeScores.synergy
-    val deltaCrit = rep.criticalThreatsAfter - rep.criticalThreatsBefore
-
-    PokeMetaBentoCard(
-        contentPadding = PaddingValues(0.dp),
-        borderColor = colors.hairline
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp)
-        ) {
-            val compact = maxWidth < 296.dp
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
-            ) {
-                PokemonSprite(
-                    pokemonId = sp.id,
-                    contentDescription = sp.nameFr,
-                    primaryType = primaryType,
-                    spriteMode = state.spriteMode,
-                    shiny = state.shinyEnabled,
-                    size = if (compact) 54.dp else 72.dp,
-                    heldItem = rep.candidateMember.item,
-                    showWatermark = true
-                )
-
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = sp.nameFr,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = colors.textPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Surface(
-                            shape = PillShape,
-                            color = tagBg
-                        ) {
-                            Text(
-                                text = "${rep.usagePercent.toString().replace('.', ',')} %",
-                                style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
-                                color = tagFg,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            sp.types.forEach { TypeBadge(it, compact = true) }
-                        }
-                        Text(
-                            text = "${PokemonDatabase.translateAbilityToFr(rep.candidateMember.ability)} · ${PokemonDatabase.translateItemToFr(rep.candidateMember.item)}",
-                            modifier = Modifier.align(Alignment.CenterVertically),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                        )
-                    }
-
-                    Text(
-                        text = "À la place de ${rep.replaceMemberNameFr} · ${rep.rationaleFr}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textPrimary
-                    )
-                }
-            }
-        }
-
-        Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
-            // Before / After numeric comparator strip
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                DeltaChip("DÉF", rep.beforeScores.defense, rep.afterScores.defense, deltaDef, Modifier.weight(1f))
-                DeltaChip("OFF", rep.beforeScores.offense, rep.afterScores.offense, deltaOff, Modifier.weight(1f))
-                DeltaChip("SYN", rep.beforeScores.synergy, rep.afterScores.synergy, deltaSyn, Modifier.weight(1f))
-                DeltaChip(
-                    label = "CRIT",
-                    before = rep.criticalThreatsBefore,
-                    after = rep.criticalThreatsAfter,
-                    delta = deltaCrit,
-                    modifier = Modifier.weight(1f),
-                    invertPositive = true
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            UberPrimaryButton(
-                text = "Voir la comparaison",
-                leadingIcon = Icons.Default.SwapHoriz,
-                onClick = onApply,
-                height = 48.dp,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }
 
 @Composable
-private fun DeltaChip(
-    label: String,
-    before: Int,
-    after: Int,
-    delta: Int,
-    modifier: Modifier = Modifier,
-    invertPositive: Boolean = false
-) {
-    val colors = PokeMetaTheme.colors
-    val isGood = if (invertPositive) delta < 0 else delta > 0
-    val isBad = if (invertPositive) delta > 0 else delta < 0
-    val deltaColor = when {
-        isGood -> colors.electricGreen
-        isBad -> colors.mauve
-        else -> colors.textSecondary
-    }
-    val prefix = if (delta > 0) "+" else ""
-    Surface(
-        modifier = modifier,
-        shape = SoftChipShape,
-        color = colors.surfaceSubtle
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
-            Text(
-                text = "$before→$after",
-                style = MonoSmallStyle.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.textPrimary
-            )
-            Text(
-                text = if (delta == 0) "=" else "$prefix$delta",
-                style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
-                color = deltaColor
-            )
+internal fun MemberArt(member: TeamMember, state: AnalyzerUiState, size: Int) {
+    PokemonSprite(
+        member.activeSpriteId, member.species.nameFr, member.activeTypes.first(),
+        state.spriteMode, state.shinyEnabled || member.isShiny, size = size.dp, clean = true
+    )
+}
+
+@Composable
+private fun ReplacementCard(rep: ReplacementCandidate, state: AnalyzerUiState, onDetails: () -> Unit) {
+    val c = PokeMetaTheme.colors
+    val member = rep.candidateMember
+    Column(Modifier.fillMaxWidth().clip(BentoCardShape).background(c.surfaceCard)
+        .clickable(onClickLabel = "Voir les détails", onClick = onDetails)
+        .testTag("compare_${member.species.slug}").padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MemberArt(member, state, 68)
+            Column(Modifier.weight(1f)) {
+                Text(member.species.nameFr, style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+                Text(listOf(PokemonDatabase.translateAbilityToFr(member.ability),
+                    PokemonDatabase.translateItemToFr(member.item)).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+            }
+        }
+        Text(rep.rationaleFr, Modifier.padding(top = 6.dp, bottom = 12.dp), color = c.textPrimary,
+            style = MaterialTheme.typography.bodyLarge)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val (metric, delta) = listOf(
+                "Défense" to rep.afterScores.defense - rep.beforeScores.defense,
+                "Attaque" to rep.afterScores.offense - rep.beforeScores.offense,
+                "Synergie" to rep.afterScores.synergy - rep.beforeScores.synergy,
+                "Score" to rep.afterScores.overall - rep.beforeScores.overall
+            ).maxBy { it.second }
+            if (delta != 0) {
+                val improved = delta > 0
+                Text("$metric ${if (improved) "+" else "−"}${kotlin.math.abs(delta)}",
+                    modifier = Modifier.background(if (improved) c.electricGreenSoft else c.mauveSoft, PillShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    color = if (improved) c.electricGreenOnSoft else c.mauveOnSoft,
+                    style = MaterialTheme.typography.labelMedium)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("Voir les détails", color = c.mauve, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = c.mauve)
         }
     }
 }

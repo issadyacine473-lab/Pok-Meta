@@ -63,7 +63,8 @@ fun TeamScreen(
     onOpenAiTeamBuilder: () -> Unit,
     onOpenPublishTeam: (() -> Unit)?,
     onDismissAiStrategy: () -> Unit,
-    onRefreshChampionsRegulation: () -> Unit
+    onRefreshChampionsRegulation: () -> Unit,
+    onOpenHistory: () -> Unit = {}
 ) {
     val colors = PokeMetaTheme.colors
     var showIssuesDetail by rememberSaveable { mutableStateOf(false) }
@@ -96,6 +97,7 @@ fun TeamScreen(
                         if (state.hasUnsavedChanges) append(" · Brouillon")
                     }, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                 }
+                HistoryButton(onOpenHistory)
                 IconButton(modifier = Modifier.testTag("btn_save_team"),
                     onClick = onOpenSaveTeam, enabled = state.members.isNotEmpty()) {
                     Icon(Icons.Outlined.BookmarkAdd, "Sauvegarder")

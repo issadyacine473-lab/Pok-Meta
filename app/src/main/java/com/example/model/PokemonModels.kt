@@ -442,7 +442,8 @@ data class SavedTeam(
     val lastModifiedEpochMs: Long = System.currentTimeMillis(),
     val pinned: Boolean = false,
     val coverUid: String? = null,
-    val savedScore: Int? = null
+    val savedScore: Int? = null,
+    val customRules: com.example.data.RegulationRuleset? = null
 ) {
     val cover: TeamMember? get() = members.firstOrNull { it.uid == coverUid } ?: members.firstOrNull()
 }
