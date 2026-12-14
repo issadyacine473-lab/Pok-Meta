@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.RegulationsCatalog
 import com.example.model.Appearance
 import com.example.model.DisplayOptions
 import com.example.model.NavTab
@@ -65,15 +64,17 @@ internal fun PokeMetaHeader(
                 PokeMetaBrand(style = state.display.logo)
             }
             Row(
-                Modifier.widthIn(max = 146.dp).heightIn(min = 48.dp)
+                Modifier.widthIn(max = if (compact) 108.dp else 148.dp).heightIn(min = 48.dp)
                     .clickable(role = Role.Button) { onPanel(Panel.RULES) }
                     .testTag("regulation_selector")
                     .wrapContentHeight().background(c.surfaceCard, PillShape)
                     .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                FormatLogo(state.activeRegulation.id, Modifier.size(19.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    if (largeText || compact) "Format" else state.activeRegulation.shortName,
+                    if (largeText || compact) "Format" else state.activeRegulation.headerLabel(),
                     Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.labelLarge, color = c.textPrimary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -316,34 +317,8 @@ internal fun Preferences(
         Option("Format en cours", Icons.Outlined.Sync, selected = options.defaultFormatId == null) {
             configure(options.copy(defaultFormatId = null))
         }
-        RegulationsCatalog.ALL_PRESETS.forEach { rules ->
-            val format = if (rules.isCustom) state.customRegulation else rules
-            Option(format.shortName, Icons.Outlined.SportsEsports, selected = options.defaultFormatId == format.id) {
-                configure(options.copy(defaultFormatId = format.id))
-            }
-        }
-    }
-}
-
-@Composable
-internal fun RegulationOptions(
-    state: AnalyzerUiState, onRefresh: () -> Unit, onSelect: (String) -> Unit, onCustom: () -> Unit
-) {
-    PanelColumn("Formats et règles") {
-        Text(state.activeRegulation.descriptionFr, style = MaterialTheme.typography.bodyLarge)
-        Option(
-            if (state.isRefreshingRegulation) "Actualisation…" else "Actualiser les règles Champions",
-            Icons.Outlined.Refresh, state.regulationSyncStatus.lastCheckedLabelFr
-        ) { if (!state.isRefreshingRegulation) onRefresh() }
-        HorizontalDivider(color = PokeMetaTheme.colors.hairline)
-        RegulationsCatalog.ALL_PRESETS.forEach { preset ->
-            val rules = if (preset.isCustom) state.customRegulation else preset
-            Option(
-                rules.nameFr, if (preset.isCustom) Icons.Outlined.Edit else Icons.Outlined.SportsEsports,
-                listOf(rules.formatFamily, "Niv. ${rules.defaultLevel}", rules.effectivePeriodFr)
-                    .filter { it.isNotBlank() }.joinToString(" · "),
-                state.activeRegulation.id == rules.id
-            ) { if (preset.isCustom) onCustom() else onSelect(rules.id) }
+        FormatChoices(state, options.defaultFormatId) { id ->
+            configure(options.copy(defaultFormatId = id))
         }
     }
 }

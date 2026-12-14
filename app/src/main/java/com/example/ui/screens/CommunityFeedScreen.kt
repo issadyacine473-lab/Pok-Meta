@@ -149,13 +149,16 @@ fun CommunityFeedScreen(
                             shape = PillShape,
                             color = if (active) colors.textPrimary else colors.surfaceSubtle
                         ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (active) colors.canvasBg else colors.textSecondary,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
-                            )
+                            Row(Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                if (id != "ALL") FormatLogo(id, Modifier.size(16.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (active) colors.canvasBg else colors.textSecondary,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }

@@ -41,6 +41,7 @@ import com.example.data.RegulationsCatalog
 import com.example.data.styleLabel
 import com.example.data.TeamStorageRepository
 import com.example.model.*
+import com.example.ui.components.FormatLogo
 import com.example.ui.components.PokemonSprite
 import com.example.ui.components.bounceClick
 import com.example.ui.theme.*
@@ -304,8 +305,12 @@ internal fun TeamCard(
                         Text(team.name, style = if (featured) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
                             fontSize = if (featured) 23.sp else 18.sp,
                             color = c.textPrimary, maxLines = if (featured) 3 else 2, overflow = TextOverflow.Ellipsis)
-                        Text(if (featured) "$format\n$style" else "$format · $style", color = if (featured) c.textPrimary else c.textSecondary,
-                            style = MaterialTheme.typography.bodyMedium, maxLines = if (featured) 3 else 2, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            FormatLogo(team.regulationId, Modifier.size(16.dp))
+                            Text(if (featured) format else "$format · $style", color = if (featured) c.textPrimary else c.textSecondary,
+                                style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (featured) Text(style, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
                         if (featured) {
                             Row(Modifier.padding(top = 6.dp).background(c.textPrimary, PillShape)
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
