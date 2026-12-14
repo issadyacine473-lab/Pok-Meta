@@ -86,7 +86,7 @@ suspend fun attemptAutoSignIn(activity: Activity): FirebaseUser? {
         Log.d(AUTH_TAG, "Silent sign-in dismissed.")
         null
     } catch (e: Exception) {
-        Log.w(AUTH_TAG, "Silent Google sign-in skipped: ${e.message}")
+        Log.w(AUTH_TAG, "Silent Google sign-in skipped")
         null
     }
 }
@@ -123,15 +123,15 @@ suspend fun onGoogleSignInClicked(activity: Activity): Result<FirebaseUser> {
     } catch (e: GetCredentialCancellationException) {
         Result.failure(IllegalStateException("Connexion Google annulée."))
     } catch (e: GetCredentialException) {
-        Log.e(AUTH_TAG, "CredentialManager Google Sign-In failed", e)
+        Log.e(AUTH_TAG, "CredentialManager Google Sign-In failed")
         Result.failure(
             IllegalStateException(
-                "Impossible de se connecter avec Google (${e.errorMessage ?: e.type}). Vérifiez qu'un compte Google est configuré sur l'appareil."
+                "Impossible de se connecter avec Google. Vérifiez qu'un compte Google est configuré sur l'appareil."
             )
         )
     } catch (e: Exception) {
-        Log.e(AUTH_TAG, "Firebase Google Sign-In failed", e)
-        Result.failure(e)
+        Log.e(AUTH_TAG, "Firebase Google Sign-In failed")
+        Result.failure(IllegalStateException("Connexion Google impossible. Réessaie plus tard."))
     }
 }
 
@@ -154,10 +154,10 @@ suspend fun signOutUser(context: Context) {
     withContext(NonCancellable) {
         runCatching {
             Firebase.auth.signOut()
-        }.onFailure { Log.w(AUTH_TAG, "Firebase signOut error: ${it.message}") }
+        }.onFailure { Log.w(AUTH_TAG, "Firebase signOut error") }
 
         runCatching {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
-        }.onFailure { Log.w(AUTH_TAG, "ClearCredentialState error: ${it.message}") }
+        }.onFailure { Log.w(AUTH_TAG, "ClearCredentialState error") }
     }
 }

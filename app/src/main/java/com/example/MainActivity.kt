@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -32,6 +33,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.ai.configureAppCheck
 import com.example.data.CommunityRepository
+import com.example.engine.ShowdownParser
 import com.example.firebase.authStateFlow
 import com.example.firebase.signOutUser
 import com.example.model.*
@@ -53,8 +55,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // STEP 1: Configure Firebase App Check with launch intent before any UI or Firebase calls
-        configureAppCheck(this, intent)
+        configureAppCheck(this)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
@@ -67,10 +68,8 @@ class MainActivity : ComponentActivity() {
             )
         )
 
-        val deepLinkTeamCode = intent?.dataString?.takeIf {
-            it.startsWith("pokemeta://team", ignoreCase = true) ||
-                it.startsWith("emeraldnav://team", ignoreCase = true)
-        }
+        val deepLinkTeamCode = intent?.takeIf { it.action == Intent.ACTION_VIEW }
+            ?.dataString?.takeIf(ShowdownParser::isTeamLink)
 
         setContent {
             val analyzerViewModel: AnalyzerViewModel = viewModel()
@@ -84,25 +83,24 @@ class MainActivity : ComponentActivity() {
             var linkHandled by rememberSaveable { mutableStateOf(false) }
             val pendingLink = deepLinkTeamCode?.takeIf { !linkHandled && state.libraryReady }
             if (pendingLink != null) {
-                if (state.hasUnsavedChanges) {
-                    AlertDialog(
-                        onDismissRequest = { linkHandled = true },
-                        title = { Text("Ouvrir cette équipe ?") },
-                        text = { Text("L’import remplacera ton brouillon actuel.") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                linkHandled = true
-                                analyzerViewModel.importShareLink(pendingLink)
-                            }) { Text("Importer") }
-                        },
-                        dismissButton = { TextButton(onClick = { linkHandled = true }) { Text("Annuler") } }
-                    )
-                } else {
-                    LaunchedEffect(pendingLink) {
-                        linkHandled = true
-                        analyzerViewModel.importShareLink(pendingLink)
-                    }
-                }
+                AlertDialog(
+                    onDismissRequest = { linkHandled = true },
+                    title = { Text("Importer cette équipe ?") },
+                    text = {
+                        Text(if (state.hasUnsavedChanges) {
+                            "Cette équipe provient d’un lien externe. L’import remplacera ton brouillon actuel."
+                        } else {
+                            "Cette équipe provient d’un lien externe. Elle sera ouverte dans un nouveau brouillon."
+                        })
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            linkHandled = true
+                            analyzerViewModel.importShareLink(pendingLink)
+                        }) { Text("Importer") }
+                    },
+                    dismissButton = { TextButton(onClick = { linkHandled = true }) { Text("Annuler") } }
+                )
             }
 
             LaunchedEffect(dark) {

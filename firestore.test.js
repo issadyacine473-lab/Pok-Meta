@@ -13,6 +13,7 @@ const {
   deleteDoc,
   collection,
   query,
+  limit,
   where,
   getDocs,
   writeBatch,
@@ -21,8 +22,8 @@ const {
   Timestamp,
 } = require("firebase/firestore");
 
-const PROJECT_ID = "pokemeta-rules-test";
-const DATABASE_ID = "ai-studio-android-pokemeta-096b6ea6-fe32-4d38-a2c2-a49b3254a2c4";
+// Tests use only the disposable local emulator and its default database.
+const PROJECT_ID = "demo-pokemeta";
 
 let testEnv;
 
@@ -74,7 +75,7 @@ describe("PokéMeta Firestore Security Rules", () => {
       projectId: PROJECT_ID,
       firestore: {
         host: "127.0.0.1",
-        port: 8085,
+        port: Number(process.env.POKEMETA_EMULATOR_PORT || 8085),
         rules: fs.readFileSync("firestore.rules", "utf8"),
       },
     });
@@ -91,17 +92,17 @@ describe("PokéMeta Firestore Security Rules", () => {
   });
 
   test("Unauthenticated users are denied on profiles, team_posts, comments, and catch-all", async () => {
-    const anonDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
+    const anonDb = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(anonDb, "profiles", "alice")));
     await assertFails(setDoc(doc(anonDb, "profiles", "alice"), makeProfile("alice")));
-    await assertFails(getDocs(query(collection(anonDb, "team_posts"), where("visibility", "==", "public"))));
+    await assertFails(getDocs(query(collection(anonDb, "team_posts"), where("visibility", "==", "public"), limit(60))));
     await assertFails(setDoc(doc(anonDb, "team_posts", "post_1"), makeTeamPost("alice")));
     await assertFails(getDoc(doc(anonDb, "unknown_collection", "doc_1")));
   });
 
-  test("Profiles: owner can create/update/read, other signed-in user can get but cannot edit or list all", async () => {
-    const aliceDb = testEnv.authenticatedContext("alice").firestore(DATABASE_ID);
-    const bobDb = testEnv.authenticatedContext("bob").firestore(DATABASE_ID);
+  test("Profiles: owner can create/update/read, other users cannot read, edit or list profiles", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
 
     // Valid creation (with trainer sprite)
     await assertSucceeds(setDoc(doc(aliceDb, "profiles", "alice"), makeProfile("alice")));
@@ -135,18 +136,22 @@ describe("PokéMeta Firestore Security Rules", () => {
       })
     );
 
-    // Bob can read Alice's public profile via get(), but cannot overwrite or list all profiles
-    await assertSucceeds(getDoc(doc(bobDb, "profiles", "alice")));
+    await assertSucceeds(getDoc(doc(aliceDb, "profiles", "alice")));
+    await assertFails(getDoc(doc(bobDb, "profiles", "alice")));
+    await assertFails(updateDoc(doc(aliceDb, "profiles", "alice"), {
+      avatarUrl: "https://example.org/445.png", updatedAt: serverTimestamp(),
+    }));
     await assertFails(updateDoc(doc(bobDb, "profiles", "alice"), { displayName: "Hacked", updatedAt: serverTimestamp() }));
     await assertFails(getDocs(collection(bobDb, "profiles")));
     await assertSucceeds(getDocs(query(collection(aliceDb, "profiles"), where("userId", "==", "alice"))));
   });
 
   test("TeamPosts: create, query with visibility==public, owner edit/delete, and cross-user protections", async () => {
-    const aliceDb = testEnv.authenticatedContext("alice").firestore(DATABASE_ID);
-    const bobDb = testEnv.authenticatedContext("bob").firestore(DATABASE_ID);
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
 
     // Valid post creation
+    await assertSucceeds(setDoc(doc(aliceDb, "profiles", "alice"), makeProfile("alice")));
     await assertSucceeds(setDoc(doc(aliceDb, "team_posts", "post_1"), makeTeamPost("alice")));
 
     // Reject non-zero initial likesCount or extra 'id' field
@@ -154,8 +159,12 @@ describe("PokéMeta Firestore Security Rules", () => {
     await assertFails(setDoc(doc(aliceDb, "team_posts", "post_bad2"), makeTeamPost("alice", { id: "post_bad2" })));
     await assertFails(setDoc(doc(bobDb, "team_posts", "post_spoof"), makeTeamPost("alice")));
 
+    await assertFails(setDoc(doc(aliceDb, "team_posts", "mismatch"), makeTeamPost("alice", { authorName: "Red" })));
+    await assertFails(setDoc(doc(aliceDb, "team_posts", "invalid_team"), makeTeamPost("alice", { pokemonIds: [1] })));
+    await assertFails(getDocs(query(collection(bobDb, "team_posts"), where("visibility", "==", "public"))));
+
     // Query alignment: must include visibility == 'public'
-    await assertSucceeds(getDocs(query(collection(bobDb, "team_posts"), where("visibility", "==", "public"))));
+    await assertSucceeds(getDocs(query(collection(bobDb, "team_posts"), where("visibility", "==", "public"), limit(60))));
     await assertFails(getDocs(collection(bobDb, "team_posts")));
 
     // Owner can edit title/description; Bob cannot edit or delete Alice's post
@@ -176,9 +185,10 @@ describe("PokéMeta Firestore Security Rules", () => {
   });
 
   test("Atomic Likes WriteBatch and Comments CRUD + moderation", async () => {
-    const aliceDb = testEnv.authenticatedContext("alice").firestore(DATABASE_ID);
-    const bobDb = testEnv.authenticatedContext("bob").firestore(DATABASE_ID);
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
 
+    await assertSucceeds(setDoc(doc(aliceDb, "profiles", "alice"), makeProfile("alice")));
     await assertSucceeds(setDoc(doc(aliceDb, "team_posts", "post_1"), makeTeamPost("alice")));
 
     // Standalone likesCount manipulation without atomic like doc MUST FAIL
@@ -188,6 +198,10 @@ describe("PokéMeta Firestore Security Rules", () => {
         updatedAt: serverTimestamp(),
       })
     );
+
+    await assertFails(setDoc(doc(bobDb, "team_posts", "post_1", "likes", "bob"), {
+      postId: "post_1", userId: "bob", createdAt: serverTimestamp(),
+    }));
 
     // Atomic WriteBatch: create like doc + increment likesCount SUCCEEDS
     const likeBatch = writeBatch(bobDb);
@@ -202,6 +216,10 @@ describe("PokéMeta Firestore Security Rules", () => {
     });
     await assertSucceeds(likeBatch.commit());
 
+    await assertSucceeds(getDoc(doc(bobDb, "team_posts", "post_1", "likes", "bob")));
+    await assertFails(getDoc(doc(aliceDb, "team_posts", "post_1", "likes", "bob")));
+    await assertFails(deleteDoc(doc(bobDb, "team_posts", "post_1", "likes", "bob")));
+
     // Atomic WriteBatch: delete like doc + decrement likesCount SUCCEEDS
     const unlikeBatch = writeBatch(bobDb);
     unlikeBatch.delete(doc(bobDb, "team_posts", "post_1", "likes", "bob"));
@@ -210,6 +228,13 @@ describe("PokéMeta Firestore Security Rules", () => {
       updatedAt: serverTimestamp(),
     });
     await assertSucceeds(unlikeBatch.commit());
+
+    await assertSucceeds(setDoc(doc(bobDb, "profiles", "bob"), makeProfile("bob", {
+      displayName: "Red", avatarId: "red", avatarUrl: "https://play.pokemonshowdown.com/sprites/trainers/red.png",
+    })));
+    await assertFails(updateDoc(doc(bobDb, "team_posts", "post_1"), {
+      lastCommentId: "cmt_1", commentsCount: increment(1), updatedAt: serverTimestamp(),
+    }));
 
     // Bob posts a comment atomically with commentsCount increment
     const commentBatch = writeBatch(bobDb);
@@ -224,6 +249,7 @@ describe("PokéMeta Firestore Security Rules", () => {
       createdAt: serverTimestamp(),
     });
     commentBatch.update(doc(bobDb, "team_posts", "post_1"), {
+      lastCommentId: "cmt_1",
       commentsCount: increment(1),
       updatedAt: serverTimestamp(),
     });
@@ -231,10 +257,42 @@ describe("PokéMeta Firestore Security Rules", () => {
 
     // Query comments with postId == 'post_1' succeeds
     await assertSucceeds(
-      getDocs(query(collection(aliceDb, "team_posts", "post_1", "comments"), where("postId", "==", "post_1")))
+      getDocs(query(collection(aliceDb, "team_posts", "post_1", "comments"), where("postId", "==", "post_1"), limit(100)))
     );
 
     // Post owner (Alice) can moderate/delete Bob's comment on her post
-    await assertSucceeds(deleteDoc(doc(aliceDb, "team_posts", "post_1", "comments", "cmt_1")));
+    const comment = doc(aliceDb, "team_posts", "post_1", "comments", "cmt_1");
+    await assertFails(deleteDoc(comment));
+    const moderation = writeBatch(aliceDb);
+    moderation.delete(comment);
+    moderation.update(doc(aliceDb, "team_posts", "post_1"), {
+      lastCommentId: "cmt_1", commentsCount: increment(-1), updatedAt: serverTimestamp(),
+    });
+    await assertSucceeds(moderation.commit());
+    await assertSucceeds(updateDoc(doc(aliceDb, "team_posts", "post_1"), {
+      title: "Révision", updatedAt: serverTimestamp(),
+    }));
+  });
+
+  test("Only public posts can expose comments and only within the query limit", async () => {
+    const db = testEnv.authenticatedContext("carol").firestore();
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const fixture = context.firestore();
+      for (const id of ["hidden", "visible"]) {
+        await setDoc(doc(fixture, "team_posts", id), makeTeamPost("alice", {
+          visibility: id === "hidden" ? "private" : "public",
+        }));
+        await setDoc(doc(fixture, "team_posts", id, "comments", "c1"), {postId: id});
+      }
+    });
+    await assertFails(getDoc(doc(db, "team_posts", "hidden")));
+    await assertFails(getDoc(doc(db, "team_posts", "hidden", "comments", "c1")));
+    await assertSucceeds(getDoc(doc(db, "team_posts", "visible", "comments", "c1")));
+    const comments = collection(db, "team_posts", "visible", "comments");
+    await assertFails(getDocs(query(comments, where("postId", "==", "visible"), limit(101))));
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await deleteDoc(doc(context.firestore(), "team_posts", "visible"));
+    });
+    await assertFails(getDoc(doc(db, "team_posts", "visible", "comments", "c1")));
   });
 });

@@ -1,6 +1,11 @@
 package com.example.ui.dialogs
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.os.PersistableBundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,10 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,14 @@ import com.example.ui.screens.TeamCard
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
 
+private fun Context.copyTeam(text: String) {
+    val clip = ClipData.newPlainText("PokéMeta", text)
+    clip.description.extras = PersistableBundle().apply {
+        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+    }
+    getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+}
+
 @Composable
 fun ShowdownImportExportDialog(
     currentExportText: String,
@@ -48,7 +59,7 @@ fun ShowdownImportExportDialog(
     var pasteText by remember(currentExportText) { mutableStateOf(currentExportText) }
     var copiedFeedback by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
-    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
 
     LaunchedEffect(copiedFeedback) {
         if (copiedFeedback) {
@@ -90,7 +101,7 @@ fun ShowdownImportExportDialog(
                         onClick = {
                             val toCopy = pasteText.ifBlank { currentExportText }
                             if (toCopy.isNotBlank()) {
-                                clipboard.setText(AnnotatedString(toCopy))
+                                context.copyTeam(toCopy)
                                 copiedFeedback = true
                             }
                         },
@@ -159,7 +170,6 @@ fun ShareTeamDialog(
     var inputCode by remember { mutableStateOf("") }
     var linkCopied by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
-    val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
     LaunchedEffect(linkCopied) {
@@ -193,7 +203,7 @@ fun ShareTeamDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
                         onClick = {
-                            clipboard.setText(AnnotatedString(shareLink))
+                            context.copyTeam(shareLink)
                             linkCopied = true
                         },
                         shape = UberButtonShape,
