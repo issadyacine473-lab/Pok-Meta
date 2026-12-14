@@ -7,13 +7,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -23,26 +23,22 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.ai.configureAppCheck
 import com.example.data.CommunityRepository
-import com.example.data.TrainerAvatarCatalog
 import com.example.firebase.authStateFlow
 import com.example.firebase.signOutUser
-import com.example.model.NavTab
-import com.example.model.TeamMember
+import com.example.model.*
 import com.example.ui.components.*
 import com.example.ui.dialogs.*
 import com.example.ui.screens.*
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerViewModel
-import com.example.viewmodel.CommunityDataState
 import com.example.viewmodel.CommunityViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
@@ -79,14 +75,37 @@ class MainActivity : ComponentActivity() {
             val analyzerViewModel: AnalyzerViewModel = viewModel()
             val state by analyzerViewModel.uiState.collectAsStateWithLifecycle()
 
-            LaunchedEffect(deepLinkTeamCode) {
-                if (!deepLinkTeamCode.isNullOrBlank()) {
-                    analyzerViewModel.importShareLink(deepLinkTeamCode)
+            val dark = when (state.display.appearance) {
+                Appearance.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+            }
+            var linkHandled by rememberSaveable { mutableStateOf(false) }
+            val pendingLink = deepLinkTeamCode?.takeIf { !linkHandled && state.libraryReady }
+            if (pendingLink != null) {
+                if (state.hasUnsavedChanges) {
+                    AlertDialog(
+                        onDismissRequest = { linkHandled = true },
+                        title = { Text("Ouvrir cette équipe ?") },
+                        text = { Text("L’import remplacera ton brouillon actuel.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                linkHandled = true
+                                analyzerViewModel.importShareLink(pendingLink)
+                            }) { Text("Importer") }
+                        },
+                        dismissButton = { TextButton(onClick = { linkHandled = true }) { Text("Annuler") } }
+                    )
+                } else {
+                    LaunchedEffect(pendingLink) {
+                        linkHandled = true
+                        analyzerViewModel.importShareLink(pendingLink)
+                    }
                 }
             }
 
-            LaunchedEffect(state.isDarkTheme) {
-                val style = if (state.isDarkTheme) {
+            LaunchedEffect(dark) {
+                val style = if (dark) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(
@@ -98,9 +117,15 @@ class MainActivity : ComponentActivity() {
             }
 
             // Root Auth State: Firestore ViewModels are ONLY mounted when signedInUser != null
-            val currentUser by remember {
-                Firebase.auth.authStateFlow()
-            }.collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+            val auth = remember { runCatching { Firebase.auth }.getOrNull() }
+            if (auth == null) {
+                // A local Android build may not include Google Services resources.
+                PokeMetaAppTheme(darkTheme = dark, options = state.display) { PokeMetaApp(analyzerViewModel) }
+                return@setContent
+            }
+            val currentUser by remember(auth) {
+                auth.authStateFlow()
+            }.collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
             var isGuestMode by rememberSaveable { mutableStateOf(false) }
 
@@ -110,7 +135,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            PokeMetaAppTheme(darkTheme = state.isDarkTheme) {
+            PokeMetaAppTheme(darkTheme = dark, options = state.display) {
                 val signedInUser = currentUser
                 AnimatedContent(
                     targetState = when {
@@ -139,10 +164,11 @@ class MainActivity : ComponentActivity() {
 
                         else -> {
                             // Pure local Guest Mode — zero Firestore instances or listeners created
-                            PokeMetaWorkspaceShell(
+                            PokeMetaApp(
                                 currentUser = null,
                                 communityViewModel = null,
-                                analyzerViewModel = analyzerViewModel
+                                viewModel = analyzerViewModel,
+                                hasFirebase = true
                             )
                         }
                     }
@@ -150,10 +176,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
-
-private enum class InstagramDestination(val order: Int) {
-    HOME(0), TEAM(1), ANALYSIS(2), PROFILE(3)
 }
 
 @Composable
@@ -177,24 +199,30 @@ private fun PokeMetaAuthenticatedShell(
         }
     )
 
-    PokeMetaWorkspaceShell(
+    PokeMetaApp(
         currentUser = currentUser,
         communityViewModel = communityViewModel,
-        analyzerViewModel = analyzerViewModel
+        viewModel = analyzerViewModel,
+        hasFirebase = true
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PokeMetaWorkspaceShell(
-    currentUser: FirebaseUser?,
-    communityViewModel: CommunityViewModel?,
-    analyzerViewModel: AnalyzerViewModel
+fun PokeMetaApp(
+    viewModel: AnalyzerViewModel = viewModel(),
+    currentUser: FirebaseUser? = null,
+    communityViewModel: CommunityViewModel? = null,
+    hasFirebase: Boolean = false
 ) {
-    val context = LocalContext.current
     val colors = PokeMetaTheme.colors
-    val isGuest = currentUser == null || communityViewModel == null
-    val state by analyzerViewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
+    val context = LocalContext.current
+    val isGuest = currentUser == null || communityViewModel == null
+    val coroutineScope = rememberCoroutineScope()
+    var showPublishDialog by remember { mutableStateOf(false) }
     val profileState = communityViewModel?.profileState?.collectAsStateWithLifecycle()?.value
     val feedState = communityViewModel?.feedState?.collectAsStateWithLifecycle()?.value
     val likedPostIds = communityViewModel?.likedPostIds?.collectAsStateWithLifecycle()?.value ?: emptySet()
@@ -205,63 +233,97 @@ private fun PokeMetaWorkspaceShell(
     val isSendingComment = communityViewModel?.isSendingComment?.collectAsStateWithLifecycle()?.value ?: false
     val communityFeedback = communityViewModel?.feedbackMessage?.collectAsStateWithLifecycle()?.value
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
-
-    var showProfileTab by remember { mutableStateOf(false) }
-    var showCommunityFeedInHome by remember { mutableStateOf(false) }
-    var lastAnalysisSubTab by remember { mutableStateOf(NavTab.AFFINITIES) }
-
-    LaunchedEffect(state.activeTab) {
-        if (state.activeTab in ANALYSIS_SUB_TABS) {
-            lastAnalysisSubTab = state.activeTab
+    LaunchedEffect(communityFeedback) {
+        val msg = communityFeedback
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            communityViewModel.clearFeedback()
         }
     }
 
-    // Dialog & sheet states
-    var showCreateSheet by remember { mutableStateOf(false) }
-    var showPublishDialog by remember { mutableStateOf(false) }
+    // Modal dialog states
     var showPokedexPicker by remember { mutableStateOf(false) }
     var replaceSlotIndex by remember { mutableStateOf<Int?>(null) }
+    var editSection by remember { mutableIntStateOf(0) }
     var editingMember by remember { mutableStateOf<TeamMember?>(null) }
     var showImportExport by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
-    var showSavedTeamsDialog by remember { mutableStateOf(false) }
     var showCustomRulesetDialog by remember { mutableStateOf(false) }
     var showAiTeamBuilder by remember { mutableStateOf(false) }
-    var aiBuilderInitialPrompt by remember { mutableStateOf("") }
+    var showAiUnavailable by remember { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    var editingTeam by remember { mutableStateOf<Pair<TeamAction, SavedTeam>?>(null) }
+    var coverFor by remember { mutableStateOf<SavedTeam?>(null) }
+    var sharingTeam by remember { mutableStateOf<SavedTeam?>(null) }
+    var pendingReplacement by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val screenStates = rememberSaveableStateHolder()
+    val library = remember(state.savedTeams) { TeamLibrary(state.savedTeams) }
 
-    val currentDestination = when {
-        showProfileTab -> InstagramDestination.PROFILE
-        state.showWelcomeHub -> InstagramDestination.HOME
-        state.activeTab == NavTab.TEAM -> InstagramDestination.TEAM
-        else -> InstagramDestination.ANALYSIS
+    fun replaceEditor(action: () -> Unit) {
+        if (state.hasUnsavedChanges) pendingReplacement = action else action()
     }
 
-    val selectedBottomSlot = when (currentDestination) {
-        InstagramDestination.HOME -> 0
-        InstagramDestination.TEAM -> 1
-        InstagramDestination.ANALYSIS -> 3
-        InstagramDestination.PROFILE -> 4
-    }
-
-    fun requestPublish() {
-        if (isGuest) {
-            showProfileTab = true
-        } else {
-            showPublishDialog = true
+    fun openPost(post: TeamPost) {
+        replaceEditor {
+            panel = null
+            viewModel.loadCommunityTeam(post.title, post.regulationId, post.pokepaste)
         }
     }
 
-    BackHandler(enabled = currentDestination != InstagramDestination.HOME || showCommunityFeedInHome) {
-        when {
-            showProfileTab -> showProfileTab = false
-            currentDestination == InstagramDestination.HOME && showCommunityFeedInHome -> showCommunityFeedInHome = false
-            currentDestination != InstagramDestination.TEAM && currentDestination != InstagramDestination.HOME -> {
-                analyzerViewModel.selectTab(NavTab.TEAM)
+    fun requestPublish() {
+        if (isGuest) panel = Panel.PROFILE else showPublishDialog = true
+    }
+
+    fun openTeam(team: SavedTeam, analyze: Boolean = false) {
+        if (team.id == state.activeTeamId) {
+            viewModel.selectTab(if (analyze) state.lastAnalysisTab else NavTab.TEAM)
+        } else {
+            replaceEditor {
+                viewModel.loadSavedTeam(team)
+                if (analyze) viewModel.selectTab(state.lastAnalysisTab)
             }
-            else -> analyzerViewModel.openWelcomeHub()
+        }
+    }
+
+    fun teamAction(action: TeamAction, team: SavedTeam) {
+        val template = panel == Panel.TEMPLATES
+        if (action == TeamAction.OPEN || action == TeamAction.ANALYZE) panel = null
+        when (action) {
+            TeamAction.PIN -> viewModel.pin(team.id)
+            TeamAction.COVER -> coverFor = team
+            TeamAction.ANALYZE -> openTeam(team, true)
+            TeamAction.OPEN -> if (template || team.isExample) replaceEditor { viewModel.createFromTemplate(team) } else openTeam(team)
+            TeamAction.COPY -> viewModel.duplicateSavedTeam(team.id)
+            TeamAction.DELETE, TeamAction.RENAME -> editingTeam = action to team
+            TeamAction.SHARE -> {
+                sharingTeam = team
+                showShareDialog = true
+            }
+        }
+    }
+
+    fun shortcut(action: Shortcut) {
+        panel = null
+        when (action) {
+            Shortcut.NEW -> replaceEditor { viewModel.startNewEmptyTeam() }
+            Shortcut.AI -> if (!hasFirebase) {
+                showAiUnavailable = true
+            } else {
+                viewModel.clearAiTeamGenState()
+                showAiTeamBuilder = true
+            }
+            Shortcut.IMPORT -> showImportExport = true
+            Shortcut.RULES -> panel = Panel.RULES
+        }
+    }
+
+    // BackHandler: secondary tab -> TEAM tab -> Welcome Hub
+    BackHandler(enabled = !state.showWelcomeHub) {
+        if (state.activeTab != NavTab.TEAM) {
+            viewModel.selectTab(NavTab.TEAM)
+        } else {
+            viewModel.openWelcomeHub()
         }
     }
 
@@ -269,212 +331,74 @@ private fun PokeMetaWorkspaceShell(
         val msg = state.snackbarMessage
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
-            analyzerViewModel.clearSnackbar()
+            viewModel.clearSnackbar()
         }
     }
 
-    LaunchedEffect(communityFeedback) {
-        val msg = communityFeedback
-        if (msg != null) {
-            snackbarHostState.showSnackbar(msg)
-            communityViewModel?.clearFeedback()
+    Scaffold(
+        containerColor = colors.canvasBg,
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            if (state.libraryReady) PokeMetaHeader(state, viewModel::openWelcomeHub, { panel = it }, viewModel::selectTab)
+        },
+        bottomBar = {
+            if (state.libraryReady) PokeMetaBottomBar(state, viewModel::openWelcomeHub, viewModel::selectTab) {
+                panel = Panel.CREATE
+            }
         }
-    }
-
-    val activeProfile = (profileState as? CommunityDataState.Success)?.data
-    val avatarType = activeProfile?.avatarType ?: "trainer"
-    val avatarUrl = activeProfile?.avatarUrl ?: TrainerAvatarCatalog.DEFAULT_TRAINER.url
-
-    PokeMetaCanvasBackground {
-        Scaffold(
-            containerColor = Color.Transparent,
-            snackbarHost = {
-                SnackbarHost(hostState = snackbarHostState) { data ->
-                    Snackbar(
-                        snackbarData = data,
-                        containerColor = colors.textPrimary,
-                        contentColor = colors.surfaceCard,
-                        actionColor = colors.electricGreenVivid,
-                        shape = BentoSubCardShape
-                    )
-                }
-            },
-            topBar = {
-                InstagramTopBar(
-                    state = state,
-                    onTapBrand = {
-                        showProfileTab = false
-                        analyzerViewModel.openWelcomeHub()
-                    },
-                    onOpenAiCoach = {
-                        showProfileTab = false
-                        analyzerViewModel.selectTab(NavTab.AI_COACH)
-                    },
-                    onSelectRegulation = analyzerViewModel::selectRegulation,
-                    onOpenCustomRuleset = { showCustomRulesetDialog = true },
-                    onSetSpriteMode = analyzerViewModel::setSpriteMode,
-                    onToggleShiny = analyzerViewModel::toggleShiny,
-                    onToggleDarkTheme = analyzerViewModel::toggleDarkTheme
-                )
-            },
-            bottomBar = {
-                InstagramBottomNavBar(
-                    selectedSlot = selectedBottomSlot,
-                    hasLegalityIssues = state.members.isNotEmpty() && !state.analysis.validation.isCompliant,
-                    isGuest = isGuest,
-                    profileAvatarType = avatarType,
-                    profileAvatarUrl = avatarUrl,
-                    onSelectHome = {
-                        showProfileTab = false
-                        analyzerViewModel.openWelcomeHub()
-                    },
-                    onSelectTeam = {
-                        showProfileTab = false
-                        analyzerViewModel.selectTab(NavTab.TEAM)
-                    },
-                    onOpenCreateSheet = { showCreateSheet = true },
-                    onSelectAnalysis = {
-                        showProfileTab = false
-                        analyzerViewModel.selectTab(lastAnalysisSubTab)
-                    },
-                    onSelectProfile = { showProfileTab = true }
-                )
-            },
-            contentWindowInsets = WindowInsets(0, 0, 0, 0)
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                // Smooth iOS-inspired directional spring transition between root destinations
-                AnimatedContent(
-                    targetState = currentDestination,
-                    transitionSpec = {
-                        val forward = targetState.order >= initialState.order
-                        val slideSpec = spring<IntOffset>(
-                            dampingRatio = 0.88f,
-                            stiffness = Spring.StiffnessMediumLow
+    ) { innerPadding ->
+        Box(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+            .wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 760.dp).fillMaxWidth()) {
+            Crossfade(
+                targetState = when {
+                    state.showWelcomeHub -> null
+                    state.activeTab in analysisTabs -> NavTab.AFFINITIES
+                    else -> state.activeTab
+                },
+                animationSpec = tween(if (state.display.animations) 190 else 0), label = "destination"
+            ) { tab ->
+                screenStates.SaveableStateProvider(tab?.name ?: "home") {
+                    when (tab) {
+                        null -> WelcomeHubScreen(
+                            state, library, ::teamAction, ::shortcut,
+                            onAll = { panel = Panel.LIBRARY },
+                            onCreate = { panel = Panel.CREATE },
+                            onResume = { viewModel.selectTab(NavTab.TEAM) },
+                            onTemplates = { panel = Panel.TEMPLATES },
+                            onCommunity = if (hasFirebase) ({ panel = Panel.COMMUNITY }) else null
                         )
-                        val offsetFraction = 0.06f
-                        if (forward) {
-                            (slideInHorizontally(slideSpec) { (it * offsetFraction).toInt() } +
-                                fadeIn(tween(210))) togetherWith
-                                (slideOutHorizontally(slideSpec) { -(it * offsetFraction).toInt() } +
-                                    fadeOut(tween(150)))
-                        } else {
-                            (slideInHorizontally(slideSpec) { -(it * offsetFraction).toInt() } +
-                                fadeIn(tween(210))) togetherWith
-                                (slideOutHorizontally(slideSpec) { (it * offsetFraction).toInt() } +
-                                    fadeOut(tween(150)))
-                        }
-                    },
-                    label = "iosRootTransition"
-                ) { dest ->
-                    when (dest) {
-                        InstagramDestination.HOME -> Column(modifier = Modifier.fillMaxSize()) {
-                            InstagramHomeModeBar(
-                                showCommunityFeed = showCommunityFeedInHome,
-                                onSelectCommunity = { showCommunityFeedInHome = true },
-                                onSelectStudio = { showCommunityFeedInHome = false }
-                            )
-                            AnimatedContent(
-                                targetState = showCommunityFeedInHome,
-                                transitionSpec = {
-                                    val slideSpec = spring<IntOffset>(
-                                        dampingRatio = 0.88f,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                    val delta = 0.05f
-                                    if (targetState) {
-                                        (slideInHorizontally(slideSpec) { -(it * delta).toInt() } +
-                                            fadeIn(tween(190))) togetherWith
-                                            (slideOutHorizontally(slideSpec) { (it * delta).toInt() } +
-                                                fadeOut(tween(140)))
-                                    } else {
-                                        (slideInHorizontally(slideSpec) { (it * delta).toInt() } +
-                                            fadeIn(tween(190))) togetherWith
-                                            (slideOutHorizontally(slideSpec) { -(it * delta).toInt() } +
-                                                fadeOut(tween(140)))
-                                    }
-                                },
-                                label = "homeSubModeTransition",
-                                modifier = Modifier.weight(1f)
-                            ) { showingCommunity ->
-                                if (showingCommunity) {
-                                    if (isGuest || feedState == null || currentUser == null || communityViewModel == null) {
-                                        GuestAccountPromptCard(title = "Communauté")
-                                    } else {
-                                        CommunityFeedScreen(
-                                            feedState = feedState,
-                                            likedPostIds = likedPostIds,
-                                            currentUserId = currentUser.uid,
-                                            canPublishActiveTeam = state.members.isNotEmpty(),
-                                            spriteMode = state.spriteMode,
-                                            onOpenPublishSheet = { showPublishDialog = true },
-                                            onToggleLike = communityViewModel::toggleLike,
-                                            onOpenComments = communityViewModel::openCommentsFor,
-                                            onImportTeam = { post ->
-                                                showProfileTab = false
-                                                analyzerViewModel.loadCommunityTeam(
-                                                    title = post.title,
-                                                    regulationId = post.regulationId,
-                                                    pokepaste = post.pokepaste
-                                                )
-                                            },
-                                            onDeletePost = communityViewModel::deletePost
-                                        )
-                                    }
-                                } else {
-                                    WelcomeHubScreen(
-                                        state = state,
-                                        onCreateEmptyTeam = { analyzerViewModel.startNewEmptyTeam() },
-                                        onOpenAiTeamBuilder = { prefill ->
-                                            aiBuilderInitialPrompt = prefill.orEmpty()
-                                            analyzerViewModel.clearAiTeamGenState()
-                                            showAiTeamBuilder = true
-                                        },
-                                        onOpenImportPokepaste = { showImportExport = true },
-                                        onSelectPreloadedTeam = { analyzerViewModel.loadSavedTeam(it) },
-                                        onRefreshChampionsRegulation = { analyzerViewModel.refreshChampionsRegulation() }
-                                    )
-                                }
-                            }
-                        }
-
-                        InstagramDestination.TEAM -> TeamScreen(
+                        NavTab.TEAM -> TeamScreen(
                             state = state,
                             onOpenPokedexForAdd = {
                                 replaceSlotIndex = null
                                 showPokedexPicker = true
                             },
-                            onEditMember = { editingMember = it },
-                            onRemoveMember = analyzerViewModel::removeTeamMember,
-                            onToggleLock = analyzerViewModel::toggleMemberLock,
-                            onToggleTera = analyzerViewModel::toggleSimulateTera,
-                            onToggleMega = analyzerViewModel::toggleSimulateMega,
-                            onLoadSavedTeam = analyzerViewModel::loadSavedTeam,
+                            onEditMember = { member, page -> editingMember = member; editSection = page },
+                            onUpdate = viewModel::updateTeamMember,
+                            onMove = viewModel::reorder,
+                            onRemoveMember = viewModel::removeTeamMember,
+                            onToggleLock = viewModel::toggleMemberLock,
+                            onToggleTera = viewModel::toggleSimulateTera,
+                            onToggleMega = viewModel::toggleSimulateMega,
                             onOpenImportExport = { showImportExport = true },
                             onOpenShare = { showShareDialog = true },
                             onOpenSaveTeam = { showSaveDialog = true },
-                            onOpenSavedTeamsList = { showSavedTeamsDialog = true },
+                            onOpenSavedTeamsList = { panel = Panel.LIBRARY },
                             onOpenCustomRuleset = { showCustomRulesetDialog = true },
-                            onStartNewEmptyTeam = { analyzerViewModel.startNewEmptyTeam() },
-                            onOpenAiTeamBuilder = {
-                                aiBuilderInitialPrompt = ""
-                                analyzerViewModel.clearAiTeamGenState()
-                                showAiTeamBuilder = true
-                            },
-                            onOpenPublishTeam = { requestPublish() },
-                            onDismissAiStrategy = { analyzerViewModel.dismissAiStrategyBanner() },
-                            onRefreshChampionsRegulation = { analyzerViewModel.refreshChampionsRegulation() }
+                            onStartNewEmptyTeam = { shortcut(Shortcut.NEW) },
+                            onOpenAiTeamBuilder = { shortcut(Shortcut.AI) },
+                            onOpenPublishTeam = if (hasFirebase) ::requestPublish else null,
+                            onDismissAiStrategy = { viewModel.dismissAiStrategyBanner() },
+                            onRefreshChampionsRegulation = { viewModel.refreshChampionsRegulation() }
                         )
 
-                        InstagramDestination.ANALYSIS -> {
-                            val initialPage = ANALYSIS_SUB_TABS.indexOf(state.activeTab).coerceAtLeast(0)
+                        NavTab.AFFINITIES, NavTab.SPEED, NavTab.THREATS, NavTab.RECOMMENDATIONS -> {
+                            val tabs = analysisTabs.keys.toList()
+                            val initialPage = tabs.indexOf(state.activeTab).coerceAtLeast(0)
                             val pagerState = rememberPagerState(
                                 initialPage = initialPage,
-                                pageCount = { ANALYSIS_SUB_TABS.size }
+                                pageCount = { tabs.size }
                             )
 
                             // Sync user horizontal swipes back into ViewModel state without racing programmatic tab taps
@@ -483,18 +407,20 @@ private fun PokeMetaWorkspaceShell(
                                     .distinctUntilChanged()
                                     .drop(1)
                                     .collect { settled ->
-                                        val targetTab = ANALYSIS_SUB_TABS[settled]
-                                        if (analyzerViewModel.uiState.value.activeTab != targetTab) {
-                                            analyzerViewModel.selectTab(targetTab)
+                                        val targetTab = tabs[settled]
+                                        val current = viewModel.uiState.value
+                                        if (!current.showWelcomeHub && current.activeTab in tabs && current.activeTab != targetTab) {
+                                            viewModel.selectTab(targetTab)
                                         }
                                     }
                             }
 
                             // Single-source programmatic scroll when activeTab changes (from sub-tab tap or top bar)
                             LaunchedEffect(state.activeTab) {
-                                val idx = ANALYSIS_SUB_TABS.indexOf(state.activeTab)
+                                val idx = tabs.indexOf(state.activeTab)
                                 if (idx >= 0 && pagerState.currentPage != idx) {
-                                    pagerState.animateScrollToPage(
+                                    if (!state.display.animations) pagerState.scrollToPage(idx)
+                                    else pagerState.animateScrollToPage(
                                         page = idx,
                                         animationSpec = spring(
                                             dampingRatio = 0.86f,
@@ -504,152 +430,166 @@ private fun PokeMetaWorkspaceShell(
                                 }
                             }
 
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                InstagramAnalysisSubTabBar(
-                                    activeTab = ANALYSIS_SUB_TABS[pagerState.targetPage.coerceIn(0, ANALYSIS_SUB_TABS.lastIndex)],
-                                    onSelectTab = { tab ->
-                                        analyzerViewModel.selectTab(tab)
-                                    }
-                                )
+                            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
+                                when (tabs[index]) {
+                                    NavTab.AFFINITIES -> AffinitiesScreen(
+                                        state = state,
+                                        onSelectType = viewModel::selectAffinityType,
+                                        onToggleTera = viewModel::toggleSimulateTera,
+                                        onToggleMega = viewModel::toggleSimulateMega
+                                    )
 
-                                HorizontalPager(
-                                    state = pagerState,
-                                    beyondViewportPageCount = 1,
-                                    modifier = Modifier.weight(1f)
-                                ) { page ->
-                                    when (ANALYSIS_SUB_TABS[page]) {
-                                        NavTab.AFFINITIES -> AffinitiesScreen(
-                                            state = state,
-                                            onSelectType = analyzerViewModel::selectAffinityType,
-                                            onToggleTera = analyzerViewModel::toggleSimulateTera,
-                                            onToggleMega = analyzerViewModel::toggleSimulateMega
-                                        )
+                                    NavTab.SPEED -> SpeedTiersScreen(
+                                        state = state,
+                                        onToggleTailwind = viewModel::toggleTailwind,
+                                        onToggleOpponentTailwind = viewModel::toggleOpponentTailwind,
+                                        onToggleTrickRoom = viewModel::toggleTrickRoom,
+                                        onSelectWeather = viewModel::setWeather,
+                                        onSelectTerrain = viewModel::setTerrain
+                                    )
 
-                                        NavTab.SPEED -> SpeedTiersScreen(
-                                            state = state,
-                                            onToggleTailwind = analyzerViewModel::toggleTailwind,
-                                            onToggleOpponentTailwind = analyzerViewModel::toggleOpponentTailwind,
-                                            onToggleTrickRoom = analyzerViewModel::toggleTrickRoom,
-                                            onSelectWeather = analyzerViewModel::setWeather,
-                                            onSelectTerrain = analyzerViewModel::setTerrain
-                                        )
+                                    NavTab.THREATS -> ThreatsScreen(
+                                        state = state,
+                                        onRefreshMetaStats = { viewModel.refreshMetaStats(forceRefresh = true) }
+                                    )
 
-                                        NavTab.THREATS -> ThreatsScreen(
-                                            state = state,
-                                            onRefreshMetaStats = { analyzerViewModel.refreshMetaStats(forceRefresh = true) }
-                                        )
+                                    NavTab.RECOMMENDATIONS -> RecommendationsScreen(
+                                        state = state,
+                                        onApplyMicroAdjustment = viewModel::applyMicroAdjustment,
+                                        onApplyReplacement = viewModel::applyReplacement
+                                    )
 
-                                        NavTab.RECOMMENDATIONS -> RecommendationsScreen(
-                                            state = state,
-                                            onApplyMicroAdjustment = analyzerViewModel::applyMicroAdjustment,
-                                            onApplyReplacement = analyzerViewModel::applyReplacement
-                                        )
-
-                                        NavTab.AI_COACH -> AiCoachScreen(
-                                            state = state,
-                                            onRunAudit = analyzerViewModel::runAiStrategicAudit,
-                                            onOpenAiTeamBuilder = {
-                                                aiBuilderInitialPrompt = ""
-                                                analyzerViewModel.clearAiTeamGenState()
-                                                showAiTeamBuilder = true
-                                            }
-                                        )
-
-                                        else -> Unit
-                                    }
+                                    else -> Unit
                                 }
                             }
                         }
 
-                        InstagramDestination.PROFILE -> {
-                            if (isGuest || profileState == null || feedState == null || currentUser == null || communityViewModel == null) {
-                                GuestAccountPromptCard(title = "Profil Dresseur")
-                            } else {
-                                ProfileScreen(
-                                    profileState = profileState,
-                                    feedState = feedState,
-                                    likedPostIds = likedPostIds,
-                                    currentUserId = currentUser.uid,
-                                    userEmail = currentUser.email,
-                                    pokedexIndex = state.pokedexIndex,
-                                    spriteMode = state.spriteMode,
-                                    isSavingProfile = isSavingProfile,
-                                    canPublishActiveTeam = state.members.isNotEmpty(),
-                                    onSaveProfile = { name, title, bio, avType, avId, avUrl, format, onDone ->
-                                        communityViewModel.saveProfile(
-                                            displayName = name,
-                                            trainerTitle = title,
-                                            bio = bio,
-                                            avatarType = avType,
-                                            avatarId = avId,
-                                            avatarUrl = avUrl,
-                                            favoriteFormat = format,
-                                            onComplete = onDone
-                                        )
-                                    },
-                                    onOpenPublishSheet = { showPublishDialog = true },
-                                    onToggleLike = communityViewModel::toggleLike,
-                                    onOpenComments = communityViewModel::openCommentsFor,
-                                    onImportTeam = { post ->
-                                        showProfileTab = false
-                                        analyzerViewModel.loadCommunityTeam(
-                                            title = post.title,
-                                            regulationId = post.regulationId,
-                                            pokepaste = post.pokepaste
-                                        )
-                                    },
-                                    onDeletePost = communityViewModel::deletePost,
-                                    onSignOut = {
-                                        coroutineScope.launch { signOutUser(context) }
-                                    }
-                                )
-                            }
-                        }
+                        NavTab.AI_COACH -> AiCoachScreen(
+                            state = state,
+                            cloudAvailable = hasFirebase,
+                            onNavigate = viewModel::selectTab,
+                            onTrain = { editSection = 1; editingMember = it },
+                            onRunAudit = {
+                                if (hasFirebase) viewModel.runAiStrategicAudit() else showAiUnavailable = true
+                            },
+                            onOpenAiTeamBuilder = { shortcut(Shortcut.AI) }
+                        )
                     }
                 }
-
-                if (state.isLoadingSpeciesDetail) {
-                    LinearProgressIndicator(
-                        color = colors.electricGreen,
-                        trackColor = colors.surfaceMuted,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                    )
-                }
+            }
+            if (state.isLoadingSpeciesDetail || (state.isAnalyzing && !state.showWelcomeHub && state.activeTab in analysisTabs)) {
+                LinearProgressIndicator(color = colors.electricGreen, trackColor = colors.surfaceMuted,
+                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
             }
         }
     }
 
-    // Create & Publish Bottom Sheet
-    if (showCreateSheet) {
-        InstagramCreateSheet(
-            canAddPokemonToCurrentTeam = state.members.size < 6,
-            canPublishActiveTeam = state.members.isNotEmpty(),
-            regulationShortName = state.activeRegulation.shortName,
-            onDismiss = { showCreateSheet = false },
-            onPublishActiveTeam = { requestPublish() },
-            onCreateEmptyTeam = {
-                showProfileTab = false
-                analyzerViewModel.startNewEmptyTeam()
-            },
-            onOpenAiTeamBuilder = {
-                aiBuilderInitialPrompt = ""
-                analyzerViewModel.clearAiTeamGenState()
-                showAiTeamBuilder = true
-            },
-            onAddPokemonToTeam = {
-                showProfileTab = false
-                analyzerViewModel.selectTab(NavTab.TEAM)
-                replaceSlotIndex = null
-                showPokedexPicker = true
-            },
-            onImportPokepaste = { showImportExport = true }
-        )
+    panel?.let { current ->
+        ModalBottomSheet(
+            onDismissRequest = { panel = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = colors.canvasBg, contentColor = colors.textPrimary
+        ) {
+            when (current) {
+                Panel.CREATE -> CreateOptions(
+                    cloudAvailable = hasFirebase,
+                    onNew = { shortcut(Shortcut.NEW) }, onGenerate = { shortcut(Shortcut.AI) },
+                    onImport = { shortcut(Shortcut.IMPORT) }, onTemplate = { panel = Panel.TEMPLATES },
+                    onAdd = if (state.members.size < 6) ({
+                        panel = null
+                        viewModel.selectTab(NavTab.TEAM)
+                        replaceSlotIndex = null
+                        showPokedexPicker = true
+                    }) else null,
+                    onPublish = if (hasFirebase && state.members.isNotEmpty()) (::requestPublish) else null
+                )
+                Panel.PREFERENCES -> Preferences(
+                    state, viewModel::configure, viewModel::toggleShiny, viewModel::setSpriteMode,
+                    onProfile = if (hasFirebase) ({ panel = Panel.PROFILE }) else null
+                )
+                Panel.RULES -> RegulationOptions(
+                    state, viewModel::refreshChampionsRegulation,
+                    onSelect = { panel = null; viewModel.selectRegulation(it) },
+                    onCustom = { panel = null; showCustomRulesetDialog = true }
+                )
+                Panel.COMMUNITY -> {
+                    if (isGuest || feedState == null) {
+                        GuestAccountPromptCard(title = "Communauté")
+                    } else {
+                        CommunityFeedScreen(
+                            feedState = feedState,
+                            likedPostIds = likedPostIds,
+                            currentUserId = currentUser.uid,
+                            canPublishActiveTeam = state.members.isNotEmpty(),
+                            spriteMode = state.spriteMode,
+                            onOpenPublishSheet = { showPublishDialog = true },
+                            onToggleLike = communityViewModel::toggleLike,
+                            onOpenComments = communityViewModel::openCommentsFor,
+                            onImportTeam = ::openPost,
+                            onDeletePost = communityViewModel::deletePost
+                        )
+                    }
+                }
+                Panel.PROFILE -> {
+                    if (!hasFirebase) {
+                        Text("Le partage public nécessite une configuration Firebase.",
+                            Modifier.padding(24.dp), color = colors.textPrimary)
+                    } else if (isGuest || profileState == null || feedState == null) {
+                        GuestAccountPromptCard(title = "Profil Dresseur")
+                    } else {
+                        ProfileScreen(
+                            profileState = profileState,
+                            feedState = feedState,
+                            likedPostIds = likedPostIds,
+                            currentUserId = currentUser.uid,
+                            userEmail = currentUser.email,
+                            pokedexIndex = state.pokedexIndex,
+                            spriteMode = state.spriteMode,
+                            isSavingProfile = isSavingProfile,
+                            canPublishActiveTeam = state.members.isNotEmpty(),
+                            onSaveProfile = { name, title, bio, avType, avId, avUrl, format, onDone ->
+                                communityViewModel.saveProfile(
+                                    displayName = name,
+                                    trainerTitle = title,
+                                    bio = bio,
+                                    avatarType = avType,
+                                    avatarId = avId,
+                                    avatarUrl = avUrl,
+                                    favoriteFormat = format,
+                                    onComplete = onDone
+                                )
+                            },
+                            onOpenPublishSheet = { showPublishDialog = true },
+                            onToggleLike = communityViewModel::toggleLike,
+                            onOpenComments = communityViewModel::openCommentsFor,
+                            onImportTeam = ::openPost,
+                            onDeletePost = communityViewModel::deletePost,
+                            onSignOut = {
+                                coroutineScope.launch { signOutUser(context) }
+                            }
+                        )
+                    }
+                }
+                Panel.LIBRARY, Panel.TEMPLATES -> TeamLibraryPanel(
+                    library, state, current == Panel.TEMPLATES, ::teamAction
+                )
+            }
+        }
+    }
+
+    coverFor?.let { team ->
+        CoverPicker(team, state, onDismiss = { coverFor = null }) { uid ->
+            viewModel.chooseCover(team.id, uid)
+            coverFor = null
+        }
+    }
+
+    editingTeam?.let { (action, team) ->
+        TeamEditDialog(action, team, { editingTeam = null }, viewModel::renameSavedTeam, viewModel::deleteSavedTeam)
     }
 
     // Community Publish Team Dialog (only when authenticated)
-    if (showPublishDialog && !isGuest && communityViewModel != null) {
+    if (showPublishDialog && !isGuest) {
         PublishTeamDialog(
             initialTitle = state.teamName,
             members = state.members,
@@ -668,9 +608,8 @@ private fun PokeMetaWorkspaceShell(
                     overallScore = state.analysis.scores.overall,
                     onPublished = {
                         showPublishDialog = false
-                        showProfileTab = false
-                        showCommunityFeedInHome = true
-                        analyzerViewModel.openWelcomeHub()
+                        panel = Panel.COMMUNITY
+                        viewModel.openWelcomeHub()
                     }
                 )
             }
@@ -678,7 +617,7 @@ private fun PokeMetaWorkspaceShell(
     }
 
     // Community Comments Sheet (only when authenticated)
-    if (!isGuest && currentUser != null && communityViewModel != null && selectedCommentsPost != null && activeCommentsState != null) {
+    if (!isGuest && selectedCommentsPost != null && activeCommentsState != null) {
         CommentsBottomSheet(
             post = selectedCommentsPost,
             commentsState = activeCommentsState,
@@ -695,14 +634,14 @@ private fun PokeMetaWorkspaceShell(
         )
     }
 
-    // Standard Tactical Dialogs
+    // Dialogs
     if (showPokedexPicker) {
         PokedexPickerDialog(
             state = state,
             onDismiss = { showPokedexPicker = false },
             onSelectSlug = { slug ->
                 showPokedexPicker = false
-                analyzerViewModel.addOrReplacePokemonBySlug(slug, replaceSlotIndex)
+                viewModel.addOrReplacePokemonBySlug(slug, replaceSlotIndex)
             }
         )
     }
@@ -710,6 +649,7 @@ private fun PokeMetaWorkspaceShell(
     editingMember?.let { member ->
         val slotIdx = state.members.indexOfFirst { it.uid == member.uid }.takeIf { it >= 0 }
         PokemonSlotEditorDialog(
+            initialSection = editSection,
             member = member,
             state = state,
             onDismiss = { editingMember = null },
@@ -719,7 +659,7 @@ private fun PokeMetaWorkspaceShell(
                 showPokedexPicker = true
             },
             onSave = { updated ->
-                analyzerViewModel.updateTeamMember(updated)
+                viewModel.updateTeamMember(updated)
                 editingMember = null
             }
         )
@@ -727,23 +667,25 @@ private fun PokeMetaWorkspaceShell(
 
     if (showImportExport) {
         ShowdownImportExportDialog(
-            currentExportText = analyzerViewModel.exportPokepaste(),
+            currentExportText = viewModel.exportPokepaste(),
             onDismiss = { showImportExport = false },
-            onImport = { raw ->
-                showProfileTab = false
-                analyzerViewModel.importPokepaste(raw)
+            onImport = { text, complete ->
+                replaceEditor { complete(viewModel.importPokepaste(text)) }
             }
         )
     }
 
     if (showShareDialog) {
         ShareTeamDialog(
-            shareLink = analyzerViewModel.generateShareLink(),
-            pokepaste = analyzerViewModel.exportPokepaste(),
-            onDismiss = { showShareDialog = false },
-            onImportLink = { code ->
-                showProfileTab = false
-                analyzerViewModel.importShareLink(code)
+            shareLink = viewModel.generateShareLink(sharingTeam),
+            pokepaste = viewModel.exportPokepaste(sharingTeam),
+            onDismiss = { showShareDialog = false; sharingTeam = null },
+            onImportLink = { code, complete ->
+                replaceEditor {
+                    val success = viewModel.importShareLink(code)
+                    if (success) panel = null
+                    complete(success)
+                }
             }
         )
     }
@@ -753,22 +695,7 @@ private fun PokeMetaWorkspaceShell(
             initialName = state.teamName,
             canOverwriteExisting = state.activeTeamId.isNotBlank() && !state.activeTeamId.startsWith("preset_"),
             onDismiss = { showSaveDialog = false },
-            onSave = { name, asCopy -> analyzerViewModel.saveCurrentTeamAs(name, asCopy) }
-        )
-    }
-
-    if (showSavedTeamsDialog) {
-        SavedTeamsListDialog(
-            teams = state.savedTeams,
-            activeTeamId = state.activeTeamId,
-            onDismiss = { showSavedTeamsDialog = false },
-            onSelect = { team ->
-                showProfileTab = false
-                analyzerViewModel.loadSavedTeam(team)
-            },
-            onDuplicate = analyzerViewModel::duplicateSavedTeam,
-            onRename = analyzerViewModel::renameSavedTeam,
-            onDelete = analyzerViewModel::deleteSavedTeam
+            onSave = { name, asCopy -> viewModel.saveCurrentTeamAs(name, asCopy) }
         )
     }
 
@@ -776,21 +703,45 @@ private fun PokeMetaWorkspaceShell(
         CustomRulesetDialog(
             currentCustom = state.customRegulation,
             onDismiss = { showCustomRulesetDialog = false },
-            onApply = analyzerViewModel::updateCustomRegulation
+            onApply = viewModel::updateCustomRegulation
         )
     }
 
     if (showAiTeamBuilder) {
         AiTeamBuilderDialog(
             state = state,
-            initialPrompt = aiBuilderInitialPrompt,
             onDismiss = {
                 showAiTeamBuilder = false
-                analyzerViewModel.clearAiTeamGenState()
+                viewModel.clearAiTeamGenState()
             },
             onGenerate = { prompt ->
-                showProfileTab = false
-                analyzerViewModel.generateTeamWithAi(prompt)
+                if (hasFirebase) replaceEditor { viewModel.generateTeamWithAi(prompt) }
+                else showAiUnavailable = true
+            }
+        )
+    }
+
+    if (showAiUnavailable) {
+        AlertDialog(
+            onDismissRequest = { showAiUnavailable = false },
+            title = { Text("IA indisponible dans cette version") },
+            text = { Text("La génération et le coach ont besoin de Firebase. Tu peux toujours créer, importer et analyser tes équipes sur cet appareil.") },
+            confirmButton = {
+                TextButton(onClick = { showAiUnavailable = false }) { Text("Compris") }
+            }
+        )
+    }
+
+    pendingReplacement?.let { replace ->
+        AlertDialog(
+            onDismissRequest = { pendingReplacement = null },
+            title = { Text("Remplacer le brouillon ?") },
+            text = { Text("Les modifications non enregistrées de « ${state.teamName} » seront perdues.") },
+            confirmButton = {
+                TextButton(onClick = { pendingReplacement = null; replace() }) { Text("Continuer") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingReplacement = null }) { Text("Annuler") }
             }
         )
     }

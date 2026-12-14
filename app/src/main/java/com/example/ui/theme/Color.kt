@@ -21,7 +21,7 @@ data class PokeMetaColors(
     val electricGreenVivid: Color,
     val electricGreenSoft: Color,
     val electricGreenOnSoft: Color,
-    // Editorial Violet AI Accent
+    // Violet from the PokéMeta shield
     val mauve: Color,
     val mauveDeep: Color,
     val mauveVivid: Color,
@@ -40,85 +40,83 @@ data class PokeMetaColors(
     // Semantic Indicators
     val critical: Color,
     val criticalSoft: Color,
-    val watch: Color,
-    val watchSoft: Color,
     val legal: Color,
     val legalSoft: Color
-)
+) {
+    // Advisory states follow the brand. Critical problems keep their own signal.
+    val watch: Color get() = mauve
+    val watchSoft: Color get() = mauveSoft
+}
 
 // Uber / Uber Eats Base Light Mode: Pure White Canvas + #F6F6F6 Flat Surfaces + Pitch Black Ink & CTA + Crisp Emerald
 val LightPokeMetaColors = PokeMetaColors(
     isDark = false,
-    canvasBg = Color(0xFFFFFFFF),
+    canvasBg = Color(0xFFF6F6F8),
     canvasBgSecondary = Color(0xFFF6F6F6),
     surfaceCard = Color(0xFFFFFFFF),
     surfaceElevated = Color(0xFFF6F6F6),
     surfaceMuted = Color(0xFFEEEEEE),
     surfaceSubtle = Color(0xFFF3F3F3),
-    hairline = Color(0xFFE8E8E8),
+    hairline = Color(0xFFE9E9ED),
     borderGlow = Color(0xFFE0E0E0),
-    electricGreen = Color(0xFF06A864),
-    electricGreenDeep = Color(0xFF047857),
-    electricGreenVivid = Color(0xFF06C167),
+    electricGreen = Color(0xFF007D59),
+    electricGreenDeep = Color(0xFF007D59),
+    electricGreenVivid = Color(0xFF22D59A),
     electricGreenSoft = Color(0xFFE6F7EF),
     electricGreenOnSoft = Color(0xFF03543F),
-    mauve = Color(0xFF6D28D9),
-    mauveDeep = Color(0xFF4C1D95),
-    mauveVivid = Color(0xFF8B5CF6),
-    mauveSoft = Color(0xFFF3EEFF),
-    mauveOnSoft = Color(0xFF4C1D95),
-    aiSurfaceStart = Color(0xFF000000),
+    mauve = Color(0xFF703891),
+    mauveDeep = Color(0xFF502568),
+    mauveVivid = Color(0xFF9454B9),
+    mauveSoft = Color(0xFFF2EDF7),
+    mauveOnSoft = Color(0xFF5F2A7D),
+    aiSurfaceStart = Color(0xFF101010),
     aiSurfaceMid = Color(0xFF111111),
     aiSurfaceEnd = Color(0xFF1A1526),
     aiBorder = Color(0xFF262626),
-    textPrimary = Color(0xFF000000),
-    textSecondary = Color(0xFF545454),
-    textMuted = Color(0xFF757575),
-    buttonPrimaryBg = Color(0xFF000000),
+    textPrimary = Color(0xFF101010),
+    textSecondary = Color(0xFF606268),
+    textMuted = Color(0xFF656570),
+    buttonPrimaryBg = Color(0xFF101010),
     buttonPrimaryFg = Color(0xFFFFFFFF),
-    critical = Color(0xFFE11900),
-    criticalSoft = Color(0xFFFFEFEF),
-    watch = Color(0xFFB45309),
-    watchSoft = Color(0xFFFEF7E6),
-    legal = Color(0xFF05944F),
+    critical = Color(0xFFB92443),
+    criticalSoft = Color(0xFFFCEEF2),
+    legal = Color(0xFF007D59),
     legalSoft = Color(0xFFE6F7EF)
 )
 
 // Uber / Uber Eats Base Dark Mode: True OLED Black + #141414 Cards + Crisp White Ink & CTA + Emerald
 val DarkPokeMetaColors = PokeMetaColors(
     isDark = true,
-    canvasBg = Color(0xFF000000),
+    canvasBg = Color(0xFF0E0E10),
     canvasBgSecondary = Color(0xFF0E0E0E),
-    surfaceCard = Color(0xFF141414),
+    surfaceCard = Color(0xFF1C1C1E),
     surfaceElevated = Color(0xFF1C1C1C),
     surfaceMuted = Color(0xFF262626),
     surfaceSubtle = Color(0xFF1C1C1C),
-    hairline = Color(0xFF292929),
+    hairline = Color(0xFF303035),
     borderGlow = Color(0xFF333333),
-    electricGreen = Color(0xFF06C167),
+    electricGreen = Color(0xFF22D59A),
     electricGreenDeep = Color(0xFF059669),
     electricGreenVivid = Color(0xFF10E07D),
     electricGreenSoft = Color(0xFF0A2A1C),
     electricGreenOnSoft = Color(0xFF6EE7B7),
-    mauve = Color(0xFF9F7AEA),
-    mauveDeep = Color(0xFF6D28D9),
-    mauveVivid = Color(0xFFB794F4),
-    mauveSoft = Color(0xFF21163A),
-    mauveOnSoft = Color(0xFFE9D5FF),
+    mauve = Color(0xFFD4A2F7),
+    mauveDeep = Color(0xFF703891),
+    mauveVivid = Color(0xFFD0A3E9),
+    mauveSoft = Color(0xFF2C2036),
+    mauveOnSoft = Color(0xFFE9CFFB),
     aiSurfaceStart = Color(0xFF141414),
     aiSurfaceMid = Color(0xFF1A1426),
     aiSurfaceEnd = Color(0xFF24173E),
-    aiBorder = Color(0xFF292929),
+    aiBorder = Color(0xFF303035),
     textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFAFAFAF),
-    textMuted = Color(0xFF7A7A7A),
+    textSecondary = Color(0xFFADADB5),
+    textMuted = Color(0xFF9A9AA2),
     buttonPrimaryBg = Color(0xFFFFFFFF),
-    buttonPrimaryFg = Color(0xFF000000),
-    critical = Color(0xFFFF5A5F),
-    criticalSoft = Color(0xFF331114),
-    watch = Color(0xFFF59E0B),
-    watchSoft = Color(0xFF2E2009),
-    legal = Color(0xFF06C167),
+    buttonPrimaryFg = Color(0xFF101010),
+    critical = Color(0xFFFF93A6),
+    criticalSoft = Color(0xFF381821),
+    legal = Color(0xFF22D59A),
     legalSoft = Color(0xFF0A2A1C)
 )
 
@@ -142,13 +140,23 @@ val TypeDark = Color(0xFF52475E)
 val TypeSteel = Color(0xFF5D89A3)
 val TypeFairy = Color(0xFFEC62B1)
 
+// Keep type badges canonical while using cool tones for large cover surfaces.
+internal val PokemonType.coverColor: Color
+    get() = when (this) {
+        PokemonType.FIRE -> Color(0xFF9F61AE)
+        PokemonType.ELECTRIC -> Color(0xFF74BA9A)
+        PokemonType.GROUND -> Color(0xFF8B799F)
+        PokemonType.ROCK -> Color(0xFF73A5A0)
+        else -> color
+    }
+
 fun elementalCardGradient(
     primary: PokemonType,
     secondary: PokemonType? = null,
     isDark: Boolean = false
 ): List<Color> {
-    val c1 = primary.color
-    val c2 = secondary?.color ?: shiftElementalAccent(primary)
+    val c1 = primary.coverColor
+    val c2 = secondary?.coverColor ?: shiftElementalAccent(primary)
     return if (isDark) {
         listOf(c1.darken(0.55f), c2.darken(0.72f))
     } else {
@@ -156,19 +164,19 @@ fun elementalCardGradient(
     }
 }
 
-private fun shiftElementalAccent(type: PokemonType): Color = when (type) {
-    PokemonType.FIRE -> Color(0xFFFF9E2C)
+internal fun shiftElementalAccent(type: PokemonType): Color = when (type) {
+    PokemonType.FIRE -> Color(0xFF703891)
     PokemonType.WATER -> Color(0xFF1452C9)
     PokemonType.GRASS -> Color(0xFF0B9E58)
-    PokemonType.ELECTRIC -> Color(0xFFFF8F00)
+    PokemonType.ELECTRIC -> Color(0xFF007D59)
     PokemonType.ICE -> Color(0xFF2A8CF0)
     PokemonType.FIGHTING -> Color(0xFFB51B3A)
     PokemonType.POISON -> Color(0xFF6D22B8)
-    PokemonType.GROUND -> Color(0xFFA85B24)
+    PokemonType.GROUND -> Color(0xFF58376C)
     PokemonType.FLYING -> Color(0xFF4762D9)
     PokemonType.PSYCHIC -> Color(0xFFD92B7C)
     PokemonType.BUG -> Color(0xFF4E9E1F)
-    PokemonType.ROCK -> Color(0xFF8F6B29)
+    PokemonType.ROCK -> Color(0xFF36605D)
     PokemonType.GHOST -> Color(0xFF432794)
     PokemonType.DRAGON -> Color(0xFF7B3DF5)
     PokemonType.DARK -> Color(0xFF2B2438)

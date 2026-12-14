@@ -53,9 +53,17 @@ fun AffinitiesScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("affinities_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            return@LazyColumn
+        }
+        item("coverage_overview") { CoverageOverview(state, onSelectType) }
         // 1. Live Tera / Mega Simulator Strip
         val hasSimulatable = members.any {
             state.activeRegulation.allowTera || (state.activeRegulation.allowMega && it.activeMegaForm != null)
@@ -527,7 +535,7 @@ private fun DefensiveHeatmapRow(
         row.multipliersBySlot.forEachIndexed { idx, mult ->
             val note = row.notesBySlot.getOrNull(idx)
             val (cellBg, cellFg, cellBorder) = when {
-                mult == 0.0 -> Triple(colors.mauveSoft, colors.mauveOnSoft, colors.mauve.copy(alpha = 0.40f))
+                mult == 0.0 -> Triple(colors.textPrimary, colors.surfaceCard, Color.Transparent)
                 mult <= 0.25 -> Triple(colors.legalSoft, colors.electricGreenOnSoft, colors.legal.copy(alpha = 0.45f))
                 mult < 1.0 -> Triple(colors.legalSoft.copy(alpha = 0.65f), colors.electricGreenOnSoft, colors.legal.copy(alpha = 0.25f))
                 mult >= 4.0 -> Triple(colors.criticalSoft, colors.critical, colors.critical.copy(alpha = 0.55f))
@@ -561,7 +569,7 @@ private fun DefensiveHeatmapRow(
                         Text(
                             text = note.take(6),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
-                            color = colors.mauve,
+                            color = if (mult == 0.0) colors.surfaceCard else colors.mauve,
                             maxLines = 1
                         )
                     }

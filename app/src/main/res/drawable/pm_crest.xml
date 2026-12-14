@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp" android:height="108dp" android:viewportWidth="836" android:viewportHeight="1077">
+    <group android:translateX="-382" android:translateY="-160">
+        <path android:fillColor="#FFFFFF" android:pathData="@string/pm_shield" />
+        <path android:fillColor="@color/pm_mint" android:fillType="evenOdd" android:pathData="@string/pm_badge" />
+        <clip-path android:pathData="M382 1129 L1218 293 V1237 H382 Z" />
+        <path android:fillColor="@color/pm_violet" android:fillType="evenOdd" android:pathData="@string/pm_badge" />
+    </group>
+</vector>
