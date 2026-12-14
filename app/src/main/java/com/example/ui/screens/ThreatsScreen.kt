@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,8 +53,8 @@ fun ThreatsScreen(
     val colors = PokeMetaTheme.colors
     val analysis = state.analysis
     val scores = analysis.scores
-    var selectedFilter by remember { mutableStateOf<ThreatSeverity?>(null) }
-    var expandedSlug by remember { mutableStateOf<String?>(null) }
+    var selectedFilter by rememberSaveable { mutableStateOf<ThreatSeverity?>(null) }
+    var expandedSlug by rememberSaveable { mutableStateOf<String?>(null) }
 
     val filteredThreats = remember(analysis.threats, selectedFilter) {
         if (selectedFilter == null) analysis.threats
@@ -68,9 +69,111 @@ fun ThreatsScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("threats_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            return@LazyColumn
+        }
+        // 3. Threat Filter Bar + Live Meta Provenance
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Menaces · ${state.activeRegulation.shortName}",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = colors.textPrimary
+                        )
+                        Text(
+                            text = with(state.metaSyncMetadata) {
+                                val source = if (isLiveSynced || liveUsageOverrides.isNotEmpty()) sourceLabelFr else "Données de référence locales"
+                                "$source · $lastUpdatedLabelFr"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .bounceClick(onClick = onRefreshMetaStats),
+                        shape = CircleShape,
+                        color = colors.surfaceMuted
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Actualiser les statistiques Meta",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ThreatFilterPill(
+                        label = "Toutes (${analysis.threats.size})",
+                        selected = selectedFilter == null,
+                        activeBg = colors.textPrimary,
+                        activeFg = colors.surfaceCard,
+                        onClick = { selectedFilter = null }
+                    )
+                    ThreatFilterPill(
+                        label = "Critiques ($critCount)",
+                        selected = selectedFilter == ThreatSeverity.CRITICAL,
+                        activeBg = colors.critical,
+                        activeFg = Color.White,
+                        onClick = { selectedFilter = ThreatSeverity.CRITICAL }
+                    )
+                    ThreatFilterPill(
+                        label = "À surveiller ($watchCount)",
+                        selected = selectedFilter == ThreatSeverity.WATCH,
+                        activeBg = colors.watch,
+                        activeFg = Color.White,
+                        onClick = { selectedFilter = ThreatSeverity.WATCH }
+                    )
+                    ThreatFilterPill(
+                        label = "Gérées ($okCount)",
+                        selected = selectedFilter == ThreatSeverity.HANDLED,
+                        activeBg = colors.electricGreen,
+                        activeFg = if (colors.isDark) Color(0xFF042216) else Color.White,
+                        onClick = { selectedFilter = ThreatSeverity.HANDLED }
+                    )
+                }
+            }
+        }
+
+        // 4. Elemental-Accented Threat Cards
+        items(filteredThreats, key = { it.entry.slug }) { threat ->
+            val expanded = expandedSlug == threat.entry.slug
+            ThreatCard(
+                threat = threat,
+                state = state,
+                expanded = expanded,
+                onClick = { expandedSlug = if (expanded) null else threat.entry.slug }
+            )
+        }
+
+        if (filteredThreats.isEmpty()) item {
+            Text("Aucune menace dans cette catégorie.", color = colors.textSecondary, modifier = Modifier.padding(12.dp))
+        }
         // 1. Esports Competitive Profile Radar & Scores
         item {
             PokeMetaBentoCard(
@@ -175,7 +278,7 @@ fun ThreatsScreen(
                         }
                         val ratio by animateFloatAsState(
                             targetValue = (mu.score / 100f).coerceIn(0.06f, 1f),
-                            animationSpec = spring(stiffness = Spring.StiffnessLow),
+                            animationSpec = if (state.display.animations) spring(stiffness = Spring.StiffnessLow) else androidx.compose.animation.core.snap(),
                             label = "archetypeRatio"
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -244,97 +347,6 @@ fun ThreatsScreen(
             }
         }
 
-        // 3. Threat Filter Bar + Live Meta Provenance
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Menaces · ${state.activeRegulation.shortName}",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = "${state.metaSyncMetadata.sourceLabelFr} · ${state.metaSyncMetadata.lastUpdatedLabelFr}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .bounceClick(onClick = onRefreshMetaStats),
-                        shape = CircleShape,
-                        color = colors.surfaceMuted
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Actualiser les statistiques Meta",
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThreatFilterPill(
-                        label = "Toutes (${analysis.threats.size})",
-                        selected = selectedFilter == null,
-                        activeBg = colors.textPrimary,
-                        activeFg = colors.surfaceCard,
-                        onClick = { selectedFilter = null }
-                    )
-                    ThreatFilterPill(
-                        label = "Critiques ($critCount)",
-                        selected = selectedFilter == ThreatSeverity.CRITICAL,
-                        activeBg = colors.critical,
-                        activeFg = Color.White,
-                        onClick = { selectedFilter = ThreatSeverity.CRITICAL }
-                    )
-                    ThreatFilterPill(
-                        label = "À surveiller ($watchCount)",
-                        selected = selectedFilter == ThreatSeverity.WATCH,
-                        activeBg = colors.watch,
-                        activeFg = Color.White,
-                        onClick = { selectedFilter = ThreatSeverity.WATCH }
-                    )
-                    ThreatFilterPill(
-                        label = "Gérées ($okCount)",
-                        selected = selectedFilter == ThreatSeverity.HANDLED,
-                        activeBg = colors.electricGreen,
-                        activeFg = if (colors.isDark) Color(0xFF042216) else Color.White,
-                        onClick = { selectedFilter = ThreatSeverity.HANDLED }
-                    )
-                }
-            }
-        }
-
-        // 4. Elemental-Accented Threat Cards
-        items(filteredThreats, key = { it.entry.slug }) { threat ->
-            val expanded = expandedSlug == threat.entry.slug
-            ThreatCard(
-                threat = threat,
-                state = state,
-                expanded = expanded,
-                onClick = { expandedSlug = if (expanded) null else threat.entry.slug }
-            )
-        }
-
         item { Spacer(Modifier.height(20.dp)) }
     }
 }
@@ -377,7 +389,6 @@ private fun ThreatCard(
 ) {
     val colors = PokeMetaTheme.colors
     val primaryType = threat.species.types.firstOrNull() ?: PokemonType.NORMAL
-    val secondaryType = threat.species.types.getOrNull(1)
     val (severityAccent, badgeFg, badgeBg) = when (threat.severity) {
         ThreatSeverity.CRITICAL -> Triple(colors.critical, colors.critical, colors.criticalSoft)
         ThreatSeverity.WATCH -> Triple(colors.watch, colors.watch, colors.watchSoft)
@@ -394,178 +405,140 @@ private fun ThreatCard(
             .bounceClick(pressedScale = 0.985f, onClick = onClick)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    PokemonSprite(
-                        pokemonId = threat.species.id,
-                        contentDescription = threat.species.nameFr,
-                        primaryType = primaryType,
-                        spriteMode = state.spriteMode,
-                        shiny = false,
-                        size = 66.dp,
-                        heldItem = threat.entry.item,
-                        showWatermark = true
-                    )
-
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = threat.species.nameFr,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Surface(
-                                shape = PillShape,
-                                color = badgeBg,
-                                border = BorderStroke(0.9.dp, severityAccent.copy(alpha = 0.45f))
-                            ) {
-                                Text(
-                                    text = "${threat.severity.labelFr} · ${threat.threatScore}",
-                                    style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = badgeFg,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            threat.species.types.forEach { TypeBadge(it, compact = true) }
-                            Text(
-                                text = "${threat.entry.usagePercent}% · ${threat.entry.archetype.labelFr}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = colors.mauve,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Text(
-                            text = threat.justificationFr,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            maxLines = if (expanded) 5 else 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(threat.species.nameFr, Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                Text("${threat.severity.labelFr} · ${threat.threatScore}",
+                    Modifier.background(badgeBg, PillShape).padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelMedium, color = badgeFg)
+                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    if (expanded) "Réduire" else "Voir les détails", tint = colors.textMuted)
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                PokemonSprite(threat.species.id, threat.species.nameFr, primaryType, state.spriteMode,
+                    shiny = false, size = 70.dp, heldItem = threat.entry.item, clean = true)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        threat.species.types.forEach { TypeBadge(it, compact = true) }
                     }
-
-                    Icon(
-                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = "Détails menace",
-                        tint = colors.textMuted
-                    )
+                    Text("${threat.entry.archetype.labelFr} · ${threat.entry.usagePercent.toString().replace('.', ',')} %",
+                        style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                    val damage = threat.maxDamagePercentOnTeam
+                    val summary = when {
+                        damage >= 100.0 -> "K.O. possible en un coup"
+                        damage >= 50.0 -> "K.O. possible en deux coups"
+                        else -> "Dégâts max. estimés"
+                    }
+                    Text(if (expanded) threat.justificationFr else "$summary · ${damage.roundToInt()} %",
+                        style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                 }
+            }
+            MetricBar(threat.threatScore / 100f, severityAccent, Modifier.fillMaxWidth())
+            threat.mostThreatenedSlotFr?.let {
+                Text("Le plus exposé · $it", modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column {
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(color = colors.hairline)
+                    Spacer(Modifier.height(10.dp))
 
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    Column {
-                        Spacer(Modifier.height(10.dp))
-                        HorizontalDivider(color = colors.hairline)
-                        Spacer(Modifier.height(10.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = SoftChipShape,
+                            color = colors.surfaceSubtle,
+                            border = BorderStroke(0.8.dp, colors.hairline),
+                            modifier = Modifier.weight(1f)
                         ) {
+                            Text(
+                                text = buildString {
+                                    append("${PokemonDatabase.translateItemToFr(threat.entry.item)} · ${PokemonDatabase.translateAbilityToFr(threat.entry.ability)}")
+                                    if (state.activeRegulation.allowTera) append(" · Téra ${threat.entry.teraType.nameFr}")
+                                    append(" · Vit. ${threat.threatSpeed}")
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textPrimary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            )
+                        }
+
+                        if (threat.maxDamagePercentOnTeam > 0.0) {
                             Surface(
                                 shape = SoftChipShape,
-                                color = colors.surfaceSubtle,
-                                border = BorderStroke(0.8.dp, colors.hairline),
-                                modifier = Modifier.weight(1f)
+                                color = colors.criticalSoft,
+                                border = BorderStroke(0.9.dp, colors.critical.copy(alpha = 0.45f))
                             ) {
-                                Text(
-                                    text = buildString {
-                                        append("${PokemonDatabase.translateItemToFr(threat.entry.item)} · ${PokemonDatabase.translateAbilityToFr(threat.entry.ability)}")
-                                        if (state.activeRegulation.allowTera) append(" · Téra ${threat.entry.teraType.nameFr}")
-                                        append(" · Vit. ${threat.threatSpeed}")
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                                )
-                            }
-
-                            if (threat.maxDamagePercentOnTeam > 0.0) {
-                                Surface(
-                                    shape = SoftChipShape,
-                                    color = colors.criticalSoft,
-                                    border = BorderStroke(0.9.dp, colors.critical.copy(alpha = 0.45f))
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Whatshot,
-                                            contentDescription = null,
-                                            tint = colors.critical,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Text(
-                                            text = "${threat.maxDamagePercentOnTeam.roundToInt()}%",
-                                            style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
-                                            color = colors.critical
-                                        )
-                                    }
+                                    Icon(
+                                        Icons.Default.Whatshot,
+                                        contentDescription = null,
+                                        tint = colors.critical,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "${threat.maxDamagePercentOnTeam.roundToInt()}%",
+                                        style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = colors.critical
+                                    )
                                 }
                             }
                         }
+                    }
 
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = buildString {
-                                append("Attaques : ${threat.entry.moves.joinToString(" / ") { PokemonDatabase.findMove(it)?.nameFr ?: it }}")
-                                threat.mostThreatenedSlotFr?.let { append(" · Cible la plus exposée : $it") }
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Surface(
-                            shape = SoftChipShape,
-                            color = colors.electricGreenSoft,
-                            border = BorderStroke(0.9.dp, colors.electricGreen.copy(alpha = 0.40f))
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = buildString {
+                            append("Attaques : ${threat.entry.moves.joinToString(" / ") { PokemonDatabase.findMove(it)?.nameFr ?: it }}")
+                            threat.mostThreatenedSlotFr?.let { append(" · Cible la plus exposée : $it") }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Surface(
+                        shape = SoftChipShape,
+                        color = colors.electricGreenSoft,
+                        border = BorderStroke(0.9.dp, colors.electricGreen.copy(alpha = 0.40f))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Shield,
-                                    contentDescription = null,
-                                    tint = colors.electricGreenOnSoft,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = "Revenge killers : ${threat.revengeKillers.ifEmpty { listOf("Aucun direct") }.joinToString(", ")}",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.electricGreenOnSoft
-                                )
-                            }
+                            Icon(
+                                Icons.Default.Shield,
+                                contentDescription = null,
+                                tint = colors.electricGreenOnSoft,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = "Relais défensifs · ${threat.reliableSwitchIns.ifEmpty { listOf("Aucun") }.joinToString(", ")}\n" +
+                                    "Riposte · ${threat.revengeKillers.ifEmpty { listOf("Aucune") }.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.electricGreenOnSoft
+                            )
                         }
                     }
                 }
+            }
         }
     }
 }

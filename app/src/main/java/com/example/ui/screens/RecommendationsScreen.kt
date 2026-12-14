@@ -12,7 +12,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.PokemonDatabase
 import com.example.engine.MicroAdjustment
@@ -43,14 +42,45 @@ fun RecommendationsScreen(
 ) {
     val colors = PokeMetaTheme.colors
     val analysis = state.analysis
+    var pending by remember(state.members, state.activeRegulation) { mutableStateOf<ReplacementCandidate?>(null) }
+    pending?.let { swap ->
+        val source = state.members.find { it.uid == swap.replaceMemberUid }
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("Confirmer le remplacement ?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${swap.replaceMemberNameFr} → ${swap.candidateMember.species.nameFr}",
+                        style = MaterialTheme.typography.titleMedium)
+                    Text("Score global   ${swap.beforeScores.overall} → ${swap.afterScores.overall}")
+                    MetricBar(swap.beforeScores.overall / 100f, colors.textSecondary, Modifier.fillMaxWidth())
+                    MetricBar(swap.afterScores.overall / 100f, colors.electricGreen, Modifier.fillMaxWidth())
+                    Text("Menaces critiques   ${swap.criticalThreatsBefore} → ${swap.criticalThreatsAfter}")
+                    Text("Le changement sera appliqué à ton brouillon.", color = colors.textSecondary)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = source?.isLocked == false && !state.isAnalyzing,
+                    onClick = { pending = null; onApplyReplacement(swap) }) { Text("Remplacer") }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Annuler") } }
+        )
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("recommendations_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            return@LazyColumn
+        }
         // 1. Targeted Micro-Adjustments
         item {
             PokeMetaBentoCard(
@@ -196,7 +226,7 @@ fun RecommendationsScreen(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Maillon faible : ${analysis.weakestLinkNameFr}",
+                                text = "À renforcer · ${analysis.weakestLinkNameFr}",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
                                 color = colors.watch
                             )
@@ -221,7 +251,7 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Remplaçants Meta",
+                    text = "Remplaçants méta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
@@ -243,7 +273,7 @@ fun RecommendationsScreen(
             ReplacementCard(
                 rep = rep,
                 state = state,
-                onApply = { onApplyReplacement(rep) }
+                onApply = { pending = rep }
             )
         }
 
@@ -258,7 +288,7 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Remplaçants Anti-Meta",
+                    text = "Choix anti-méta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
@@ -280,7 +310,7 @@ fun RecommendationsScreen(
             ReplacementCard(
                 rep = rep,
                 state = state,
-                onApply = { onApplyReplacement(rep) }
+                onApply = { pending = rep }
             )
         }
 
@@ -305,7 +335,6 @@ private fun ReplacementCard(
     val tagFg = if (rep.isAntiMeta) colors.electricGreenOnSoft else colors.mauveOnSoft
     val sp = rep.candidateMember.species
     val primaryType = sp.types.firstOrNull() ?: PokemonType.NORMAL
-    val secondaryType = sp.types.getOrNull(1)
 
     val deltaDef = rep.afterScores.defense - rep.beforeScores.defense
     val deltaOff = rep.afterScores.offense - rep.beforeScores.offense
@@ -347,8 +376,6 @@ private fun ReplacementCard(
                             text = sp.nameFr,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(6.dp))
@@ -358,7 +385,7 @@ private fun ReplacementCard(
                             border = BorderStroke(0.8.dp, ctaShadowColor.copy(alpha = 0.40f))
                         ) {
                             Text(
-                                text = "${rep.usagePercent}%",
+                                text = "${rep.usagePercent.toString().replace('.', ',')} %",
                                 style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
                                 color = tagFg,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -375,13 +402,11 @@ private fun ReplacementCard(
                             text = "${PokemonDatabase.translateAbilityToFr(rep.candidateMember.ability)} · ${PokemonDatabase.translateItemToFr(rep.candidateMember.item)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     Text(
-                        text = rep.rationaleFr,
+                        text = "À la place de ${rep.replaceMemberNameFr} · ${rep.rationaleFr}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
@@ -411,7 +436,7 @@ private fun ReplacementCard(
             Spacer(Modifier.height(12.dp))
 
             UberPrimaryButton(
-                text = "Remplacer ${rep.replaceMemberNameFr} par ${sp.nameFr}",
+                text = "Voir la comparaison",
                 leadingIcon = Icons.Default.SwapHoriz,
                 onClick = onApply,
                 height = 48.dp,

@@ -53,9 +53,17 @@ fun AffinitiesScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("affinities_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            return@LazyColumn
+        }
+        item("coverage_overview") { CoverageOverview(state, onSelectType) }
         // 1. Live Tera / Mega Simulator Strip
         val hasSimulatable = members.any {
             state.activeRegulation.allowTera || (state.activeRegulation.allowMega && it.activeMegaForm != null)
