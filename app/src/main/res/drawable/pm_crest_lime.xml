@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="84dp" android:height="108dp" android:viewportWidth="836" android:viewportHeight="1077">
+    <group android:translateX="-382" android:translateY="-160">
+        <path android:fillColor="@color/pm_lime" android:pathData="@string/pm_shield" />
+        <path android:fillColor="@color/pm_slate" android:fillType="evenOdd" android:pathData="@string/pm_badge" />
+        <path android:fillColor="@color/pm_lime" android:fillAlpha="0.54" android:pathData="@string/pm_gloss" />
+    </group>
+</vector>

@@ -247,47 +247,6 @@ fun UberSectionHeader(
 }
 
 /**
- * Clean PokéMeta emblem — crisp Emerald top arc + Violet bottom arc + solid center dot.
- */
-@Composable
-fun PokeMetaLogoMark(
-    modifier: Modifier = Modifier,
-    size: Dp = 28.dp
-) {
-    val colors = PokeMetaTheme.colors
-    Canvas(modifier = modifier.size(size)) {
-        val d = this.size.minDimension
-        val center = Offset(d / 2f, d / 2f)
-        val stroke = d * 0.145f
-        val pad = stroke / 2f + d * 0.04f
-        val arcSize = Size(d - pad * 2f, d - pad * 2f)
-        drawArc(
-            color = colors.electricGreen,
-            startAngle = 190f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(pad, pad),
-            size = arcSize,
-            style = Stroke(width = stroke, cap = StrokeCap.Round)
-        )
-        drawArc(
-            color = colors.mauve,
-            startAngle = 10f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(pad, pad),
-            size = arcSize,
-            style = Stroke(width = stroke, cap = StrokeCap.Round)
-        )
-        drawCircle(
-            color = colors.textPrimary,
-            radius = d * 0.14f,
-            center = center
-        )
-    }
-}
-
-/**
  * Uber Base flat container card: crisp surface, clean 1.dp hairline border, zero fuzzy glow shadows.
  */
 @Composable

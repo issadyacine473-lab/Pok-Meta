@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.PokemonDatabase
 import com.example.engine.MicroAdjustment
@@ -227,7 +226,7 @@ fun RecommendationsScreen(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Maillon faible : ${analysis.weakestLinkNameFr}",
+                                text = "À renforcer · ${analysis.weakestLinkNameFr}",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
                                 color = colors.watch
                             )
@@ -252,7 +251,7 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Remplaçants Meta",
+                    text = "Remplaçants méta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
@@ -289,7 +288,7 @@ fun RecommendationsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Remplaçants Anti-Meta",
+                    text = "Choix anti-méta",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
@@ -336,7 +335,6 @@ private fun ReplacementCard(
     val tagFg = if (rep.isAntiMeta) colors.electricGreenOnSoft else colors.mauveOnSoft
     val sp = rep.candidateMember.species
     val primaryType = sp.types.firstOrNull() ?: PokemonType.NORMAL
-    val secondaryType = sp.types.getOrNull(1)
 
     val deltaDef = rep.afterScores.defense - rep.beforeScores.defense
     val deltaOff = rep.afterScores.offense - rep.beforeScores.offense
@@ -378,8 +376,6 @@ private fun ReplacementCard(
                             text = sp.nameFr,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(6.dp))
@@ -389,7 +385,7 @@ private fun ReplacementCard(
                             border = BorderStroke(0.8.dp, ctaShadowColor.copy(alpha = 0.40f))
                         ) {
                             Text(
-                                text = "${rep.usagePercent}%",
+                                text = "${rep.usagePercent.toString().replace('.', ',')} %",
                                 style = MonoSmallStyle.copy(fontWeight = FontWeight.ExtraBold),
                                 color = tagFg,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -406,13 +402,11 @@ private fun ReplacementCard(
                             text = "${PokemonDatabase.translateAbilityToFr(rep.candidateMember.ability)} · ${PokemonDatabase.translateItemToFr(rep.candidateMember.item)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
                     Text(
-                        text = rep.rationaleFr,
+                        text = "À la place de ${rep.replaceMemberNameFr} · ${rep.rationaleFr}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
@@ -442,7 +436,7 @@ private fun ReplacementCard(
             Spacer(Modifier.height(12.dp))
 
             UberPrimaryButton(
-                text = "Remplacer ${rep.replaceMemberNameFr} par ${sp.nameFr}",
+                text = "Voir la comparaison",
                 leadingIcon = Icons.Default.SwapHoriz,
                 onClick = onApply,
                 height = 48.dp,

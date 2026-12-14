@@ -492,6 +492,7 @@ fun PokeMetaApp(
         ) {
             when (current) {
                 Panel.CREATE -> CreateOptions(
+                    cloudAvailable = hasFirebase,
                     onNew = { shortcut(Shortcut.NEW) }, onGenerate = { shortcut(Shortcut.AI) },
                     onImport = { shortcut(Shortcut.IMPORT) }, onTemplate = { panel = Panel.TEMPLATES },
                     onAdd = if (state.members.size < 6) ({

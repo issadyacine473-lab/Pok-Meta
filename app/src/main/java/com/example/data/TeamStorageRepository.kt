@@ -30,6 +30,7 @@ class TeamStorageRepository(private val context: Context) {
         val CUSTOM_REGULATION_JSON = stringPreferencesKey("custom_regulation_json")
         val SPRITE_MODE = stringPreferencesKey("sprite_mode_v2")
         val SHINY_ENABLED = booleanPreferencesKey("shiny_enabled")
+        val LOGO = stringPreferencesKey("logo_style")
         val APPEARANCE = stringPreferencesKey("appearance")
         val ANIMATIONS = booleanPreferencesKey("animations")
         val HAPTICS = booleanPreferencesKey("haptics")
@@ -106,6 +107,7 @@ class TeamStorageRepository(private val context: Context) {
         val prefs = context.pokeMetaDataStore.data.first()
         val legacy = prefs[Keys.DARK_THEME_ENABLED]?.let { if (it) Appearance.DARK else Appearance.LIGHT }
         return DisplayOptions(
+            logo = LogoStyle.entries.find { it.name == prefs[Keys.LOGO] } ?: LogoStyle.ORIGINAL,
             appearance = Appearance.entries.find { it.name == prefs[Keys.APPEARANCE] } ?: legacy ?: Appearance.SYSTEM,
             animations = prefs[Keys.ANIMATIONS] ?: true,
             haptics = prefs[Keys.HAPTICS] ?: true,
@@ -115,6 +117,7 @@ class TeamStorageRepository(private val context: Context) {
 
     suspend fun saveDisplayOptions(options: DisplayOptions) {
         context.pokeMetaDataStore.edit {
+            it[Keys.LOGO] = options.logo.name
             it[Keys.APPEARANCE] = options.appearance.name
             it[Keys.ANIMATIONS] = options.animations
             it[Keys.HAPTICS] = options.haptics

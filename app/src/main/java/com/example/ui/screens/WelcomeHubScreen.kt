@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -411,25 +417,43 @@ private fun HomePreview() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CoverPicker(team: SavedTeam, state: AnalyzerUiState, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
     val c = PokeMetaTheme.colors
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text("Pokémon de couverture", style = MaterialTheme.typography.headlineMedium) },
-        text = {
-            LazyColumn {
-                items(team.members, key = { it.uid }) { member ->
-                    Row(Modifier.fillMaxWidth().clip(HomeInsetShape).bounceClick { onSelect(member.uid) }
-                        .padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Artwork(member, state, 48.dp)
-                        Text(member.species.nameFr, Modifier.weight(1f), color = c.textPrimary)
-                        if (team.cover == member) Icon(Icons.Default.Check, "Sélectionné", tint = c.electricGreen)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = c.canvasBg, contentColor = c.textPrimary
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Pokémon de couverture", style = MaterialTheme.typography.headlineMedium)
+            Text("Choisis le Pokémon à afficher sur l’accueil pour « ${team.name} ».",
+                style = MaterialTheme.typography.bodyLarge, color = c.textSecondary)
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                team.members.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { member ->
+                            val chosen = team.cover?.uid == member.uid
+                            Box(Modifier.weight(1f).clip(HomeInsetShape).background(c.surfaceCard)
+                                .then(if (chosen) Modifier.border(2.dp, c.textPrimary, HomeInsetShape) else Modifier)
+                                .selectable(chosen, role = Role.RadioButton) { onSelect(member.uid) }) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Artwork(member, state, 78.dp)
+                                    Text(member.species.nameFr, color = c.textPrimary, textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.labelMedium)
+                                }
+                                if (chosen) Icon(Icons.Default.CheckCircle, null,
+                                    Modifier.align(Alignment.TopEnd).padding(7.dp).size(18.dp))
+                            }
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } }
-    )
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Annuler") }
+        }
+    }
 }

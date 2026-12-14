@@ -449,11 +449,16 @@ data class SavedTeam(
 
 enum class Appearance(val title: String) { LIGHT("Clair"), DARK("Sombre"), SYSTEM("Système") }
 
+enum class LogoStyle(val title: String) {
+    ORIGINAL("Original"), LIME("Menthe"), SEPIA("Sépia")
+}
+
 data class DisplayOptions(
     val appearance: Appearance = Appearance.SYSTEM,
     val haptics: Boolean = true,
     val animations: Boolean = true,
-    val defaultFormatId: String? = null
+    val defaultFormatId: String? = null,
+    val logo: LogoStyle = LogoStyle.ORIGINAL
 )
 
 enum class SpriteMode(val labelFr: String) {

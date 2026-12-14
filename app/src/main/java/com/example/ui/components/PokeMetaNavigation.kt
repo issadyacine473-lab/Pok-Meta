@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -23,14 +24,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.RegulationsCatalog
 import com.example.model.Appearance
 import com.example.model.DisplayOptions
@@ -61,20 +58,12 @@ internal fun PokeMetaHeader(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp).heightIn(min = 60.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                buildAnnotatedString {
-                    append("Poké")
-                    withStyle(SpanStyle(color = if (c.isDark) c.electricGreen else c.electricGreenDeep)) {
-                        append("Meta")
-                    }
-                },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClick = onHome).testTag("header_brand_home")
-                    .wrapContentHeight(),
-                style = MaterialTheme.typography.headlineMedium,
-                fontSize = if (compact || largeText) 19.sp else 22.sp,
-                letterSpacing = (-1).sp, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
+            Box(Modifier.weight(1f).heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onHome)
+                .testTag("header_brand_home").padding(end = 8.dp),
+                contentAlignment = Alignment.CenterStart) {
+                PokeMetaBrand(style = state.display.logo)
+            }
             Row(
                 Modifier.widthIn(max = 146.dp).heightIn(min = 48.dp)
                     .clickable(role = Role.Button) { onPanel(Panel.RULES) }
@@ -84,7 +73,7 @@ internal fun PokeMetaHeader(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    if (largeText) "Format" else state.activeRegulation.shortName,
+                    if (largeText || compact) "Format" else state.activeRegulation.shortName,
                     Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.labelLarge, color = c.textPrimary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -219,16 +208,62 @@ private fun Option(
 @Composable
 internal fun CreateOptions(
     onNew: () -> Unit, onGenerate: () -> Unit, onImport: () -> Unit, onTemplate: () -> Unit,
-    onAdd: (() -> Unit)?, onPublish: (() -> Unit)?
+    onAdd: (() -> Unit)?, onPublish: (() -> Unit)?, cloudAvailable: Boolean
 ) {
+    val c = PokeMetaTheme.colors
     PanelColumn("Créer une équipe") {
-        Option("Équipe vierge", Icons.Outlined.AddCircle, "Composer les six emplacements", onClick = onNew)
-        Option("Générer avec l’IA", Icons.Outlined.AutoAwesome, "Décrire un style de jeu", onClick = onGenerate)
-        Option("Importer", Icons.Outlined.FileDownload, "Poképaste ou Pokémon Showdown", onClick = onImport)
-        Option("Partir d’un modèle", Icons.Outlined.ContentCopy, "Copier une équipe ou un exemple", onClick = onTemplate)
-        if (onAdd != null || onPublish != null) HorizontalDivider(color = PokeMetaTheme.colors.hairline)
-        if (onAdd != null) Option("Ajouter un Pokémon", Icons.Outlined.CatchingPokemon, onClick = onAdd)
-        if (onPublish != null) Option("Publier mon équipe", Icons.Outlined.Share, onClick = onPublish)
+        Column(Modifier.fillMaxWidth().clip(BentoCardShape).background(c.textPrimary)
+            .clickable(onClick = onNew).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Équipe vierge", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+                    color = c.surfaceCard)
+                Icon(Icons.Filled.Add, null, tint = c.surfaceCard)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(6) { position ->
+                    Box(Modifier.weight(1f).aspectRatio(1f).background(
+                        if (position == 0) c.surfaceCard else c.surfaceCard.copy(alpha = .14f), PillShape
+                    ), contentAlignment = Alignment.Center) {
+                        Icon(if (position == 0) Icons.Filled.Add else Icons.Outlined.CatchingPokemon,
+                            null, Modifier.size(20.dp),
+                            tint = if (position == 0) c.textPrimary else c.surfaceCard.copy(alpha = .68f))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().background(c.surfaceCard, BentoCardShape).padding(8.dp)) {
+            Option("Partir d’un modèle", Icons.Outlined.ContentCopy, "Reprendre une composition existante", onClick = onTemplate)
+            HorizontalDivider(color = c.hairline, modifier = Modifier.padding(start = 44.dp))
+            Option("Importer", Icons.Outlined.FileDownload, "Poképaste ou Pokémon Showdown", onClick = onImport)
+            HorizontalDivider(color = c.hairline, modifier = Modifier.padding(start = 44.dp))
+            Option("Générer avec l’IA", Icons.Outlined.AutoAwesome,
+                if (cloudAvailable) "Décrire un style de jeu" else "Indisponible dans cette version", onClick = onGenerate)
+        }
+        if (onAdd != null || onPublish != null) {
+            Text("Équipe en cours", style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(top = 20.dp))
+            if (onAdd != null) Option("Ajouter un Pokémon", Icons.Outlined.CatchingPokemon, onClick = onAdd)
+            if (onPublish != null) Option("Publier mon équipe", Icons.Outlined.Share, onClick = onPublish)
+        }
+    }
+}
+
+@Composable
+private fun DisplaySwitch(label: String, icon: ImageVector, checked: Boolean,
+    modifier: Modifier = Modifier, onToggle: () -> Unit) {
+    val c = PokeMetaTheme.colors
+    Row(modifier.fillMaxWidth().clip(BentoSubCardShape)
+        .toggleable(checked, role = Role.Switch) { onToggle() }.heightIn(min = 58.dp)
+        .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, tint = c.textPrimary)
+        Text(label, Modifier.weight(1f), color = c.textPrimary, style = MaterialTheme.typography.titleMedium)
+        Switch(checked = checked, onCheckedChange = null, colors = SwitchDefaults.colors(
+            checkedTrackColor = c.electricGreen, checkedThumbColor = c.canvasBg,
+            uncheckedTrackColor = c.surfaceMuted, uncheckedBorderColor = c.textMuted,
+            uncheckedThumbColor = c.textSecondary))
     }
 }
 
@@ -255,15 +290,18 @@ internal fun Preferences(
                 }
             }
         }
-        Option("Vibrations", Icons.Outlined.Vibration, selected = options.haptics) {
-            configure(options.copy(haptics = !options.haptics))
+        LogoPicker(options.logo) { configure(options.copy(logo = it)) }
+        Column(Modifier.fillMaxWidth().background(colors.surfaceCard, BentoCardShape).padding(vertical = 4.dp)) {
+            DisplaySwitch("Vibrations", Icons.Outlined.Vibration, options.haptics) {
+                configure(options.copy(haptics = !options.haptics))
+            }
+            DisplaySwitch("Animations", Icons.Outlined.MotionPhotosOn, options.animations) {
+                configure(options.copy(animations = !options.animations))
+            }
+            DisplaySwitch("Pokémon chromatiques", Icons.Outlined.AutoAwesome, state.shinyEnabled,
+                modifier = Modifier.testTag("toggle_shiny"), onToggle = onShiny)
         }
-        Option("Animations", Icons.Outlined.MotionPhotosOn, selected = options.animations) {
-            configure(options.copy(animations = !options.animations))
-        }
-        Option("Pokémon chromatiques", Icons.Outlined.AutoAwesome, selected = state.shinyEnabled,
-            modifier = Modifier.testTag("toggle_shiny"), onClick = onShiny)
-        HorizontalDivider(color = PokeMetaTheme.colors.hairline)
+        Spacer(Modifier.height(12.dp))
         Text("Illustrations", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 8.dp))
         SpriteMode.entries.forEach { mode ->
             Option(
