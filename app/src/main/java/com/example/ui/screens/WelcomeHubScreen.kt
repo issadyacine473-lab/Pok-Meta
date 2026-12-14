@@ -200,10 +200,11 @@ internal fun TeamBackdrop(lead: TeamMember?, modifier: Modifier) {
     val type = lead?.activeTypes?.firstOrNull() ?: PokemonType.GRASS
     val dark = PokeMetaTheme.colors.isDark
     val gradient = remember(type, dark) {
+        val base = type.coverColor
         val accent = shiftElementalAccent(type)
         // Keep the text side bright (or deep in night mode), including on Electric and Dark teams.
-        if (dark) listOf(type.color.darken(.78f), accent.darken(.46f))
-        else listOf(type.color.lighten(.82f), type.color.lighten(.57f), lerpColor(type.color, accent, .54f).lighten(.08f))
+        if (dark) listOf(base.darken(.78f), accent.darken(.46f))
+        else listOf(base.lighten(.82f), base.lighten(.57f), lerpColor(base, accent, .54f).lighten(.08f))
     }
     Canvas(modifier.background(Brush.horizontalGradient(gradient))) {
         val center = Offset(size.width * .79f, size.height * .42f)

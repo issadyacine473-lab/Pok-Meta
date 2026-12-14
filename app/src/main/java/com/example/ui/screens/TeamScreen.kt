@@ -383,7 +383,7 @@ private fun Roster(
             val active = m != null && m.uid == selected
             val fill = when {
                 index == target -> c.electricGreenSoft
-                active -> m.activeTypes.firstOrNull()?.color?.copy(alpha = .21f) ?: c.surfaceMuted
+                active -> m.activeTypes.firstOrNull()?.coverColor?.copy(alpha = .21f) ?: c.surfaceMuted
                 else -> Color.Transparent
             }
             if (m == null) {

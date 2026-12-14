@@ -64,6 +64,11 @@ internal fun CoverageOverview(state: AnalyzerUiState, onType: (PokemonType?) -> 
     val scores = analysis.scores
     var lens by rememberSaveable { mutableStateOf(Lens.WEAK) }
     var all by rememberSaveable { mutableStateOf(false) }
+    val barColor = when (lens) {
+        Lens.WEAK -> c.mauve
+        Lens.RESIST -> c.electricGreen
+        Lens.IMMUNE -> c.textPrimary
+    }
     val ordered = remember(analysis.affinity, lens) {
         analysis.affinity.rows.sortedByDescending(lens::count).filter { lens.count(it) > 0 }
     }
@@ -79,7 +84,7 @@ internal fun CoverageOverview(state: AnalyzerUiState, onType: (PokemonType?) -> 
                 .padding(horizontal = 12.dp, vertical = 7.dp), style = MaterialTheme.typography.titleMedium, color = c.electricGreenOnSoft)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(Triple("Défense", scores.defense, c.electricGreen), Triple("Attaque", scores.offense, Color(0xFFF68042)),
+            listOf(Triple("Défense", scores.defense, c.electricGreen), Triple("Attaque", scores.offense, c.textPrimary),
                 Triple("Synergie", scores.synergy, c.mauve)).forEach { (name, value, color) ->
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(name, style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
@@ -114,7 +119,7 @@ internal fun CoverageOverview(state: AnalyzerUiState, onType: (PokemonType?) -> 
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PokemonTypeLogo(type, size = 25.dp, withBadgeCircle = true)
                     Text(type.nameFr, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    MetricBar(count.toFloat() / state.members.size.coerceAtLeast(1), type.color, Modifier.weight(1.05f))
+                    MetricBar(count.toFloat() / state.members.size.coerceAtLeast(1), barColor, Modifier.weight(1.05f))
                     Text("$count/${state.members.size}", style = MaterialTheme.typography.labelLarge)
                     Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                         if (open) "Réduire" else "Voir les Pokémon", Modifier.size(18.dp), tint = c.textSecondary)
@@ -160,7 +165,7 @@ internal fun SpeedOverview(state: AnalyzerUiState) {
                     state.shinyEnabled || owner?.isShiny == true, size = 40.dp, clean = true)
                 Text(entry.nameFr, Modifier.weight(1.1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge)
-                MetricBar(entry.effectiveSpeed.toFloat() / max, type.color, Modifier.weight(1f))
+                MetricBar(entry.effectiveSpeed.toFloat() / max, c.mauve, Modifier.weight(1f))
                 Text("${entry.effectiveSpeed}", Modifier.width(36.dp), textAlign = TextAlign.End,
                     style = MaterialTheme.typography.titleMedium)
             }

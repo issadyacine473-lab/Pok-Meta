@@ -183,14 +183,18 @@ internal fun StatChart(member: TeamMember, stats: CalculatedStats, sp: Boolean) 
     val c = PokeMetaTheme.colors
     val points = (if (sp) member.effectiveSpSpread else member.evs).valuesList()
     val max = StatKey.entries.maxOf { stats.get(it) }.coerceAtLeast(1)
-    val shades = listOf(0xFFDE5860, 0xFFE98D26, 0xFFE3AE26, 0xFF5487EE, 0xFF1EAF88, 0xFF9B68E6)
     StatKey.entries.forEachIndexed { i, key ->
         val value = stats.get(key)
+        val barColor = when (key) {
+            StatKey.ATK, StatKey.SPA -> c.textPrimary
+            StatKey.DEF, StatKey.SPD, StatKey.HP -> c.electricGreen
+            StatKey.SPE -> c.mauve
+        }
         val sign = when (key) { member.nature.plus -> "↑"; member.nature.minus -> "↓"; else -> "" }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${key.labelFr}$sign", Modifier.width(64.dp), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
-            MetricBar(value.toFloat() / max, Color(shades[i]), Modifier.weight(1f))
+            MetricBar(value.toFloat() / max, barColor, Modifier.weight(1f))
             Text("$value", Modifier.width(34.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.titleMedium)
             Text("${points[i]} ${if (sp) "SP" else "EV"}", Modifier.width(50.dp), textAlign = TextAlign.End,
                 style = MaterialTheme.typography.labelMedium, color = c.textSecondary)

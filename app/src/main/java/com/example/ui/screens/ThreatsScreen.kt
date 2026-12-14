@@ -139,14 +139,14 @@ fun ThreatsScreen(
                         label = "Critiques ($critCount)",
                         selected = selectedFilter == ThreatSeverity.CRITICAL,
                         activeBg = colors.critical,
-                        activeFg = Color.White,
+                        activeFg = colors.surfaceCard,
                         onClick = { selectedFilter = ThreatSeverity.CRITICAL }
                     )
                     ThreatFilterPill(
                         label = "À surveiller ($watchCount)",
                         selected = selectedFilter == ThreatSeverity.WATCH,
                         activeBg = colors.watch,
-                        activeFg = Color.White,
+                        activeFg = colors.surfaceCard,
                         onClick = { selectedFilter = ThreatSeverity.WATCH }
                     )
                     ThreatFilterPill(
