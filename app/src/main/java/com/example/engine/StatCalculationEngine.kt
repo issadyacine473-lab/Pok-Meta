@@ -77,7 +77,7 @@ object StatCalculationEngine {
         useStatPoints: Boolean = false,
         spSpread: StatSpread? = null
     ): CalculatedStats {
-        val sp = spSpread ?: evs.toChampionsSp()
+        val sp = if (useStatPoints) (spSpread ?: evs.toChampionsSp()) else StatSpread.ZERO_SP
         return CalculatedStats(
             hp = calculateHpStat(baseStats.hp, ivs.hp, evs.hp, level, useStatPoints, sp.hp),
             atk = calculateOtherStat(baseStats.atk, ivs.atk, evs.atk, level, nature, StatKey.ATK, useStatPoints, sp.atk),
@@ -99,7 +99,7 @@ object StatCalculationEngine {
         level = level,
         nature = member.nature,
         useStatPoints = useStatPoints,
-        spSpread = member.effectiveSpSpread
+        spSpread = if (useStatPoints) member.effectiveSpSpread else null
     )
 
     fun stageMultiplier(stage: Int): Double {
@@ -112,21 +112,12 @@ object StatCalculationEngine {
      * Tie-break order: Atk > Def > SpA > SpD > Spe.
      */
     fun paradoxHighestStat(stats: CalculatedStats): StatKey {
-        val ordered = listOf(
-            StatKey.ATK to stats.atk,
-            StatKey.DEF to stats.def,
-            StatKey.SPA to stats.spa,
-            StatKey.SPD to stats.spd,
-            StatKey.SPE to stats.spe
-        )
         var bestKey = StatKey.ATK
-        var bestVal = Int.MIN_VALUE
-        for ((key, value) in ordered) {
-            if (value > bestVal) {
-                bestVal = value
-                bestKey = key
-            }
-        }
+        var bestVal = stats.atk
+        if (stats.def > bestVal) { bestVal = stats.def; bestKey = StatKey.DEF }
+        if (stats.spa > bestVal) { bestVal = stats.spa; bestKey = StatKey.SPA }
+        if (stats.spd > bestVal) { bestVal = stats.spd; bestKey = StatKey.SPD }
+        if (stats.spe > bestVal) { bestKey = StatKey.SPE }
         return bestKey
     }
 
@@ -139,11 +130,12 @@ object StatCalculationEngine {
         context: BattleContext
     ): StatKey? {
         val abilityKey = PokemonDatabase.normalizeKey(member.activeAbility)
+        val isProto = abilityKey == "protosynthesis" || abilityKey == "paleosynthese"
+        val isQuark = !isProto && (abilityKey == "quarkdrive" || abilityKey == "chargequark")
+        if (!isProto && !isQuark) return null
         val itemSlug = SpriteResolver.normalizeItemSlug(member.item)
-        val triggersProto = abilityKey in setOf("protosynthesis", "paléosynthèse", "paleosynthese") &&
-            (context.weather == WeatherCondition.SUN || itemSlug == "booster-energy")
-        val triggersQuark = abilityKey in setOf("quarkdrive", "chargequark") &&
-            (context.terrain == TerrainCondition.ELECTRIC || itemSlug == "booster-energy")
-        return if (triggersProto || triggersQuark) paradoxHighestStat(calculatedStats) else null
+        val triggered = (isProto && (context.weather == WeatherCondition.SUN || itemSlug == "booster-energy")) ||
+            (isQuark && (context.terrain == TerrainCondition.ELECTRIC || itemSlug == "booster-energy"))
+        return if (triggered) paradoxHighestStat(calculatedStats) else null
     }
 }

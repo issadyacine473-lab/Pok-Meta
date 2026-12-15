@@ -66,7 +66,7 @@ data class MicroAdjustment(
 
 enum class AdjustmentKind(val labelFr: String) {
     TERA_TYPE("Téra-Type"),
-    MOVE("Coverage"),
+    MOVE("Couverture"),
     ITEM("Objet")
 }
 
@@ -80,7 +80,8 @@ data class ReplacementCandidate(
     val beforeScores: TeamScores,
     val afterScores: TeamScores,
     val criticalThreatsBefore: Int,
-    val criticalThreatsAfter: Int
+    val criticalThreatsAfter: Int,
+    val threatChanges: List<ThreatChange> = emptyList()
 )
 
 data class FullCompetitiveAnalysis(
@@ -185,6 +186,48 @@ data class FullCompetitiveAnalysis(
 
 object ThreatAndRecommenderEngine {
 
+    private class PrecomputedActor(
+        val member: TeamMember,
+        val stats: CalculatedStats,
+        val abilityKey: String,
+        val itemSlug: String,
+        val paradoxBoost: StatKey?,
+        val effectiveSpeed: Int,
+        val offMoves: List<MoveData>,
+        val bestPriority: Int
+    )
+
+    private class PrecomputedThreat(
+        val entry: MetaThreatEntry,
+        val species: PokemonSpecies,
+        val actor: PrecomputedActor
+    )
+
+    private fun precomputeActor(
+        member: TeamMember,
+        context: BattleContext,
+        isUserSide: Boolean
+    ): PrecomputedActor {
+        val stats = StatCalculationEngine.calculateMemberStats(member, context.level, context.useStatPoints)
+        val abilityKey = PokemonDatabase.normalizeKey(member.activeAbility)
+        val itemSlug = SpriteResolver.normalizeItemSlug(member.item)
+        val paradoxBoost = StatCalculationEngine.activeParadoxBoost(member, stats, context)
+        val effSpd = SpeedEngine.calculateEffectiveSpeed(member, context, isUserSide = isUserSide).first
+        val offMoves = member.moves.mapNotNull { MoveCatalog.findMove(it) }
+            .filter { it.category != MoveCategory.STATUS && (it.power > 0 || it.isWeightDependent) }
+        val bestPriority = offMoves.maxOfOrNull { it.priority } ?: 0
+        return PrecomputedActor(
+            member = member,
+            stats = stats,
+            abilityKey = abilityKey,
+            itemSlug = itemSlug,
+            paradoxBoost = paradoxBoost,
+            effectiveSpeed = effSpd,
+            offMoves = offMoves,
+            bestPriority = bestPriority
+        )
+    }
+
     fun runFullAnalysis(
         members: List<TeamMember>,
         regulation: RegulationRuleset,
@@ -196,21 +239,40 @@ object ThreatAndRecommenderEngine {
         val speed = SpeedEngine.analyzeSpeedTiers(members, regulation, battleContext)
 
         val legalMeta = MetaDataset.legalThreatsFor(regulation, liveUsageOverrides)
-        val threats = evaluateThreats(members, legalMeta, regulation, battleContext)
+        val usageMap = HashMap<String, Double>(legalMeta.size * 2)
+        val precomputedThreats = ArrayList<PrecomputedThreat>(legalMeta.size)
+        for (entry in legalMeta) {
+            usageMap[entry.slug] = entry.usagePercent
+            val sp = PokemonDatabase.findBySlug(entry.slug) ?: continue
+            val threatMember = buildThreatMember(entry, sp, regulation)
+            precomputedThreats.add(
+                PrecomputedThreat(
+                    entry = entry,
+                    species = sp,
+                    actor = precomputeActor(threatMember, battleContext, isUserSide = false)
+                )
+            )
+        }
+        val teamActors = members.map { precomputeActor(it, battleContext, isUserSide = true) }
+
+        val threats = evaluateThreatsFast(teamActors, precomputedThreats, battleContext, buildJustifications = true)
         val archetypeMatchups = computeArchetypeMatchups(threats, speed, affinity)
-        val scores = computeScores(members, validation, affinity, speed, threats, legalMeta)
+        val scores = computeScores(members, validation, affinity, speed, threats, usageMap)
 
         val (weakUid, weakName, weakReason) = identifyWeakestLink(members, affinity, threats, validation)
         val microAdjustments = computeMicroAdjustments(members, affinity, threats, regulation)
         val (metaReps, antiMetaReps) = if (weakUid != null && members.isNotEmpty()) {
             computeReplacements(
                 members = members,
+                teamActors = teamActors,
                 replaceUid = weakUid,
                 regulation = regulation,
                 battleContext = battleContext,
                 legalMeta = legalMeta,
+                precomputedThreats = precomputedThreats,
+                usageMap = usageMap,
                 currentScores = scores,
-                currentCriticalCount = threats.count { it.severity == ThreatSeverity.CRITICAL }
+                currentThreats = threats
             )
         } else {
             emptyList<ReplacementCandidate>() to emptyList()
@@ -278,38 +340,36 @@ object ThreatAndRecommenderEngine {
         )
     }
 
-    private fun evaluateThreats(
-        members: List<TeamMember>,
-        legalMeta: List<MetaThreatEntry>,
-        regulation: RegulationRuleset,
-        context: BattleContext
+    private fun evaluateThreatsFast(
+        teamActors: List<PrecomputedActor>,
+        precomputedThreats: List<PrecomputedThreat>,
+        context: BattleContext,
+        buildJustifications: Boolean
     ): List<ThreatAssessment> {
-        if (members.isEmpty()) return emptyList()
+        if (teamActors.isEmpty()) return emptyList()
+        val teamSize = teamActors.size
+        val results = ArrayList<ThreatAssessment>(precomputedThreats.size)
 
-        val memberSpeeds = members.associate { m ->
-            m.uid to SpeedEngine.calculateEffectiveSpeed(m, context, isUserSide = true).first
-        }
-
-        // Evaluate ALL legal threats for the format (zero arbitrary .take(28) cap!)
-        return legalMeta.mapNotNull { entry ->
-            val sp = PokemonDatabase.findBySlug(entry.slug) ?: return@mapNotNull null
-            val threatMember = buildThreatMember(entry, sp, regulation)
-            val threatSpd = SpeedEngine.calculateEffectiveSpeed(threatMember, context, isUserSide = false).first
-            val threatOffMoves = entry.moves.mapNotNull { MoveCatalog.findMove(it) }
-                .filter { it.category != MoveCategory.STATUS && (it.power > 0 || it.isWeightDependent) }
-            val threatBestPriority = threatOffMoves.maxOfOrNull { it.priority } ?: 0
+        for (pt in precomputedThreats) {
+            val entry = pt.entry
+            val sp = pt.species
+            val threatActor = pt.actor
+            val threatSpd = threatActor.effectiveSpeed
+            val threatBestPriority = threatActor.bestPriority
 
             var outspeeds = 0
             var seHitsOnTeam = 0
             var ohkoCountOnTeam = 0
             var overallMaxDamagePct = 0.0
             var mostThreatenedName: String? = null
-            val switchIns = mutableListOf<String>()
-            val revengeKillers = mutableListOf<String>()
+            var switchInCount = 0
+            var revengeKillerCount = 0
+            val switchIns = if (buildJustifications) ArrayList<String>(teamSize) else null
+            val revengeKillers = if (buildJustifications) ArrayList<String>(teamSize) else null
 
-            members.forEach { member ->
-                val mySpd = memberSpeeds[member.uid] ?: 100
-                // Respect Trick Room inversion via TurnOrderEngine!
+            for (myActor in teamActors) {
+                val member = myActor.member
+                val mySpd = myActor.effectiveSpeed
                 if (TurnOrderEngine.firstActsBeforeSecond(
                         firstSpeed = threatSpd,
                         secondSpeed = mySpd,
@@ -319,72 +379,86 @@ object ThreatAndRecommenderEngine {
                     outspeeds++
                 }
 
-                // Worst damage & effectiveness threat deals to this team member
                 var maxMultOnMember = 0.0
-                var worstDmgOnMember: DamageResult? = null
-                threatOffMoves.forEach { mv ->
-                    val dmg = DamageCalculationEngine.calculateDamage(
-                        attacker = threatMember,
+                var worstPct = 0.0
+                var worstOhko = 0.0
+                for (mv in threatActor.offMoves) {
+                    val sample = DamageCalculationEngine.calculateThreatSample(
+                        attacker = threatActor.member,
+                        atkStats = threatActor.stats,
+                        atkAbility = threatActor.abilityKey,
+                        atkItem = threatActor.itemSlug,
+                        atkParadox = threatActor.paradoxBoost,
                         defender = member,
-                        moveNameOrId = mv.id,
+                        defStats = myActor.stats,
+                        defAbility = myActor.abilityKey,
+                        defItem = myActor.itemSlug,
+                        defParadox = myActor.paradoxBoost,
+                        move = mv,
                         context = context,
                         attackerIsUser = false
                     )
-                    if (dmg.typeEffectiveness > maxMultOnMember) maxMultOnMember = dmg.typeEffectiveness
-                    if (worstDmgOnMember == null || dmg.maxPercent > worstDmgOnMember!!.maxPercent) {
-                        worstDmgOnMember = dmg
+                    if (sample.typeEffectiveness > maxMultOnMember) maxMultOnMember = sample.typeEffectiveness
+                    if (sample.maxPercent > worstPct) {
+                        worstPct = sample.maxPercent
+                        worstOhko = sample.ohkoChancePercent
                     }
                 }
-                val worstPct = worstDmgOnMember?.maxPercent ?: 0.0
+
                 if (maxMultOnMember >= 2.0) seHitsOnTeam++
-                if ((worstDmgOnMember?.ohkoChancePercent ?: 0.0) >= 50.0) ohkoCountOnTeam++
+                if (worstOhko >= 50.0) ohkoCountOnTeam++
                 if (worstPct > overallMaxDamagePct) {
                     overallMaxDamagePct = worstPct
-                    mostThreatenedName = member.species.nameFr
+                    if (buildJustifications) mostThreatenedName = member.species.nameFr
                 }
 
-                // Best retaliation this team member deals back to threat (considering TurnOrderEngine + priority!)
-                var bestRetaliationPct = 0.0
                 var canRevengeKill = false
-                member.moves.mapNotNull { MoveCatalog.findMove(it) }
-                    .filter { it.category != MoveCategory.STATUS && (it.power > 0 || it.isWeightDependent) }
-                    .forEach { mv ->
-                        val retDmg = DamageCalculationEngine.calculateDamage(
-                            attacker = member,
-                            defender = threatMember,
-                            moveNameOrId = mv.id,
-                            context = context,
-                            attackerIsUser = true
-                        )
-                        if (retDmg.maxPercent > bestRetaliationPct) bestRetaliationPct = retDmg.maxPercent
-                        val actsFirst = TurnOrderEngine.firstActsBeforeSecond(
-                            firstSpeed = mySpd,
-                            secondSpeed = threatSpd,
-                            trickRoomActive = context.trickRoomActive,
-                            firstPriority = mv.priority,
-                            secondPriority = if (mv.priority > 0) threatBestPriority else 0
-                        )
-                        if (actsFirst && retDmg.maxPercent >= 65.0) {
-                            canRevengeKill = true
-                        }
+                for (mv in myActor.offMoves) {
+                    val actsFirst = TurnOrderEngine.firstActsBeforeSecond(
+                        firstSpeed = mySpd,
+                        secondSpeed = threatSpd,
+                        trickRoomActive = context.trickRoomActive,
+                        firstPriority = mv.priority,
+                        secondPriority = if (mv.priority > 0) threatBestPriority else 0
+                    )
+                    if (!actsFirst) continue
+                    val retSample = DamageCalculationEngine.calculateThreatSample(
+                        attacker = member,
+                        atkStats = myActor.stats,
+                        atkAbility = myActor.abilityKey,
+                        atkItem = myActor.itemSlug,
+                        atkParadox = myActor.paradoxBoost,
+                        defender = threatActor.member,
+                        defStats = threatActor.stats,
+                        defAbility = threatActor.abilityKey,
+                        defItem = threatActor.itemSlug,
+                        defParadox = threatActor.paradoxBoost,
+                        move = mv,
+                        context = context,
+                        attackerIsUser = true
+                    )
+                    if (retSample.maxPercent >= 65.0) {
+                        canRevengeKill = true
+                        break
                     }
+                }
 
-                // Real damage-backed switch-in criteria (takes <= 42% max damage or immune)
                 if (worstPct <= 42.0) {
-                    switchIns.add(member.species.nameFr)
+                    switchInCount++
+                    switchIns?.add(member.species.nameFr)
                 }
                 if (canRevengeKill) {
-                    revengeKillers.add(member.species.nameFr)
+                    revengeKillerCount++
+                    revengeKillers?.add(member.species.nameFr)
                 }
             }
 
-            // Compute transparent deterministic danger score (0..100) backed by actual damage & turn order
             val damagePressure = (overallMaxDamagePct * 0.24).coerceIn(0.0, 28.0) +
-                (ohkoCountOnTeam.toDouble() / members.size) * 18.0
-            val speedPressure = (outspeeds.toDouble() / members.size) * 24.0
-            val sePressure = (seHitsOnTeam.toDouble() / members.size) * 20.0
-            val switchInMitigation = switchIns.size * 15.0
-            val revengeMitigation = revengeKillers.size * 10.0
+                (ohkoCountOnTeam.toDouble() / teamSize) * 18.0
+            val speedPressure = (outspeeds.toDouble() / teamSize) * 24.0
+            val sePressure = (seHitsOnTeam.toDouble() / teamSize) * 20.0
+            val switchInMitigation = switchInCount * 15.0
+            val revengeMitigation = revengeKillerCount * 10.0
             val usageWeight = (entry.usagePercent * 0.22).coerceAtMost(11.0)
 
             val rawDanger = (18.0 + damagePressure + speedPressure + sePressure + usageWeight - switchInMitigation - revengeMitigation)
@@ -392,47 +466,54 @@ object ThreatAndRecommenderEngine {
                 .coerceIn(5, 99)
 
             val severity = when {
-                rawDanger >= 64 || (ohkoCountOnTeam >= 2 && switchIns.isEmpty()) -> ThreatSeverity.CRITICAL
-                rawDanger >= 42 || switchIns.isEmpty() -> ThreatSeverity.WATCH
+                rawDanger >= 64 || (ohkoCountOnTeam >= 2 && switchInCount == 0) -> ThreatSeverity.CRITICAL
+                rawDanger >= 42 || switchInCount == 0 -> ThreatSeverity.WATCH
                 else -> ThreatSeverity.HANDLED
             }
 
-            val trTag = if (context.trickRoomActive) " sous Distorsion" else ""
-            val justification = buildString {
-                if (overallMaxDamagePct >= 100.0 && mostThreatenedName != null) {
-                    append("Menace OHKO (${overallMaxDamagePct.roundToInt()}%) sur $mostThreatenedName. ")
-                } else if (mostThreatenedName != null && overallMaxDamagePct >= 50.0) {
-                    append("2HKO possible (${overallMaxDamagePct.roundToInt()}% max sur $mostThreatenedName). ")
-                } else if (seHitsOnTeam >= 1) {
-                    append("Touche $seHitsOnTeam/${members.size} membres en super efficace. ")
-                } else {
-                    append("Dégâts contenus (${overallMaxDamagePct.roundToInt()}% max). ")
+            val justification = if (buildJustifications) {
+                val trTag = if (context.trickRoomActive) " sous Distorsion" else ""
+                buildString {
+                    if (overallMaxDamagePct >= 100.0 && mostThreatenedName != null) {
+                        append("K.O. possible en un coup sur $mostThreatenedName (${overallMaxDamagePct.roundToInt()} % max). ")
+                    } else if (mostThreatenedName != null && overallMaxDamagePct >= 50.0) {
+                        append("K.O. possible en deux coups sur $mostThreatenedName (${overallMaxDamagePct.roundToInt()} % max). ")
+                    } else if (seHitsOnTeam >= 1) {
+                        append("Touche $seHitsOnTeam/$teamSize membres en super efficace. ")
+                    } else {
+                        append("Dégâts contenus (${overallMaxDamagePct.roundToInt()}% max). ")
+                    }
+                    if (outspeeds >= (teamSize + 1) / 2) {
+                        append("Agit avant $outspeeds/$teamSize membres$trTag (Vit. $threatSpd). ")
+                    }
+                    if (switchIns.isNullOrEmpty()) {
+                        append("Aucun switch-in fiable (<42% max).")
+                    } else {
+                        append("Switch-in(s) : ${switchIns.take(2).joinToString(", ")}.")
+                    }
                 }
-                if (outspeeds >= (members.size + 1) / 2) {
-                    append("Agit avant $outspeeds/${members.size} membres$trTag (Vit. $threatSpd). ")
-                }
-                if (switchIns.isEmpty()) {
-                    append("Aucun switch-in fiable (<42% max).")
-                } else {
-                    append("Switch-in(s) : ${switchIns.take(2).joinToString(", ")}.")
-                }
-            }
+            } else ""
 
-            ThreatAssessment(
-                entry = entry,
-                species = sp,
-                severity = severity,
-                threatScore = rawDanger,
-                threatSpeed = threatSpd,
-                outspeedsCount = outspeeds,
-                superEffectiveHitsOnTeam = seHitsOnTeam,
-                reliableSwitchIns = switchIns,
-                revengeKillers = revengeKillers,
-                justificationFr = justification,
-                maxDamagePercentOnTeam = overallMaxDamagePct,
-                mostThreatenedSlotFr = mostThreatenedName
+            results.add(
+                ThreatAssessment(
+                    entry = entry,
+                    species = sp,
+                    severity = severity,
+                    threatScore = rawDanger,
+                    threatSpeed = threatSpd,
+                    outspeedsCount = outspeeds,
+                    superEffectiveHitsOnTeam = seHitsOnTeam,
+                    reliableSwitchIns = switchIns ?: emptyList(),
+                    revengeKillers = revengeKillers ?: emptyList(),
+                    justificationFr = justification,
+                    maxDamagePercentOnTeam = overallMaxDamagePct,
+                    mostThreatenedSlotFr = mostThreatenedName
+                )
             )
-        }.sortedWith(compareByDescending<ThreatAssessment> { it.threatScore }.thenByDescending { it.entry.usagePercent })
+        }
+
+        results.sortWith(compareByDescending<ThreatAssessment> { it.threatScore }.thenByDescending { it.entry.usagePercent })
+        return results
     }
 
     private fun computeArchetypeMatchups(
@@ -488,7 +569,7 @@ object ThreatAndRecommenderEngine {
         affinity: AffinityReport,
         speed: SpeedReport,
         threats: List<ThreatAssessment>,
-        legalMeta: List<MetaThreatEntry>
+        usageMap: Map<String, Double>
     ): TeamScores {
         if (members.isEmpty()) return TeamScores(0, 0, 0, 0, 0, 0)
 
@@ -506,7 +587,6 @@ object ThreatAndRecommenderEngine {
         }
         val synergyScore = (roleVariety + controlBonus + complianceMod).coerceIn(10, 100)
 
-        val usageMap = legalMeta.associate { it.slug to it.usagePercent }
         val avgUsage = members.map { usageMap[it.species.slug] ?: 2.0 }.average()
         val metaIndex = (avgUsage * 2.65).toInt().coerceIn(8, 99)
 
@@ -575,7 +655,7 @@ object ThreatAndRecommenderEngine {
             }
             if (critWeakHits > 0) {
                 score -= critWeakHits * 14
-                reasons.add("aggrave $critWeakHits faiblesse(s) critique(s)")
+                reasons.add(if (critWeakHits == 1) "accentue une faiblesse critique" else "accentue $critWeakHits faiblesses critiques")
             }
 
             val top15 = threats.take(15)
@@ -583,7 +663,7 @@ object ThreatAndRecommenderEngine {
                 m.species.nameFr in it.reliableSwitchIns || m.species.nameFr in it.revengeKillers
             }
             score += checksProvided * 6
-            if (checksProvided <= 1) reasons.add("peu de réponses directes face au Top 15 Meta")
+            if (checksProvided <= 1) reasons.add("peu de réponses face aux ${top15.size} principales menaces")
 
             if (m.activeBaseStats.bst < 490) score -= 8
 
@@ -674,8 +754,8 @@ object ThreatAndRecommenderEngine {
                         memberUid = chosenUser.uid,
                         memberNameFr = chosenUser.species.nameFr,
                         kind = AdjustmentKind.MOVE,
-                        titleFr = "Tech ${chosenMove.nameFr} sur ${chosenUser.species.nameFr}",
-                        rationaleFr = "Attaque légale apprenable (${chosenMove.type.nameFr}, ${chosenMove.power} BP) super efficace face à ${topThreat.species.nameFr}.",
+                        titleFr = "${chosenMove.nameFr} pour ${chosenUser.species.nameFr}",
+                        rationaleFr = "Cette capacité de type ${chosenMove.type.nameFr} est super efficace contre ${topThreat.species.nameFr}.",
                         newValue = chosenMove.nameEn,
                         replaceMoveIndex = replaceIdx.coerceIn(0, 3)
                     )
@@ -733,13 +813,18 @@ object ThreatAndRecommenderEngine {
 
     private fun computeReplacements(
         members: List<TeamMember>,
+        teamActors: List<PrecomputedActor>,
         replaceUid: String,
         regulation: RegulationRuleset,
         battleContext: BattleContext,
         legalMeta: List<MetaThreatEntry>,
+        precomputedThreats: List<PrecomputedThreat>,
+        usageMap: Map<String, Double>,
         currentScores: TeamScores,
-        currentCriticalCount: Int
+        currentThreats: List<ThreatAssessment>
     ): Pair<List<ReplacementCandidate>, List<ReplacementCandidate>> {
+        val baseline = currentThreats.associateBy { it.entry.slug }
+        val currentCriticalCount = currentThreats.count { it.severity == ThreatSeverity.CRITICAL }
         val replaceIdx = members.indexOfFirst { it.uid == replaceUid }
         if (replaceIdx == -1) return emptyList<ReplacementCandidate>() to emptyList()
         val replacedMember = members[replaceIdx]
@@ -749,17 +834,25 @@ object ThreatAndRecommenderEngine {
         val otherSpeciesKeys = otherMembers.map { it.species.baseSpeciesKey }.toSet()
         val otherItems = otherMembers.map { SpriteResolver.normalizeItemSlug(it.item) }.toSet()
         val otherRestrictedCount = otherMembers.count {
-            RegulationEngine.evaluateSpecies(it.species, regulation).status == LegalityStatus.RESTRICTED
+            RegulationEngine.evaluateSpeciesStatus(it.species, regulation) == LegalityStatus.RESTRICTED
         }
 
         val fallbackItems = listOf("Sitrus Berry", "Life Orb", "Focus Sash", "Covert Cloak", "Safety Goggles", "Leftovers", "Assault Vest", "Rocky Helmet")
 
-        fun buildLegalCandidate(entry: MetaThreatEntry): ReplacementCandidate? {
+        class ScoredTrial(
+            val entry: MetaThreatEntry,
+            val candidateMember: TeamMember,
+            val trialScores: TeamScores,
+            val critAfter: Int,
+            val trialThreats: List<ThreatAssessment>
+        )
+
+        fun evaluateTrial(entry: MetaThreatEntry): ScoredTrial? {
             val sp = PokemonDatabase.findBySlug(entry.slug) ?: return null
-            val legality = RegulationEngine.evaluateSpecies(sp, regulation)
-            if (!legality.isPlayable) return null
+            val status = RegulationEngine.evaluateSpeciesStatus(sp, regulation)
+            if (status != LegalityStatus.LEGAL && status != LegalityStatus.RESTRICTED) return null
             if (regulation.speciesClause && sp.baseSpeciesKey in otherSpeciesKeys) return null
-            if (legality.status == LegalityStatus.RESTRICTED && otherRestrictedCount + 1 > regulation.maxRestricted) return null
+            if (status == LegalityStatus.RESTRICTED && otherRestrictedCount + 1 > regulation.maxRestricted) return null
 
             var item = entry.item
             if (regulation.itemClause && SpriteResolver.normalizeItemSlug(item) in otherItems) {
@@ -769,7 +862,6 @@ object ThreatAndRecommenderEngine {
                 return null
             }
 
-            // Keep only strictly learnable moves for the candidate species
             val legalMoves = entry.moves.filter { sp.canLearnMove(it) != false }.take(4)
                 .ifEmpty { sp.notableMoves.take(4) }
 
@@ -786,51 +878,47 @@ object ThreatAndRecommenderEngine {
             )
 
             val trialTeam = members.toMutableList().apply { set(replaceIdx, candidateMember) }
-            val trialVal = RegulationEngine.validateTeam(trialTeam, regulation)
+            val trialVal = RegulationEngine.validateTeam(trialTeam, regulation, includeOtherFormats = false)
             if (trialVal.issues.any { it.severity == IssueSeverity.ERROR && it.slotIndex == replaceIdx }) {
                 return null
             }
 
-            // Preserve EXACT active BattleContext in trial simulations!
-            val trialAff = AffinityEngine.analyzeTeam(trialTeam, battleContext.weather)
-            val trialSpd = SpeedEngine.analyzeSpeedTiers(trialTeam, regulation, battleContext)
-            val trialThreats = evaluateThreats(trialTeam, legalMeta, regulation, battleContext)
-            val trialScores = computeScores(trialTeam, trialVal, trialAff, trialSpd, trialThreats, legalMeta)
-            val critAfter = trialThreats.count { it.severity == ThreatSeverity.CRITICAL }
-
-            val deltaDef = trialScores.defense - currentScores.defense
-            val deltaOff = trialScores.offense - currentScores.offense
-            val deltaCrit = currentCriticalCount - critAfter
-            val rationale = buildString {
-                if (deltaCrit > 0) append("Neutralise $deltaCrit menace(s) critique(s). ")
-                if (deltaDef > 0) append("Défense +$deltaDef. ")
-                if (deltaOff > 0) append("Offense +$deltaOff. ")
-                if (isEmpty()) append("Apporte le rôle ${SpeedEngine.detectRoles(candidateMember).joinToString("/") { it.labelFr }} en ${regulation.shortName}.")
+            val trialActors = teamActors.toMutableList().apply {
+                set(replaceIdx, precomputeActor(candidateMember, battleContext, isUserSide = true))
             }
-
-            return ReplacementCandidate(
-                isAntiMeta = entry.isAntiMetaPick || entry.usagePercent < 15.0,
-                replaceMemberUid = replacedMember.uid,
-                replaceMemberNameFr = replacedMember.species.nameFr,
-                candidateMember = candidateMember,
-                usagePercent = entry.usagePercent,
-                rationaleFr = rationale.trim(),
-                beforeScores = currentScores,
-                afterScores = trialScores,
-                criticalThreatsBefore = currentCriticalCount,
-                criticalThreatsAfter = critAfter
-            )
+            val trialAff = AffinityEngine.analyzeTeam(trialTeam, battleContext.weather)
+            val trialSpd = SpeedEngine.analyzeTeamRolesReport(trialTeam)
+            val trialThreats = evaluateThreatsFast(trialActors, precomputedThreats, battleContext, buildJustifications = false)
+            val trialScores = computeScores(trialTeam, trialVal, trialAff, trialSpd, trialThreats, usageMap)
+            val critAfter = trialThreats.count { it.severity == ThreatSeverity.CRITICAL }
+            return ScoredTrial(entry, candidateMember, trialScores, critAfter, trialThreats)
         }
 
+        fun materialize(t: ScoredTrial): ReplacementCandidate = ReplacementCandidate(
+            isAntiMeta = t.entry.isAntiMetaPick || t.entry.usagePercent < 15.0,
+            replaceMemberUid = replacedMember.uid,
+            replaceMemberNameFr = replacedMember.species.nameFr,
+            candidateMember = t.candidateMember,
+            usagePercent = t.entry.usagePercent,
+            rationaleFr = replacementSummary(currentScores, t.trialScores, currentCriticalCount, t.critAfter),
+            beforeScores = currentScores,
+            afterScores = t.trialScores,
+            criticalThreatsBefore = currentCriticalCount,
+            criticalThreatsAfter = t.critAfter,
+            threatChanges = compareThreats(baseline, t.trialThreats)
+        )
+
         val metaPool = legalMeta.filter { !it.isAntiMetaPick && it.usagePercent >= 16.0 }
-            .mapNotNull(::buildLegalCandidate)
-            .sortedByDescending { (it.afterScores.overall - it.beforeScores.overall) + (it.criticalThreatsBefore - it.criticalThreatsAfter) * 5 }
+            .mapNotNull(::evaluateTrial)
+            .sortedByDescending { (it.trialScores.overall - currentScores.overall) + (currentCriticalCount - it.critAfter) * 5 }
             .take(3)
+            .map(::materialize)
 
         val antiMetaPool = legalMeta.filter { it.isAntiMetaPick || it.usagePercent < 16.0 }
-            .mapNotNull(::buildLegalCandidate)
-            .sortedByDescending { (it.afterScores.antiMetaIndex - it.beforeScores.antiMetaIndex) + (it.afterScores.overall - it.beforeScores.overall) + (it.criticalThreatsBefore - it.criticalThreatsAfter) * 6 }
+            .mapNotNull(::evaluateTrial)
+            .sortedByDescending { (it.trialScores.antiMetaIndex - currentScores.antiMetaIndex) + (it.trialScores.overall - currentScores.overall) + (currentCriticalCount - it.critAfter) * 6 }
             .take(3)
+            .map(::materialize)
 
         return metaPool to antiMetaPool
     }

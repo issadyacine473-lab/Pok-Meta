@@ -1,10 +1,7 @@
 package com.example.firebase
 
 import android.util.Log
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import org.json.JSONArray
-import org.json.JSONObject
+import com.google.firebase.firestore.FirebaseFirestoreException
 
 enum class OperationType {
     CREATE,
@@ -20,33 +17,8 @@ fun handleFirestoreError(
     operationType: OperationType,
     path: String?
 ) {
-    val currentUser = runCatching { Firebase.auth.currentUser }.getOrNull()
-    val providerArray = JSONArray()
-    currentUser?.providerData?.forEach { info ->
-        providerArray.put(
-            JSONObject().apply {
-                put("providerId", info.providerId)
-                put("displayName", info.displayName ?: JSONObject.NULL)
-                put("email", info.email ?: JSONObject.NULL)
-                put("photoUrl", info.photoUrl?.toString() ?: JSONObject.NULL)
-            }
-        )
-    }
-
-    val payload = JSONObject().apply {
-        put("error", error.message ?: error.toString())
-        put("operationType", operationType.name.lowercase())
-        put("path", path ?: JSONObject.NULL)
-        put(
-            "authInfo",
-            JSONObject().apply {
-                put("userId", currentUser?.uid ?: JSONObject.NULL)
-                put("email", currentUser?.email ?: JSONObject.NULL)
-                put("emailVerified", currentUser?.isEmailVerified ?: false)
-                put("isAnonymous", currentUser?.isAnonymous ?: false)
-                put("providerInfo", providerArray)
-            }
-        )
-    }
-    Log.e("FirestoreError", "Firestore Error: $payload", error)
+    val code = (error as? FirebaseFirestoreException)?.code?.name ?: error.javaClass.simpleName
+    // Log the collection only. Paths, exception messages and profile data can identify a user.
+    val collection = path?.substringBefore('/') ?: "unknown"
+    Log.e("FirestoreError", "$operationType $collection ($code)")
 }

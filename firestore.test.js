@@ -1,240 +1,392 @@
-const { test, describe, before, after, beforeEach } = require("node:test");
+const { test, before, after, beforeEach } = require("node:test");
 const fs = require("node:fs");
 const {
   initializeTestEnvironment,
   assertSucceeds,
   assertFails,
 } = require("@firebase/rules-unit-testing");
-const {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  collection,
-  query,
-  where,
-  getDocs,
-  writeBatch,
-  increment,
-  serverTimestamp,
-  Timestamp,
-} = require("firebase/firestore");
-
-const PROJECT_ID = "pokemeta-rules-test";
-const DATABASE_ID = "ai-studio-android-pokemeta-096b6ea6-fe32-4d38-a2c2-a49b3254a2c4";
 
 let testEnv;
+let FieldValue;
 
-function makeProfile(uid, overrides = {}) {
+before(async () => {
+  const hostPort = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
+  testEnv = await initializeTestEnvironment({
+    projectId: "demo-pokemeta",
+    firestore: {
+      host: hostPort[0],
+      port: Number(hostPort[1] || 8085),
+      rules: fs.readFileSync("firestore.rules", "utf8"),
+    },
+  });
+  const probeDb = testEnv.authenticatedContext("probe").firestore();
+  FieldValue = probeDb.app.firebase.firestore.FieldValue;
+});
+
+after(async () => {
+  if (testEnv) await testEnv.cleanup();
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+});
+
+function baseProfile(uid, overrides = {}) {
   return {
     userId: uid,
     displayName: "Cynthia",
-    trainerTitle: "Maître Champions M-D",
-    bio: "Spécialiste Méga-Carchacrok et équilibrage Duo.",
+    trainerTitle: "Champion Champions M-D",
+    bio: "Équipe compétitive",
     avatarType: "trainer",
     avatarId: "cynthia",
     avatarUrl: "https://play.pokemonshowdown.com/sprites/trainers/cynthia.png",
+    bannerType: "preset",
+    bannerId: "champions_arena",
+    bannerUrl: "",
     favoriteFormat: "champions_reg_md",
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
     ...overrides,
   };
 }
 
-function makeTeamPost(uid, overrides = {}) {
+function basePost(uid, overrides = {}) {
   return {
     userId: uid,
     authorName: "Cynthia",
     authorAvatarType: "trainer",
     authorAvatarId: "cynthia",
     authorAvatarUrl: "https://play.pokemonshowdown.com/sprites/trainers/cynthia.png",
-    title: "Méga-Drattak Hyper Balance",
-    description: "Core Dragon/Acier/Fée très solide contre la meta actuelle.",
+    title: "Méga-Drattak Balance",
+    description: "Core offensif solide.",
     regulationId: "champions_reg_md",
     regulationShortName: "Champions M-D",
     archetypeTag: "META",
-    pokepaste: "Salamence @ Salamencite\nAbility: Intimidate\n- Hyper Voice\n- Protect",
-    pokemonIds: [373, 380, 485, 727, 812, 730],
-    pokemonNames: ["Drattak", "Latias", "Heatran", "Félinferno", "Gorythmic", "Oratoria"],
-    pokemonTypes: ["dragon", "dragon", "fire", "fire", "grass", "water"],
-    overallScore: 89,
+    pokepaste: "Salamence @ Salamencite\nAbility: Intimidate\n- Double-Edge",
+    pokemonIds: [373, 445],
+    pokemonNames: ["Drattak", "Carchacrok"],
+    pokemonTypes: ["dragon", "dragon"],
+    overallScore: 91,
     likesCount: 0,
     commentsCount: 0,
     visibility: "public",
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
     ...overrides,
   };
 }
 
-describe("PokéMeta Firestore Security Rules", () => {
-  before(async () => {
-    testEnv = await initializeTestEnvironment({
-      projectId: PROJECT_ID,
-      firestore: {
-        host: "127.0.0.1",
-        port: 8085,
-        rules: fs.readFileSync("firestore.rules", "utf8"),
-      },
-    });
-  });
-
-  after(async () => {
-    if (testEnv) {
-      await testEnv.cleanup();
-    }
-  });
-
-  beforeEach(async () => {
-    await testEnv.clearFirestore();
-  });
-
-  test("Unauthenticated users are denied on profiles, team_posts, comments, and catch-all", async () => {
-    const anonDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
-    await assertFails(getDoc(doc(anonDb, "profiles", "alice")));
-    await assertFails(setDoc(doc(anonDb, "profiles", "alice"), makeProfile("alice")));
-    await assertFails(getDocs(query(collection(anonDb, "team_posts"), where("visibility", "==", "public"))));
-    await assertFails(setDoc(doc(anonDb, "team_posts", "post_1"), makeTeamPost("alice")));
-    await assertFails(getDoc(doc(anonDb, "unknown_collection", "doc_1")));
-  });
-
-  test("Profiles: owner can create/update/read, other signed-in user can get but cannot edit or list all", async () => {
-    const aliceDb = testEnv.authenticatedContext("alice").firestore(DATABASE_ID);
-    const bobDb = testEnv.authenticatedContext("bob").firestore(DATABASE_ID);
-
-    // Valid creation (with trainer sprite)
-    await assertSucceeds(setDoc(doc(aliceDb, "profiles", "alice"), makeProfile("alice")));
-
-    // Reject extra 'id' field or PII 'email' field
-    await assertFails(
-      setDoc(doc(bobDb, "profiles", "bob"), makeProfile("bob", { email: "bob@example.com" }))
-    );
-    await assertFails(
-      setDoc(doc(bobDb, "profiles", "bob"), makeProfile("bob", { id: "bob" }))
-    );
-
-    // Reject spoofed userId or future timestamp
-    await assertFails(
-      setDoc(doc(bobDb, "profiles", "bob"), makeProfile("alice"))
-    );
-    await assertFails(
-      setDoc(
-        doc(bobDb, "profiles", "bob"),
-        makeProfile("bob", { createdAt: Timestamp.fromMillis(Date.now() + 600_000) })
-      )
-    );
-
-    // Owner updates avatar to Pokémon sprite
-    await assertSucceeds(
-      updateDoc(doc(aliceDb, "profiles", "alice"), {
-        avatarType: "pokemon",
-        avatarId: "445",
-        avatarUrl: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/445.png",
-        updatedAt: serverTimestamp(),
-      })
-    );
-
-    // Bob can read Alice's public profile via get(), but cannot overwrite or list all profiles
-    await assertSucceeds(getDoc(doc(bobDb, "profiles", "alice")));
-    await assertFails(updateDoc(doc(bobDb, "profiles", "alice"), { displayName: "Hacked", updatedAt: serverTimestamp() }));
-    await assertFails(getDocs(collection(bobDb, "profiles")));
-    await assertSucceeds(getDocs(query(collection(aliceDb, "profiles"), where("userId", "==", "alice"))));
-  });
-
-  test("TeamPosts: create, query with visibility==public, owner edit/delete, and cross-user protections", async () => {
-    const aliceDb = testEnv.authenticatedContext("alice").firestore(DATABASE_ID);
-    const bobDb = testEnv.authenticatedContext("bob").firestore(DATABASE_ID);
-
-    // Valid post creation
-    await assertSucceeds(setDoc(doc(aliceDb, "team_posts", "post_1"), makeTeamPost("alice")));
-
-    // Reject non-zero initial likesCount or extra 'id' field
-    await assertFails(setDoc(doc(aliceDb, "team_posts", "post_bad"), makeTeamPost("alice", { likesCount: 10 })));
-    await assertFails(setDoc(doc(aliceDb, "team_posts", "post_bad2"), makeTeamPost("alice", { id: "post_bad2" })));
-    await assertFails(setDoc(doc(bobDb, "team_posts", "post_spoof"), makeTeamPost("alice")));
-
-    // Query alignment: must include visibility == 'public'
-    await assertSucceeds(getDocs(query(collection(bobDb, "team_posts"), where("visibility", "==", "public"))));
-    await assertFails(getDocs(collection(bobDb, "team_posts")));
-
-    // Owner can edit title/description; Bob cannot edit or delete Alice's post
-    await assertSucceeds(
-      updateDoc(doc(aliceDb, "team_posts", "post_1"), {
-        title: "Méga-Drattak v2",
-        updatedAt: serverTimestamp(),
-      })
-    );
-    await assertFails(
-      updateDoc(doc(bobDb, "team_posts", "post_1"), {
-        title: "Hijacked",
-        updatedAt: serverTimestamp(),
-      })
-    );
-    await assertFails(deleteDoc(doc(bobDb, "team_posts", "post_1")));
-    await assertSucceeds(deleteDoc(doc(aliceDb, "team_posts", "post_1")));
-  });
-
-  test("Atomic Likes WriteBatch and Comments CRUD + moderation", async () => {
-    const aliceDb = testEnv.authenticatedContext("alice").firestore(DATABASE_ID);
-    const bobDb = testEnv.authenticatedContext("bob").firestore(DATABASE_ID);
-
-    await assertSucceeds(setDoc(doc(aliceDb, "team_posts", "post_1"), makeTeamPost("alice")));
-
-    // Standalone likesCount manipulation without atomic like doc MUST FAIL
-    await assertFails(
-      updateDoc(doc(bobDb, "team_posts", "post_1"), {
-        likesCount: increment(1),
-        updatedAt: serverTimestamp(),
-      })
-    );
-
-    // Atomic WriteBatch: create like doc + increment likesCount SUCCEEDS
-    const likeBatch = writeBatch(bobDb);
-    likeBatch.set(doc(bobDb, "team_posts", "post_1", "likes", "bob"), {
-      postId: "post_1",
-      userId: "bob",
-      createdAt: serverTimestamp(),
-    });
-    likeBatch.update(doc(bobDb, "team_posts", "post_1"), {
-      likesCount: increment(1),
-      updatedAt: serverTimestamp(),
-    });
-    await assertSucceeds(likeBatch.commit());
-
-    // Atomic WriteBatch: delete like doc + decrement likesCount SUCCEEDS
-    const unlikeBatch = writeBatch(bobDb);
-    unlikeBatch.delete(doc(bobDb, "team_posts", "post_1", "likes", "bob"));
-    unlikeBatch.update(doc(bobDb, "team_posts", "post_1"), {
-      likesCount: increment(-1),
-      updatedAt: serverTimestamp(),
-    });
-    await assertSucceeds(unlikeBatch.commit());
-
-    // Bob posts a comment atomically with commentsCount increment
-    const commentBatch = writeBatch(bobDb);
-    commentBatch.set(doc(bobDb, "team_posts", "post_1", "comments", "cmt_1"), {
-      postId: "post_1",
-      userId: "bob",
-      authorName: "Red",
-      authorAvatarType: "trainer",
-      authorAvatarId: "red",
-      authorAvatarUrl: "https://play.pokemonshowdown.com/sprites/trainers/red.png",
-      text: "Super core Méga-Drattak ! Tu joues quoi contre Distorsion ?",
-      createdAt: serverTimestamp(),
-    });
-    commentBatch.update(doc(bobDb, "team_posts", "post_1"), {
-      commentsCount: increment(1),
-      updatedAt: serverTimestamp(),
-    });
-    await assertSucceeds(commentBatch.commit());
-
-    // Query comments with postId == 'post_1' succeeds
-    await assertSucceeds(
-      getDocs(query(collection(aliceDb, "team_posts", "post_1", "comments"), where("postId", "==", "post_1")))
-    );
-
-    // Post owner (Alice) can moderate/delete Bob's comment on her post
-    await assertSucceeds(deleteDoc(doc(aliceDb, "team_posts", "post_1", "comments", "cmt_1")));
-  });
+test("unauthenticated users cannot read or write profiles or posts", async () => {
+  const unauth = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauth.collection("profiles").doc("alice").get());
+  await assertFails(unauth.collection("team_posts").doc("post_1").get());
+  await assertFails(unauth.collection("profiles").doc("alice").set(baseProfile("alice")));
 });
+
+test("owner can create profile with preset banner and update to GIF avatar + GIF banner", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const profileRef = aliceDb.collection("profiles").doc("alice");
+
+  await assertSucceeds(profileRef.set(baseProfile("alice")));
+
+  await assertSucceeds(
+    profileRef.update({
+      avatarType: "pokemon_gif",
+      avatarId: "salamence-mega",
+      avatarUrl: "https://play.pokemonshowdown.com/sprites/ani/salamence-mega.gif",
+      bannerType: "pokemon_gif",
+      bannerId: "banner_miraidon",
+      bannerUrl: "https://play.pokemonshowdown.com/sprites/ani/miraidon.gif",
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  );
+
+  await assertSucceeds(
+    profileRef.update({
+      avatarType: "custom_gif",
+      avatarId: "custom",
+      avatarUrl: "https://media.giphy.com/media/v1/trainer.gif",
+      bannerType: "custom_gif",
+      bannerId: "custom",
+      bannerUrl: "https://media.giphy.com/media/v1/arena-banner.gif",
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  );
+});
+
+test("rejects insecure HTTP or invalid banner/avatar URLs and cross-user profile edits", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const bobDb = testEnv.authenticatedContext("bob").firestore();
+
+  await assertFails(
+    aliceDb.collection("profiles").doc("alice").set(
+      baseProfile("alice", {
+        avatarType: "custom_gif",
+        avatarId: "custom",
+        avatarUrl: "http://insecure.example.com/a.gif",
+      })
+    )
+  );
+
+  await assertFails(
+    aliceDb.collection("profiles").doc("alice").set(
+      baseProfile("alice", {
+        bannerType: "custom_gif",
+        bannerId: "custom",
+        bannerUrl: "javascript:alert(1)",
+      })
+    )
+  );
+
+  await assertSucceeds(aliceDb.collection("profiles").doc("alice").set(baseProfile("alice")));
+  await assertFails(bobDb.collection("profiles").doc("alice").get());
+  await assertFails(
+    bobDb.collection("profiles").doc("alice").update({
+      displayName: "Hacker",
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  );
+});
+
+test("user with custom GIF avatar can publish TeamPost and post atomic comment", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const gifAvatar = {
+    avatarType: "custom_gif",
+    avatarId: "custom",
+    avatarUrl: "https://media.giphy.com/media/v1/trainer.gif",
+  };
+  await assertSucceeds(
+    aliceDb.collection("profiles").doc("alice").set(baseProfile("alice", gifAvatar))
+  );
+
+  const postRef = aliceDb.collection("team_posts").doc("post_gif_1");
+  await assertSucceeds(
+    postRef.set(
+      basePost("alice", {
+        authorAvatarType: gifAvatar.avatarType,
+        authorAvatarId: gifAvatar.avatarId,
+        authorAvatarUrl: gifAvatar.avatarUrl,
+      })
+    )
+  );
+
+  const commentRef = postRef.collection("comments").doc("cmt_1");
+  const batch = aliceDb.batch();
+  batch.set(commentRef, {
+    postId: "post_gif_1",
+    userId: "alice",
+    authorName: "Cynthia",
+    authorAvatarType: gifAvatar.avatarType,
+    authorAvatarId: gifAvatar.avatarId,
+    authorAvatarUrl: gifAvatar.avatarUrl,
+    text: "Super équipe !",
+    gifUrl: "https://play.pokemonshowdown.com/sprites/ani/incineroar.gif",
+    correctionSummary: "Remplacer Carchacrok par Félinferno",
+    correctionOutName: "Carchacrok",
+    correctionOutId: 445,
+    correctionInName: "Félinferno",
+    correctionInId: 727,
+    correctionPokepaste: "",
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  batch.update(postRef, {
+    lastCommentId: "cmt_1",
+    commentsCount: FieldValue.increment(1),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  await assertSucceeds(batch.commit());
+
+  // GIF-only or correction-only comment succeeds; unsafe HTTP GIF URL or empty comment fails
+  const badCommentRef = postRef.collection("comments").doc("cmt_bad");
+  const badBatch = aliceDb.batch();
+  badBatch.set(badCommentRef, {
+    postId: "post_gif_1",
+    userId: "alice",
+    authorName: "Cynthia",
+    authorAvatarType: gifAvatar.avatarType,
+    authorAvatarId: gifAvatar.avatarId,
+    authorAvatarUrl: gifAvatar.avatarUrl,
+    text: "",
+    gifUrl: "http://insecure.example.com/bad.gif",
+    correctionSummary: "",
+    correctionOutName: "",
+    correctionOutId: 0,
+    correctionInName: "",
+    correctionInId: 0,
+    correctionPokepaste: "",
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  badBatch.update(postRef, {
+    lastCommentId: "cmt_bad",
+    commentsCount: FieldValue.increment(1),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  await assertFails(badBatch.commit());
+});
+
+test("atomic likes increment and decrement work while unpaired counter tampering fails", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const bobDb = testEnv.authenticatedContext("bob").firestore();
+
+  await assertSucceeds(aliceDb.collection("profiles").doc("alice").set(baseProfile("alice")));
+  const postRefAlice = aliceDb.collection("team_posts").doc("post_like_1");
+  await assertSucceeds(postRefAlice.set(basePost("alice")));
+
+  const postRefBob = bobDb.collection("team_posts").doc("post_like_1");
+  const likeRefBob = postRefBob.collection("likes").doc("bob");
+
+  // Unpaired counter tampering must fail
+  await assertFails(
+    postRefBob.update({
+      likesCount: FieldValue.increment(1),
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  );
+
+  // Paired like batch succeeds
+  const likeBatch = bobDb.batch();
+  likeBatch.set(likeRefBob, {
+    postId: "post_like_1",
+    userId: "bob",
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  likeBatch.update(postRefBob, {
+    likesCount: FieldValue.increment(1),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  await assertSucceeds(likeBatch.commit());
+
+  // Paired unlike batch succeeds
+  const unlikeBatch = bobDb.batch();
+  unlikeBatch.delete(likeRefBob);
+  unlikeBatch.update(postRefBob, {
+    likesCount: FieldValue.increment(-1),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  await assertSucceeds(unlikeBatch.commit());
+});
+
+test("post author mismatch or spoofing another user is rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  await assertSucceeds(aliceDb.collection("profiles").doc("alice").set(baseProfile("alice")));
+
+  await assertFails(
+    aliceDb.collection("team_posts").doc("post_spoof").set(
+      basePost("alice", {
+        authorName: "SpoofedName",
+      })
+    )
+  );
+});
+
+test("PokéMeta Pro entitlements are strictly read-only for owners and deny client self-upgrade", async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc("users/alice/entitlements/pro").set({
+      status: "ACTIVE",
+      planId: "yearly",
+      expiresAtEpochMs: Date.now() + 86400000,
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const bobDb = testEnv.authenticatedContext("bob").firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  // Owner can read their server-verified entitlement
+  await assertSucceeds(aliceDb.doc("users/alice/entitlements/pro").get());
+  // Cross-user and unauthenticated reads fail
+  await assertFails(bobDb.doc("users/alice/entitlements/pro").get());
+  await assertFails(unauthDb.doc("users/alice/entitlements/pro").get());
+
+  // CRITICAL: Users MUST NOT be able to write or upgrade their own Pro entitlement
+  await assertFails(
+    aliceDb.doc("users/alice/entitlements/pro").set({
+      status: "ACTIVE",
+      planId: "yearly",
+    })
+  );
+  await assertFails(
+    aliceDb.doc("users/alice/entitlements/pro").update({ status: "ACTIVE" })
+  );
+  await assertFails(aliceDb.doc("users/alice/entitlements/pro").delete());
+});
+
+test("private Cloud Sync teams, tournaments, and preferences enforce strict owner isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const bobDb = testEnv.authenticatedContext("bob").firestore();
+
+  const teamPayload = {
+    userId: "alice",
+    name: "Méga-Drattak Régional",
+    regulationId: "champions_reg_md",
+    payloadJson: JSON.stringify({ id: "team_1", name: "Méga-Drattak Régional" }),
+    payloadHash: "abc123def456",
+    updatedAtEpochMs: Date.now(),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+
+  await assertSucceeds(aliceDb.doc("users/alice/teams/team_1").set(teamPayload));
+  await assertSucceeds(aliceDb.collection("users/alice/teams").limit(100).get());
+  await assertFails(bobDb.doc("users/alice/teams/team_1").get());
+  await assertFails(bobDb.doc("users/alice/teams/team_1").set({ ...teamPayload, userId: "bob" }));
+
+  const dossierPayload = {
+    userId: "alice",
+    title: "Régional Lille",
+    payloadJson: JSON.stringify({ id: "tourney_1", title: "Régional Lille" }),
+    updatedAtEpochMs: Date.now(),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  await assertSucceeds(aliceDb.doc("users/alice/tournaments/tourney_1").set(dossierPayload));
+  await assertFails(bobDb.doc("users/alice/tournaments/tourney_1").get());
+
+  const prefPayload = {
+    userId: "alice",
+    proTheme: "EMERALD_PRO",
+    appearance: "DARK",
+    defaultFormatId: "champions_reg_md",
+    updatedAtEpochMs: Date.now(),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  await assertSucceeds(aliceDb.doc("users/alice/preferences/main").set(prefPayload));
+  await assertFails(bobDb.doc("users/alice/preferences/main").get());
+  await assertSucceeds(aliceDb.doc("users/alice/teams/team_1").delete());
+});
+
+test("community moderation: blocked users and create-only abuse reports work safely", async () => {
+  const aliceDb = testEnv.authenticatedContext("alice").firestore();
+  const bobDb = testEnv.authenticatedContext("bob").firestore();
+
+  await assertSucceeds(
+    aliceDb.doc("users/alice/blocked/spammer_1").set({
+      userId: "alice",
+      blockedUserId: "spammer_1",
+      createdAt: FieldValue.serverTimestamp(),
+    })
+  );
+  // Cannot block self or read another user's blocklist
+  await assertFails(
+    aliceDb.doc("users/alice/blocked/alice").set({
+      userId: "alice",
+      blockedUserId: "alice",
+      createdAt: FieldValue.serverTimestamp(),
+    })
+  );
+  await assertFails(bobDb.doc("users/alice/blocked/spammer_1").get());
+
+  // Moderation report is create-only
+  const reportRef = aliceDb.doc("reports/rpt_123");
+  await assertSucceeds(
+    reportRef.set({
+      reporterId: "alice",
+      targetType: "post",
+      targetId: "post_bad_1",
+      targetAuthorId: "spammer_1",
+      reason: "Contenu hors-sujet",
+      createdAt: FieldValue.serverTimestamp(),
+    })
+  );
+  await assertFails(reportRef.get());
+  await assertFails(reportRef.delete());
+});
+

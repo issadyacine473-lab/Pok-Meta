@@ -24,6 +24,12 @@ data class DamageResult(
     val notes: List<String> = emptyList()
 )
 
+data class ThreatDamageSample(
+    val typeEffectiveness: Double,
+    val maxPercent: Double,
+    val ohkoChancePercent: Double
+)
+
 /**
  * Deterministic Gen 9 / Pokémon Champions damage calculation engine producing exact 16-roll
  * damage ranges, OHKO/2HKO probabilities, dynamic move typing (Weather Ball, Tera Blast,
@@ -398,6 +404,212 @@ object DamageCalculationEngine {
             hitsToKoLabelFr = koLabel,
             isComplete = true,
             notes = notes
+        )
+    }
+
+    /**
+     * Bit-exact lightweight damage evaluator for [ThreatAndRecommenderEngine] using precomputed
+     * actor stats, ability keys, item slugs, and Paradox boosts (avoids 256-pair 2HKO loops and
+     * per-call string/list allocations).
+     */
+    fun calculateThreatSample(
+        attacker: TeamMember,
+        atkStats: CalculatedStats,
+        atkAbility: String,
+        atkItem: String,
+        atkParadox: StatKey?,
+        defender: TeamMember,
+        defStats: CalculatedStats,
+        defAbility: String,
+        defItem: String,
+        defParadox: StatKey?,
+        move: MoveData,
+        context: BattleContext,
+        attackerIsUser: Boolean
+    ): ThreatDamageSample {
+        if (move.category == MoveCategory.STATUS) {
+            return ThreatDamageSample(1.0, 0.0, 0.0)
+        }
+        val defHp = defStats.hp.coerceAtLeast(1)
+        val effType = when {
+            move.id == "weather-ball" -> when (context.weather) {
+                WeatherCondition.SUN -> PokemonType.FIRE
+                WeatherCondition.RAIN -> PokemonType.WATER
+                WeatherCondition.SAND -> PokemonType.ROCK
+                WeatherCondition.SNOW -> PokemonType.ICE
+                WeatherCondition.NONE -> PokemonType.NORMAL
+            }
+            move.id == "tera-blast" && attacker.simulateTera -> attacker.teraType
+            atkAbility == "aerilate" && move.type == PokemonType.NORMAL -> PokemonType.FLYING
+            atkAbility == "pixilate" && move.type == PokemonType.NORMAL -> PokemonType.FAIRY
+            (atkAbility == "liquidvoice" || atkAbility == "hydratafon") && move.isSound -> PokemonType.WATER
+            else -> move.type
+        }
+
+        val defTypes = defender.activeTypes
+        val effectiveness = if (move.id == "freeze-dry" && PokemonType.WATER in defTypes) {
+            val nonWater = defTypes.filter { it != PokemonType.WATER }
+            val baseEff = AffinityEngine.rawTypeEffectiveness(PokemonType.ICE, nonWater) * 2.0
+            if (defAbility == "thickfat") baseEff * 0.5 else baseEff
+        } else {
+            val mult = AffinityEngine.defensiveMultiplierFor(defender, effType).first
+            if (mult == 0.0 && PokemonType.GHOST in defTypes &&
+                (effType == PokemonType.NORMAL || effType == PokemonType.FIGHTING) &&
+                (atkAbility == "scrappy" || atkAbility == "mindseye")
+            ) {
+                AffinityEngine.rawTypeEffectiveness(effType, defTypes.filter { it != PokemonType.GHOST })
+            } else mult
+        }
+
+        if (effectiveness == 0.0) {
+            return ThreatDamageSample(0.0, 0.0, 0.0)
+        }
+
+        var basePower = when (move.id) {
+            "weather-ball" -> if (context.weather != WeatherCondition.NONE) 100.0 else move.power.toDouble()
+            "low-kick", "grass-knot" -> weightPower(defender.species.weightKg)
+            "heavy-slam" -> heavySlamPower(attacker.species.weightKg, defender.species.weightKg)
+            "electro-drift", "collision-course" -> if (effectiveness >= 2.0) move.power * 1.3333 else move.power.toDouble()
+            else -> move.power.toDouble()
+        }
+
+        if ((atkAbility == "aerilate" || atkAbility == "pixilate") && move.type == PokemonType.NORMAL) basePower *= 1.2
+        if (atkAbility == "technician" && basePower <= 60.0) basePower *= 1.5
+        if (atkAbility == "toughclaws" && move.isContact) basePower *= 1.3
+        if (atkAbility == "sheerforce") basePower *= 1.3
+        if (atkAbility == "ironfist" && move.isPunch) basePower *= 1.2
+        if (atkAbility == "sharpness" && (move.id == "sacred-sword" || move.id == "kowtow-cleave" || move.id == "aqua-cutter" || move.id == "night-slash")) {
+            basePower *= 1.5
+        }
+        if (atkAbility == "waterbubble" && effType == PokemonType.WATER) basePower *= 2.0
+        if (atkAbility == "transistor" && effType == PokemonType.ELECTRIC) basePower *= 1.3
+        if (atkAbility == "dragonsmaw" && effType == PokemonType.DRAGON) basePower *= 1.5
+
+        val isPhysical = if (move.id == "tera-blast" && attacker.simulateTera) {
+            atkStats.atk > atkStats.spa
+        } else {
+            move.category == MoveCategory.PHYSICAL
+        }
+
+        var attackStat = when {
+            move.usesDefenseAsAttack -> atkStats.def.toDouble()
+            move.usesTargetAttack -> defStats.atk.toDouble()
+            isPhysical -> atkStats.atk.toDouble()
+            else -> atkStats.spa.toDouble()
+        }
+
+        if (isPhysical && !move.usesDefenseAsAttack && !move.usesTargetAttack) {
+            if (atkAbility == "hugepower" || atkAbility == "purepower") attackStat *= 2.0
+            if (atkAbility == "orichalcumpulse" && context.weather == WeatherCondition.SUN) attackStat *= 1.3333
+            if (atkItem == "choice-band") attackStat *= 1.5
+            if (atkParadox == StatKey.ATK) attackStat *= 1.3
+            if (defAbility == "tabletsofruin" && atkAbility != "tabletsofruin") attackStat *= 0.75
+        } else if (!isPhysical) {
+            if (atkAbility == "hadronengine" && context.terrain == TerrainCondition.ELECTRIC) attackStat *= 1.3333
+            if (atkItem == "choice-specs") attackStat *= 1.5
+            if (atkParadox == StatKey.SPA) attackStat *= 1.3
+            if (defAbility == "vesselofruin" && atkAbility != "vesselofruin") attackStat *= 0.75
+        } else if (move.usesDefenseAsAttack && atkParadox == StatKey.DEF) {
+            attackStat *= 1.3
+        }
+
+        val targetsDef = isPhysical || move.targetsPhysicalDefense
+        var defenseStat = if (targetsDef) defStats.def.toDouble() else defStats.spd.toDouble()
+        if (targetsDef) {
+            if (context.weather == WeatherCondition.SNOW && PokemonType.ICE in defTypes) defenseStat *= 1.5
+            if (defParadox == StatKey.DEF) defenseStat *= 1.3
+            if (atkAbility == "swordofruin" && defAbility != "swordofruin") defenseStat *= 0.75
+        } else {
+            if (context.weather == WeatherCondition.SAND && PokemonType.ROCK in defTypes) defenseStat *= 1.5
+            if (defItem == "assault-vest") defenseStat *= 1.5
+            if (defParadox == StatKey.SPD) defenseStat *= 1.3
+            if (atkAbility == "beadsofruin" && defAbility != "beadsofruin") defenseStat *= 0.75
+        }
+        if (defItem == "eviolite") defenseStat *= 1.5
+
+        val levelFactor = floor((2.0 * context.level) / 5.0) + 2.0
+        val baseDamage = floor(floor(levelFactor * basePower * (attackStat / defenseStat.coerceAtLeast(1.0))) / 50.0) + 2.0
+
+        var modifier = 1.0
+        if (context.isDoubles && move.isSpread) modifier *= 0.75
+        when (context.weather) {
+            WeatherCondition.SUN -> when (effType) {
+                PokemonType.FIRE -> modifier *= 1.5
+                PokemonType.WATER -> modifier *= 0.5
+                else -> Unit
+            }
+            WeatherCondition.RAIN -> when (effType) {
+                PokemonType.WATER -> modifier *= 1.5
+                PokemonType.FIRE -> modifier *= 0.5
+                else -> Unit
+            }
+            else -> Unit
+        }
+        when (context.terrain) {
+            TerrainCondition.ELECTRIC -> if (effType == PokemonType.ELECTRIC) modifier *= 1.3
+            TerrainCondition.GRASSY -> {
+                if (effType == PokemonType.GRASS) modifier *= 1.3
+                if (move.id == "earthquake") modifier *= 0.5
+            }
+            TerrainCondition.PSYCHIC -> if (effType == PokemonType.PSYCHIC) modifier *= 1.3
+            TerrainCondition.MISTY -> if (effType == PokemonType.DRAGON) modifier *= 0.5
+            TerrainCondition.NONE -> Unit
+        }
+        val isCrit = move.alwaysCrits
+        if (isCrit) modifier *= 1.5
+
+        val isOriginalStab = effType in attacker.species.types ||
+            (attacker.simulateMega && attacker.activeMegaForm != null && effType in attacker.activeMegaForm!!.types)
+        val isTeraStab = attacker.simulateTera && attacker.teraType == effType
+        val isAdaptability = atkAbility == "adaptability"
+        modifier *= when {
+            isTeraStab && isOriginalStab -> if (isAdaptability) 2.25 else 2.0
+            isTeraStab || isOriginalStab -> if (isAdaptability) 2.0 else 1.5
+            else -> 1.0
+        }
+        modifier *= effectiveness
+
+        val attackerStatus = if (attackerIsUser) context.userStatus else context.opponentStatus
+        if (isPhysical && attackerStatus == StatusCondition.BURN && atkAbility != "guts" && move.id != "facade") {
+            modifier *= 0.5
+        }
+        val screenActive = if (attackerIsUser) {
+            if (targetsDef) context.opponentReflect else context.opponentLightScreen
+        } else {
+            if (targetsDef) context.userReflect else context.userLightScreen
+        }
+        if (screenActive && !isCrit && atkAbility != "infiltrator") {
+            modifier *= if (context.isDoubles) 0.6667 else 0.5
+        }
+        when (atkItem) {
+            "life-orb" -> modifier *= 1.3
+            "expert-belt" -> if (effectiveness >= 2.0) modifier *= 1.2
+            "mystic-water" -> if (effType == PokemonType.WATER) modifier *= 1.2
+            "charcoal" -> if (effType == PokemonType.FIRE) modifier *= 1.2
+            "magnet" -> if (effType == PokemonType.ELECTRIC) modifier *= 1.2
+            "black-glasses" -> if (effType == PokemonType.DARK) modifier *= 1.2
+            "soul-dew" -> if ((attacker.species.baseSpeciesKey == "latias" || attacker.species.baseSpeciesKey == "latios") &&
+                (effType == PokemonType.DRAGON || effType == PokemonType.PSYCHIC)
+            ) modifier *= 1.2
+        }
+        if (defAbility == "multiscale" || defAbility == "shadowshield") modifier *= 0.5
+        if (atkAbility == "parentalbond" && !move.isSpread && !move.isMultiHit) modifier *= 1.25
+
+        val hitCount = if (move.isMultiHit) {
+            if (atkItem == "loaded-dice" && move.maxHits >= 4) 4 else ((move.minHits + move.maxHits) / 2).coerceAtLeast(move.minHits)
+        } else 1
+
+        var ohkoCount = 0
+        var maxDmg = 0
+        for (r in 85..100) {
+            val dmg = floor(floor(baseDamage * r / 100.0) * modifier).toInt().coerceAtLeast(1) * hitCount
+            if (dmg >= defHp) ohkoCount++
+            maxDmg = dmg
+        }
+        return ThreatDamageSample(
+            typeEffectiveness = effectiveness,
+            maxPercent = maxDmg * 100.0 / defHp,
+            ohkoChancePercent = ohkoCount * 100.0 / 16.0
         )
     }
 

@@ -46,15 +46,26 @@ class PokeApiRepository(private val context: Context) {
             val slug = normalizeSlugQuery(raw)
             if (slug.isBlank()) continue
             val diskFile = File(moveCacheDir, "${slug.replace(Regex("[^a-z0-9_-]"), "_")}.json")
-            val rawJson = if (diskFile.exists() && diskFile.length() > 30) {
-                runCatching { diskFile.readText() }.getOrNull()
-            } else {
-                fetchWithRetry("https://pokeapi.co/api/v2/move/$slug", maxAttempts = 1)?.also { fetched ->
-                    runCatching { diskFile.writeText(fetched) }
+            var parsed: MoveData? = null
+            if (diskFile.exists() && diskFile.length() > 30) {
+                val cachedRaw = runCatching { diskFile.readText() }.getOrNull()
+                if (cachedRaw != null) {
+                    parsed = parseMoveDetailJson(cachedRaw, slug)
                 }
-            } ?: continue
-
-            parseMoveDetailJson(rawJson, slug)?.let { moveData ->
+                if (parsed == null) {
+                    runCatching { diskFile.delete() }
+                }
+            }
+            if (parsed == null) {
+                val fetched = fetchWithRetry("https://pokeapi.co/api/v2/move/$slug", maxAttempts = 1)
+                if (fetched != null) {
+                    parsed = parseMoveDetailJson(fetched, slug)
+                    if (parsed != null) {
+                        runCatching { diskFile.writeText(fetched) }
+                    }
+                }
+            }
+            parsed?.let { moveData ->
                 MoveCatalog.registerDynamicMove(moveData)
                 addedAny = true
             }
@@ -116,7 +127,14 @@ class PokeApiRepository(private val context: Context) {
         val embedded = PokemonDatabase.embeddedIndexEntries()
         val embeddedBySlug = embedded.associateBy { it.slug }
 
-        val remoteJson = readCachedIndexJson() ?: fetchRemoteIndexJson()?.also { saveIndexJson(it) }
+        var remoteJson = readCachedIndexJson()
+        if (remoteJson != null && runCatching { JSONObject(remoteJson).optJSONArray("results")?.length() ?: 0 }.getOrDefault(0) <= 0) {
+            runCatching { indexCacheFile.delete() }
+            remoteJson = null
+        }
+        if (remoteJson == null) {
+            remoteJson = fetchRemoteIndexJson()?.also { saveIndexJson(it) }
+        }
         if (remoteJson == null) {
             cachedIndex = embedded
             return@withContext embedded
@@ -155,6 +173,7 @@ class PokeApiRepository(private val context: Context) {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing PokéAPI index JSON", e)
+            runCatching { indexCacheFile.delete() }
         }
 
         cachedIndex = merged
@@ -174,22 +193,22 @@ class PokeApiRepository(private val context: Context) {
         speciesCache[cleanSlug]?.let { return@withContext it }
 
         val diskFile = File(detailsCacheDir, "${cleanSlug.replace(Regex("[^a-z0-9_-]"), "_")}.json")
-        val rawJson = if (diskFile.exists() && diskFile.length() > 50) {
-            runCatching { diskFile.readText() }.getOrNull()
-        } else {
-            fetchSpeciesDetailJsonWithRetry(cleanSlug)?.also { fetched ->
-                // Try enriching with French localized name from /pokemon-species/
-                val enriched = enrichWithFrenchNameIfOnline(fetched, cleanSlug)
-                runCatching { diskFile.writeText(enriched) }
-                return@withContext parseSpeciesDetailJson(enriched, cleanSlug)?.also {
-                    speciesCache[cleanSlug] = it
-                }
+        if (diskFile.exists() && diskFile.length() > 50) {
+            val cachedRaw = runCatching { diskFile.readText() }.getOrNull()
+            val cachedParsed = cachedRaw?.let { parseSpeciesDetailJson(it, cleanSlug) }
+            if (cachedParsed != null) {
+                speciesCache[cleanSlug] = cachedParsed
+                return@withContext cachedParsed
             }
-        } ?: return@withContext null
-
-        parseSpeciesDetailJson(rawJson, cleanSlug)?.also { species ->
-            speciesCache[cleanSlug] = species
+            runCatching { diskFile.delete() }
         }
+
+        val fetched = fetchSpeciesDetailJsonWithRetry(cleanSlug) ?: return@withContext null
+        val enriched = enrichWithFrenchNameIfOnline(fetched, cleanSlug)
+        val parsed = parseSpeciesDetailJson(enriched, cleanSlug) ?: return@withContext null
+        runCatching { diskFile.writeText(enriched) }
+        speciesCache[cleanSlug] = parsed
+        parsed
     }
 
     /**
@@ -353,7 +372,7 @@ class PokeApiRepository(private val context: Context) {
             val finalNotable = if (notableKnown.isNotEmpty()) {
                 notableKnown.distinct().take(8)
             } else {
-                fullLearnset.filter { !it.contains("-") }.take(4)
+                fullLearnset.filter { it.any(Char::isUpperCase) }.distinct().take(4)
             }
 
             val displayName = formatSlugToDisplayName(slug)

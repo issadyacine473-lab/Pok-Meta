@@ -57,9 +57,18 @@ fun SpeedTiersScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("speed_tiers_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            analysisLoadingCard("Calcul des vitesses et des rôles tactiques…")
+            return@LazyColumn
+        }
+        item("speed_order") { SpeedOverview(state) }
         // 1. Interactive Field Conditions Esports Deck
         item {
             PokeMetaBentoCard(
@@ -336,7 +345,7 @@ fun SpeedTiersScreen(
                         "Speed Tiers · ${state.activeRegulation.shortName}"
                     },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = colors.textPrimary
+                    modifier = Modifier.weight(1f), color = colors.textPrimary
                 )
                 Surface(
                     shape = PillShape,
@@ -376,7 +385,7 @@ private fun SpeedLadderRow(
     val targetRatio = (entry.effectiveSpeed.toFloat() / maxSpeed).coerceIn(0.06f, 1f)
     val animatedRatio by animateFloatAsState(
         targetValue = targetRatio,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        animationSpec = if (state.display.animations) spring(stiffness = Spring.StiffnessLow) else androidx.compose.animation.core.snap(),
         label = "speedBarRatio"
     )
     val cardBg = if (entry.isUserTeam) colors.electricGreenSoft.copy(alpha = if (colors.isDark) 0.55f else 0.45f) else colors.surfaceCard

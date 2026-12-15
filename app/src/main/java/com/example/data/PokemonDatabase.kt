@@ -200,6 +200,9 @@ object PokemonDatabase {
 
     fun normalizeItemToEn(raw: String): String {
         val cleaned = normalizeKey(raw)
+        if (cleaned.isEmpty() || cleaned in setOf("none", "noitem", "aucun", "aucune", "sansobjet")) {
+            return ""
+        }
         return ITEMS_CATALOG.firstOrNull {
             normalizeKey(it.first) == cleaned || normalizeKey(it.second) == cleaned
         }?.first ?: raw.trim()
@@ -212,11 +215,28 @@ object PokemonDatabase {
         }?.key ?: raw.trim()
     }
 
-    fun normalizeKey(s: String): String = s.trim().lowercase()
-        .replace("é", "e").replace("è", "e").replace("ê", "e")
-        .replace("à", "a").replace("â", "a").replace("î", "i")
-        .replace("ô", "o").replace("û", "u").replace("ç", "c").replace("œ", "oe")
-        .replace(Regex("[^a-z0-9]"), "")
+    private val NORMALIZE_KEY_CACHE = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun normalizeKey(s: String): String {
+        if (s.isEmpty()) return ""
+        NORMALIZE_KEY_CACHE[s]?.let { return it }
+        val sb = StringBuilder(s.length)
+        for (ch in s) {
+            when (val c = ch.lowercaseChar()) {
+                in 'a'..'z', in '0'..'9' -> sb.append(c)
+                'é', 'è', 'ê', 'ë' -> sb.append('e')
+                'à', 'â', 'ä' -> sb.append('a')
+                'î', 'ï' -> sb.append('i')
+                'ô', 'ö' -> sb.append('o')
+                'û', 'ù', 'ü' -> sb.append('u')
+                'ç' -> sb.append('c')
+                'œ' -> sb.append("oe")
+            }
+        }
+        val out = sb.toString()
+        if (NORMALIZE_KEY_CACHE.size < 2048) NORMALIZE_KEY_CACHE[s] = out
+        return out
+    }
 
     // Embedded competitive core Pokédex (80+ staples spanning Pokémon Champions M-D, VGC Reg G/H/I, BSS, OU/UU/Ubers & Mega/NatDex)
     val EMBEDDED_SPECIES: List<PokemonSpecies> = listOf(

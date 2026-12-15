@@ -41,6 +41,9 @@ import com.example.ui.components.UberPrimaryButton
 import com.example.ui.components.UberSecondaryButton
 import com.example.ui.components.bounceClick
 import com.example.ui.theme.*
+import com.example.ui.screens.MemberSections
+import com.example.ui.screens.StatChart
+import com.example.ui.screens.TeamBackdrop
 import com.example.viewmodel.AnalyzerUiState
 
 @Composable
@@ -242,6 +245,16 @@ fun PokedexPickerDialog(
 
                 HorizontalDivider(color = colors.hairline)
 
+                if (state.isPokedexSyncing || state.isLoadingSpeciesDetail) {
+                    LinearProgressIndicator(
+                        color = colors.electricGreen,
+                        trackColor = colors.surfaceMuted,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp)
+                    )
+                }
+
                 if (filteredEntries.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -352,6 +365,7 @@ fun PokedexPickerDialog(
 
 @Composable
 fun PokemonSlotEditorDialog(
+    initialSection: Int = 0,
     member: TeamMember,
     state: AnalyzerUiState,
     onDismiss: () -> Unit,
@@ -359,6 +373,7 @@ fun PokemonSlotEditorDialog(
     onSave: (TeamMember) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
+    var section by remember(member.uid) { mutableIntStateOf(initialSection.takeIf { it in 0..2 } ?: 0) }
     val useSp = state.activeRegulation.useStatPoints
     var item by remember(member.uid) { mutableStateOf(member.item) }
     var ability by remember(member.uid) { mutableStateOf(member.ability) }
@@ -378,7 +393,10 @@ fun PokemonSlotEditorDialog(
     var editingMoveSlot by remember { mutableStateOf<Int?>(null) }
 
     val previewMember = remember(member, item, ability, teraType, nature, evs, ivs, spSpread, moves, useSp) {
+        val megaIndex = member.species.megaForms.indexOfFirst { it.megaStone.equals(item, true) }
         member.copy(
+            selectedMegaIndex = megaIndex.takeIf { it >= 0 } ?: member.selectedMegaIndex,
+            simulateMega = state.activeRegulation.allowMega && megaIndex >= 0,
             item = item,
             ability = ability,
             teraType = teraType,
@@ -412,530 +430,458 @@ fun PokemonSlotEditorDialog(
             border = BorderStroke(1.dp, colors.hairline)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Authentic Uber Sleek Monochrome Header
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = if (colors.isDark) colors.surfaceCard else Color(0xFF000000)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Surface(
-                                shape = BentoSubCardShape,
-                                color = Color.White.copy(alpha = 0.10f)
-                            ) {
-                                PokemonSprite(
-                                    pokemonId = member.species.id,
-                                    contentDescription = member.species.nameFr,
-                                    primaryType = primaryType,
-                                    spriteMode = state.spriteMode,
-                                    shiny = state.shinyEnabled,
-                                    size = 64.dp,
-                                    heldItem = item.takeIf { it.isNotBlank() }
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = member.species.nameFr,
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 20.sp
-                                    ),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    member.species.types.forEach {
-                                        TypeBadge(it, compact = true, onVibrantSurface = true)
-                                    }
-                                }
-                                Text(
-                                    text = "BST ${member.species.baseStats.bst} · Vit ${calcStats.spe}",
-                                    style = MonoSmallStyle.copy(fontWeight = FontWeight.SemiBold),
-                                    color = Color.White.copy(alpha = 0.72f)
-                                )
-                            }
+                Box(Modifier.fillMaxWidth()) {
+                    TeamBackdrop(member, Modifier.matchParentSize())
+                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PokemonSprite(member.activeSpriteId, member.species.nameFr, primaryType, state.spriteMode,
+                            state.shinyEnabled || member.isShiny, size = 58.dp, clean = true)
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                            Text(member.species.nameFr, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+                            Text("Changer de Pokémon", Modifier.clickable(onClick = onChangeSpecies).heightIn(min = 40.dp)
+                                .wrapContentHeight(), style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
                         }
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.14f))
-                                    .bounceClick(onClick = onDismiss),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    contentDescription = "Fermer",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .clip(PillShape)
-                                    .bounceClick(onClick = onChangeSpecies),
-                                shape = PillShape,
-                                color = Color.White.copy(alpha = 0.16f)
-                            ) {
-                                Text(
-                                    text = "Changer",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
+                        IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Fermer") }
                     }
                 }
-
+                MemberSections(section, { section = it }, editor = true)
+                val pageScroll = key(section) { rememberScrollState() }
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    Modifier.weight(1f).verticalScroll(pageScroll).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Ability chips
-                    Text(
-                        text = "Talent",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        member.species.abilities.forEach { ab ->
-                            val selected = ability.equals(ab, ignoreCase = true)
-                            Surface(
-                                modifier = Modifier
-                                    .clip(PillShape)
-                                    .clickable { ability = ab },
-                                shape = PillShape,
-                                color = if (selected) colors.buttonPrimaryBg else colors.surfaceMuted
-                            ) {
-                                Text(
-                                    text = PokemonDatabase.translateAbilityToFr(ab),
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = if (selected) colors.buttonPrimaryFg else colors.textPrimary,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Held item selector
-                    Text(
-                        text = "Objet tenu",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textPrimary
-                    )
-                    Box {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(BentoSubCardShape)
-                                .clickable { itemMenuOpen = true },
-                            shape = BentoSubCardShape,
-                            color = colors.surfaceMuted
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 13.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (item.isBlank()) "Aucun objet" else "${PokemonDatabase.translateItemToFr(item)} ($item)",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                        DropdownMenu(
-                            expanded = itemMenuOpen,
-                            onDismissRequest = { itemMenuOpen = false },
-                            containerColor = colors.surfaceCard,
-                            modifier = Modifier.heightIn(max = 300.dp)
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Aucun objet", color = colors.textPrimary) },
-                                onClick = { item = ""; itemMenuOpen = false }
-                            )
-                            member.species.megaForms.forEach { mf ->
-                                if (mf.megaStone.isNotBlank()) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "★ ${PokemonDatabase.translateItemToFr(mf.megaStone)} (${mf.megaStone})",
-                                                fontWeight = FontWeight.Bold,
-                                                color = colors.electricGreen
-                                            )
-                                        },
-                                        onClick = { item = mf.megaStone; itemMenuOpen = false }
-                                    )
-                                }
-                            }
-                            PokemonDatabase.ITEMS_CATALOG.forEach { (en, fr) ->
-                                DropdownMenuItem(
-                                    text = { Text("$fr ($en)", color = colors.textPrimary) },
-                                    onClick = { item = en; itemMenuOpen = false }
-                                )
-                            }
-                        }
-                    }
-
-                    // Nature selector
-                    Text(
-                        text = "Nature",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textPrimary
-                    )
-                    Box {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(BentoSubCardShape)
-                                .clickable { natureMenuOpen = true },
-                            shape = BentoSubCardShape,
-                            color = colors.surfaceMuted
-                        ) {
-                            val pStat = nature.plus
-                            val mStat = nature.minus
-                            val modText = if (pStat != null && mStat != null) {
-                                " (+${pStat.labelFr} / -${mStat.labelFr})"
-                            } else " (Neutre)"
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 13.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${nature.nameFr}$modText",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                        DropdownMenu(
-                            expanded = natureMenuOpen,
-                            onDismissRequest = { natureMenuOpen = false },
-                            containerColor = colors.surfaceCard,
-                            modifier = Modifier.heightIn(max = 280.dp)
-                        ) {
-                            Nature.entries.forEach { nat ->
-                                val tag = if (nat.plus != null && nat.minus != null) " (+${nat.plus.labelFr}/-${nat.minus.labelFr})" else ""
-                                DropdownMenuItem(
-                                    text = { Text("${nat.nameFr}$tag", color = colors.textPrimary) },
-                                    onClick = { nature = nat; natureMenuOpen = false }
-                                )
-                            }
-                        }
-                    }
-
-                    // Tera-Type selector
-                    if (state.activeRegulation.allowTera) {
+                    if (section == 0) {
+                        // Ability chips
                         Text(
-                            text = "Type Téra",
+                            text = "Talent",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = colors.textPrimary
                         )
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            PokemonType.entries.forEach { t ->
-                                val selected = teraType == t
+                            member.species.abilities.forEach { ab ->
+                                val selected = ability.equals(ab, ignoreCase = true)
                                 Surface(
                                     modifier = Modifier
                                         .clip(PillShape)
-                                        .clickable { teraType = t },
+                                        .clickable { ability = ab },
                                     shape = PillShape,
                                     color = if (selected) colors.buttonPrimaryBg else colors.surfaceMuted
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        PokemonTypeLogo(type = t, size = 16.dp, withBadgeCircle = true)
-                                        Text(
-                                            text = t.nameFr,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                            ),
-                                            color = if (selected) colors.buttonPrimaryFg else colors.textPrimary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Champions Stat Points (66 SP / 32 max) OR Classic EVs (510 / 252)
-                    if (useSp) {
-                        val spTotal = spSpread.total
-                        val spOver = spTotal > state.activeRegulation.maxTotalSp
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Points de Stats ($spTotal/${state.activeRegulation.maxTotalSp} SP)",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = if (spOver) colors.critical else colors.textPrimary
-                            )
-                            Text(
-                                text = "IVs 31",
-                                style = MonoSmallStyle,
-                                color = colors.textMuted
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            val spPresets = listOf(
-                                "Sweeper Phy" to StatSpread(2, 32, 0, 0, 0, 32),
-                                "Sweeper Spé" to StatSpread(2, 0, 0, 32, 0, 32),
-                                "Bulky Atk" to StatSpread(32, 32, 0, 0, 2, 0),
-                                "Bulky SpA" to StatSpread(32, 0, 2, 32, 0, 0),
-                                "Support Déf" to StatSpread(32, 0, 20, 0, 14, 0)
-                            )
-                            spPresets.forEach { (label, spread) ->
-                                Surface(
-                                    modifier = Modifier
-                                        .clip(PillShape)
-                                        .clickable { spSpread = spread },
-                                    shape = PillShape,
-                                    color = colors.surfaceMuted
-                                ) {
                                     Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = colors.textPrimary,
-                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                                        text = PokemonDatabase.translateAbilityToFr(ab),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = if (selected) colors.buttonPrimaryFg else colors.textPrimary,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                     )
                                 }
                             }
                         }
-                        val spRows = listOf(
-                            Triple("PV", spSpread.hp, calcStats.hp) to { v: Int -> spSpread = spSpread.copy(hp = v) },
-                            Triple("Atk", spSpread.atk, calcStats.atk) to { v: Int -> spSpread = spSpread.copy(atk = v) },
-                            Triple("Déf", spSpread.def, calcStats.def) to { v: Int -> spSpread = spSpread.copy(def = v) },
-                            Triple("SpA", spSpread.spa, calcStats.spa) to { v: Int -> spSpread = spSpread.copy(spa = v) },
-                            Triple("SpD", spSpread.spd, calcStats.spd) to { v: Int -> spSpread = spSpread.copy(spd = v) },
-                            Triple("Vit", spSpread.spe, calcStats.spe) to { v: Int -> spSpread = spSpread.copy(spe = v) }
-                        )
-                        spRows.forEach { (info, setter) ->
-                            val (label, currentSp, finalStat) = info
-                            val otherSp = (spSpread.total - currentSp).coerceAtLeast(0)
-                            val maxAllowed = (state.activeRegulation.maxTotalSp - otherSp)
-                                .coerceIn(0, state.activeRegulation.maxSingleSp)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, modifier = Modifier.width(30.dp))
-                                Slider(
-                                    value = currentSp.toFloat(),
-                                    onValueChange = { setter(it.toInt().coerceIn(0, maxAllowed)) },
-                                    valueRange = 0f..state.activeRegulation.maxSingleSp.toFloat(),
-                                    modifier = Modifier.weight(1f),
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = colors.textPrimary,
-                                        activeTrackColor = colors.textPrimary,
-                                        inactiveTrackColor = colors.surfaceMuted
-                                    )
-                                )
-                                Text(
-                                    text = "${currentSp}SP ($finalStat)",
-                                    style = MonoSmallStyle,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.width(76.dp)
-                                )
-                            }
-                        }
-                    } else {
-                        val evOver = evs.total > 510
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Répartition EVs (${evs.total}/510)",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = if (evOver) colors.critical else colors.textPrimary
-                            )
-                            Text(
-                                text = "Vit ${calcStats.spe} · IV ${ivs.spe}",
-                                style = MonoSmallStyle,
-                                color = colors.electricGreen
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            val presets = listOf(
-                                "Sweeper Phy" to StatSpread(4, 252, 0, 0, 0, 252),
-                                "Sweeper Spé" to StatSpread(4, 0, 0, 252, 0, 252),
-                                "Bulky Atk" to StatSpread(252, 252, 0, 0, 4, 0),
-                                "Bulky SpA" to StatSpread(252, 0, 4, 252, 0, 0),
-                                "Support Déf" to StatSpread(252, 0, 156, 0, 100, 0)
-                            )
-                            presets.forEach { (label, spread) ->
-                                Surface(
-                                    modifier = Modifier
-                                        .clip(PillShape)
-                                        .clickable { evs = spread },
-                                    shape = PillShape,
-                                    color = colors.surfaceMuted
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = colors.textPrimary,
-                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
-                                    )
-                                }
-                            }
-                        }
-                        val evRows = listOf(
-                            Triple("PV", evs.hp, calcStats.hp) to { v: Int -> evs = evs.copy(hp = v) },
-                            Triple("Atk", evs.atk, calcStats.atk) to { v: Int -> evs = evs.copy(atk = v) },
-                            Triple("Déf", evs.def, calcStats.def) to { v: Int -> evs = evs.copy(def = v) },
-                            Triple("SpA", evs.spa, calcStats.spa) to { v: Int -> evs = evs.copy(spa = v) },
-                            Triple("SpD", evs.spd, calcStats.spd) to { v: Int -> evs = evs.copy(spd = v) },
-                            Triple("Vit", evs.spe, calcStats.spe) to { v: Int -> evs = evs.copy(spe = v) }
-                        )
-                        evRows.forEach { (info, setter) ->
-                            val (label, currentEv, finalStat) = info
-                            val otherEvs = (evs.total - currentEv).coerceAtLeast(0)
-                            val maxAllowed = ((510 - otherEvs) / 4 * 4).coerceIn(0, 252)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, modifier = Modifier.width(30.dp))
-                                Slider(
-                                    value = currentEv.toFloat(),
-                                    onValueChange = { v ->
-                                        val snapped = ((v / 4f).toInt() * 4).coerceIn(0, maxAllowed)
-                                        setter(snapped)
-                                    },
-                                    valueRange = 0f..252f,
-                                    modifier = Modifier.weight(1f),
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = colors.textPrimary,
-                                        activeTrackColor = colors.textPrimary,
-                                        inactiveTrackColor = colors.surfaceMuted
-                                    )
-                                )
-                                Text(
-                                    text = "${currentEv} ($finalStat)",
-                                    style = MonoSmallStyle,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.width(74.dp)
-                                )
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("IV Vitesse : ${ivs.spe}", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
-                            Surface(
-                                modifier = Modifier
-                                    .clip(PillShape)
-                                    .clickable { ivs = ivs.copy(spe = if (ivs.spe == 0) 31 else 0) },
-                                shape = PillShape,
-                                color = colors.surfaceMuted
-                            ) {
-                                Text(
-                                    text = if (ivs.spe == 0) "Passer à 31 IV" else "0 IV (Distorsion)",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
 
-                    // 4 Moves selector
-                    Text(
-                        text = "Attaques (4)",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colors.textPrimary
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        moves.forEachIndexed { idx, mvName ->
-                            val mv = PokemonDatabase.findMove(mvName)
+                        // Held item selector
+                        Text(
+                            text = "Objet tenu",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textPrimary
+                        )
+                        Box {
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(BentoSubCardShape)
-                                    .clickable { editingMoveSlot = idx },
+                                    .clickable { itemMenuOpen = true },
                                 shape = BentoSubCardShape,
-                                color = colors.surfaceSubtle
+                                color = colors.surfaceMuted
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 13.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (mvName.isBlank()) "${idx + 1}. Choisir une attaque…" else "${idx + 1}. ${mv?.nameFr ?: mvName}",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = if (mvName.isBlank()) FontWeight.Normal else FontWeight.SemiBold
-                                        ),
-                                        color = if (mvName.isBlank()) colors.textMuted else colors.textPrimary,
+                                        text = if (item.isBlank()) "Aucun objet" else "${PokemonDatabase.translateItemToFr(item)} ($item)",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    if (mv != null) {
+                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = itemMenuOpen,
+                                onDismissRequest = { itemMenuOpen = false },
+                                containerColor = colors.surfaceCard,
+                                modifier = Modifier.heightIn(max = 300.dp)
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Aucun objet", color = colors.textPrimary) },
+                                    onClick = { item = ""; itemMenuOpen = false }
+                                )
+                                member.species.megaForms.forEach { mf ->
+                                    if (mf.megaStone.isNotBlank()) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "★ ${PokemonDatabase.translateItemToFr(mf.megaStone)} (${mf.megaStone})",
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = colors.electricGreen
+                                                )
+                                            },
+                                            onClick = { item = mf.megaStone; itemMenuOpen = false }
+                                        )
+                                    }
+                                }
+                                PokemonDatabase.ITEMS_CATALOG.forEach { (en, fr) ->
+                                    DropdownMenuItem(
+                                        text = { Text("$fr ($en)", color = colors.textPrimary) },
+                                        onClick = { item = en; itemMenuOpen = false }
+                                    )
+                                }
+                            }
+                        }
+
+                        // Nature selector
+                        Text(
+                            text = "Nature",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textPrimary
+                        )
+                        Box {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(BentoSubCardShape)
+                                    .clickable { natureMenuOpen = true },
+                                shape = BentoSubCardShape,
+                                color = colors.surfaceMuted
+                            ) {
+                                val pStat = nature.plus
+                                val mStat = nature.minus
+                                val modText = if (pStat != null && mStat != null) {
+                                    " (+${pStat.labelFr} / -${mStat.labelFr})"
+                                } else " (Neutre)"
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${nature.nameFr}$modText",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = natureMenuOpen,
+                                onDismissRequest = { natureMenuOpen = false },
+                                containerColor = colors.surfaceCard,
+                                modifier = Modifier.heightIn(max = 280.dp)
+                            ) {
+                                Nature.entries.forEach { nat ->
+                                    val tag = if (nat.plus != null && nat.minus != null) " (+${nat.plus.labelFr}/-${nat.minus.labelFr})" else ""
+                                    DropdownMenuItem(
+                                        text = { Text("${nat.nameFr}$tag", color = colors.textPrimary) },
+                                        onClick = { nature = nat; natureMenuOpen = false }
+                                    )
+                                }
+                            }
+                        }
+
+                        // Tera-Type selector
+                        if (state.activeRegulation.allowTera) {
+                            Text(
+                                text = "Type Téra",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary
+                            )
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                PokemonType.entries.forEach { t ->
+                                    val selected = teraType == t
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(PillShape)
+                                            .clickable { teraType = t },
+                                        shape = PillShape,
+                                        color = if (selected) colors.buttonPrimaryBg else colors.surfaceMuted
+                                    ) {
                                         Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                                         ) {
-                                            TypeBadge(mv.type, compact = true)
+                                            PokemonTypeLogo(type = t, size = 16.dp, withBadgeCircle = true)
                                             Text(
-                                                text = if (mv.power > 0) "${mv.category.shortFr} ${mv.power}" else mv.category.shortFr,
-                                                style = MonoSmallStyle,
-                                                color = colors.textSecondary
+                                                text = t.nameFr,
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                ),
+                                                color = if (selected) colors.buttonPrimaryFg else colors.textPrimary
                                             )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                    }
+                    if (section == 1) {
+                        StatChart(previewMember, calcStats, useSp)
+                        // Champions Stat Points (66 SP / 32 max) OR Classic EVs (510 / 252)
+                        if (useSp) {
+                            val spTotal = spSpread.total
+                            val spOver = spTotal > state.activeRegulation.maxTotalSp
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Points de Stats ($spTotal/${state.activeRegulation.maxTotalSp} SP)",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (spOver) colors.critical else colors.textPrimary
+                                )
+                                Text(
+                                    text = "IVs 31",
+                                    style = MonoSmallStyle,
+                                    color = colors.textMuted
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val spPresets = listOf(
+                                    "Sweeper Phy" to StatSpread(2, 32, 0, 0, 0, 32),
+                                    "Sweeper Spé" to StatSpread(2, 0, 0, 32, 0, 32),
+                                    "Bulky Atk" to StatSpread(32, 32, 0, 0, 2, 0),
+                                    "Bulky SpA" to StatSpread(32, 0, 2, 32, 0, 0),
+                                    "Support Déf" to StatSpread(32, 0, 20, 0, 14, 0)
+                                )
+                                spPresets.forEach { (label, spread) ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(PillShape)
+                                            .clickable { spSpread = spread },
+                                        shape = PillShape,
+                                        color = colors.surfaceMuted
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = colors.textPrimary,
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            val spRows = listOf(
+                                Triple("PV", spSpread.hp, calcStats.hp) to { v: Int -> spSpread = spSpread.copy(hp = v) },
+                                Triple("Atk", spSpread.atk, calcStats.atk) to { v: Int -> spSpread = spSpread.copy(atk = v) },
+                                Triple("Déf", spSpread.def, calcStats.def) to { v: Int -> spSpread = spSpread.copy(def = v) },
+                                Triple("SpA", spSpread.spa, calcStats.spa) to { v: Int -> spSpread = spSpread.copy(spa = v) },
+                                Triple("SpD", spSpread.spd, calcStats.spd) to { v: Int -> spSpread = spSpread.copy(spd = v) },
+                                Triple("Vit", spSpread.spe, calcStats.spe) to { v: Int -> spSpread = spSpread.copy(spe = v) }
+                            )
+                            spRows.forEach { (info, setter) ->
+                                val (label, currentSp, finalStat) = info
+                                val otherSp = (spSpread.total - currentSp).coerceAtLeast(0)
+                                val maxAllowed = (state.activeRegulation.maxTotalSp - otherSp)
+                                    .coerceIn(0, state.activeRegulation.maxSingleSp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, modifier = Modifier.width(30.dp))
+                                    Slider(
+                                        value = currentSp.toFloat(),
+                                        onValueChange = { setter(it.toInt().coerceIn(0, maxAllowed)) },
+                                        valueRange = 0f..state.activeRegulation.maxSingleSp.toFloat(),
+                                        modifier = Modifier.weight(1f),
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = colors.textPrimary,
+                                            activeTrackColor = colors.textPrimary,
+                                            inactiveTrackColor = colors.surfaceMuted
+                                        )
+                                    )
+                                    Text(
+                                        text = "${currentSp}SP ($finalStat)",
+                                        style = MonoSmallStyle,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.width(76.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            val evOver = evs.total > 510
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Répartition EVs (${evs.total}/510)",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (evOver) colors.critical else colors.textPrimary
+                                )
+                                Text(
+                                    text = "Vit ${calcStats.spe} · IV ${ivs.spe}",
+                                    style = MonoSmallStyle,
+                                    color = colors.electricGreen
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val presets = listOf(
+                                    "Sweeper Phy" to StatSpread(4, 252, 0, 0, 0, 252),
+                                    "Sweeper Spé" to StatSpread(4, 0, 0, 252, 0, 252),
+                                    "Bulky Atk" to StatSpread(252, 252, 0, 0, 4, 0),
+                                    "Bulky SpA" to StatSpread(252, 0, 4, 252, 0, 0),
+                                    "Support Déf" to StatSpread(252, 0, 156, 0, 100, 0)
+                                )
+                                presets.forEach { (label, spread) ->
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(PillShape)
+                                            .clickable { evs = spread },
+                                        shape = PillShape,
+                                        color = colors.surfaceMuted
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = colors.textPrimary,
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            val evRows = listOf(
+                                Triple("PV", evs.hp, calcStats.hp) to { v: Int -> evs = evs.copy(hp = v) },
+                                Triple("Atk", evs.atk, calcStats.atk) to { v: Int -> evs = evs.copy(atk = v) },
+                                Triple("Déf", evs.def, calcStats.def) to { v: Int -> evs = evs.copy(def = v) },
+                                Triple("SpA", evs.spa, calcStats.spa) to { v: Int -> evs = evs.copy(spa = v) },
+                                Triple("SpD", evs.spd, calcStats.spd) to { v: Int -> evs = evs.copy(spd = v) },
+                                Triple("Vit", evs.spe, calcStats.spe) to { v: Int -> evs = evs.copy(spe = v) }
+                            )
+                            evRows.forEach { (info, setter) ->
+                                val (label, currentEv, finalStat) = info
+                                val otherEvs = (evs.total - currentEv).coerceAtLeast(0)
+                                val maxAllowed = ((510 - otherEvs) / 4 * 4).coerceIn(0, 252)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary, modifier = Modifier.width(30.dp))
+                                    Slider(
+                                        value = currentEv.toFloat(),
+                                        onValueChange = { v ->
+                                            val snapped = ((v / 4f).toInt() * 4).coerceIn(0, maxAllowed)
+                                            setter(snapped)
+                                        },
+                                        valueRange = 0f..252f,
+                                        modifier = Modifier.weight(1f),
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = colors.textPrimary,
+                                            activeTrackColor = colors.textPrimary,
+                                            inactiveTrackColor = colors.surfaceMuted
+                                        )
+                                    )
+                                    Text(
+                                        text = "${currentEv} ($finalStat)",
+                                        style = MonoSmallStyle,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.width(74.dp)
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("IV Vitesse : ${ivs.spe}", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(PillShape)
+                                        .clickable { ivs = ivs.copy(spe = if (ivs.spe == 0) 31 else 0) },
+                                    shape = PillShape,
+                                    color = colors.surfaceMuted
+                                ) {
+                                    Text(
+                                        text = if (ivs.spe == 0) "Passer à 31 IV" else "0 IV (Distorsion)",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                    }
+                    if (section == 2) {
+                        // 4 Moves selector
+                        Text(
+                            text = "Attaques (4)",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.textPrimary
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            moves.forEachIndexed { idx, mvName ->
+                                val mv = PokemonDatabase.findMove(mvName)
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(BentoSubCardShape)
+                                        .clickable { editingMoveSlot = idx },
+                                    shape = BentoSubCardShape,
+                                    color = colors.surfaceSubtle
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = if (mvName.isBlank()) "${idx + 1}. Choisir une attaque…" else "${idx + 1}. ${mv?.nameFr ?: mvName}",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontWeight = if (mvName.isBlank()) FontWeight.Normal else FontWeight.SemiBold
+                                            ),
+                                            color = if (mvName.isBlank()) colors.textMuted else colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (mv != null) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                TypeBadge(mv.type, compact = true)
+                                                Text(
+                                                    text = if (mv.power > 0) "${mv.category.shortFr} ${mv.power}" else mv.category.shortFr,
+                                                    style = MonoSmallStyle,
+                                                    color = colors.textSecondary
+                                                )
+                                            }
                                         }
                                     }
                                 }

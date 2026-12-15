@@ -1,28 +1,37 @@
 package com.example.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-private val Context.pokeMetaDataStore by preferencesDataStore(name = "emerald_nav_prefs")
+private val Context.pokeMetaDataStore by preferencesDataStore(
+    name = "emerald_nav_prefs",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 data class ActiveDraftSnapshot(
     val activeTeamId: String,
     val activeTeamName: String,
     val regulationId: String,
-    val members: List<TeamMember>
+    val members: List<TeamMember>,
+    val customRules: RegulationRuleset? = null
 )
 
 class TeamStorageRepository(private val context: Context) {
 
     private object Keys {
+        fun history(teamId: String) = stringPreferencesKey("team_history_v1_" + teamId)
         val SAVED_TEAMS_JSON_V1 = stringPreferencesKey("saved_teams_json_v1")
         val SAVED_TEAMS_JSON_V2 = stringPreferencesKey("saved_teams_json_v2")
         val ACTIVE_DRAFT_JSON_V2 = stringPreferencesKey("active_draft_json_v2")
@@ -30,7 +39,16 @@ class TeamStorageRepository(private val context: Context) {
         val CUSTOM_REGULATION_JSON = stringPreferencesKey("custom_regulation_json")
         val SPRITE_MODE = stringPreferencesKey("sprite_mode_v2")
         val SHINY_ENABLED = booleanPreferencesKey("shiny_enabled")
+        val LOGO = stringPreferencesKey("logo_style")
+        val APPEARANCE = stringPreferencesKey("appearance")
+        val ANIMATIONS = booleanPreferencesKey("animations")
+        val HAPTICS = booleanPreferencesKey("haptics")
+        val DEFAULT_FORMAT = stringPreferencesKey("default_format")
         val DARK_THEME_ENABLED = booleanPreferencesKey("dark_theme_enabled")
+        val PRO_THEME_ID = stringPreferencesKey("pro_theme_id_v1")
+        val DEV_PRO_OVERRIDE = booleanPreferencesKey("dev_pro_override_v1")
+        val PRO_FEATURE_FLAGS = stringPreferencesKey("pro_feature_flags_v1")
+        val DISCOVERY_WINDOW_JSON = stringPreferencesKey("discovery_window_v1")
     }
 
     suspend fun loadSavedTeams(): List<SavedTeam> {
@@ -80,6 +98,38 @@ class TeamStorageRepository(private val context: Context) {
         }
     }
 
+    suspend fun loadHistories(teamIds: Set<String>): Map<String, List<TeamVersion>> = withContext(Dispatchers.Default) {
+        val prefs = context.pokeMetaDataStore.data.first()
+        buildMap {
+            for (id in teamIds) {
+                val raw = prefs[Keys.history(id)] ?: continue
+                val versions = TeamHistory.decode(id, raw)
+                if (versions.isNotEmpty()) put(id, versions)
+            }
+        }
+    }
+
+    // DataStore commits the draft and its restore points in a single transaction.
+    // The empty key is reserved for the one unsaved draft. Never reuse it across imports.
+    suspend fun saveWorkspace(
+        snapshot: ActiveDraftSnapshot,
+        history: List<TeamVersion>?,
+        library: List<SavedTeam>? = null,
+        deletedId: String? = null
+    ) {
+        context.pokeMetaDataStore.edit { prefs ->
+            val owner = snapshot.activeTeamId
+            prefs[Keys.ACTIVE_DRAFT_JSON_V2] = serializeDraftSnapshot(snapshot)
+            if (owner.isNotEmpty()) prefs.remove(Keys.history(""))
+            if (history != null) {
+                if (history.isEmpty()) prefs.remove(Keys.history(owner))
+                else prefs[Keys.history(owner)] = TeamHistory.encode(history)
+            }
+            if (library != null) prefs[Keys.SAVED_TEAMS_JSON_V2] = serializeSavedTeamsToJson(library)
+            if (deletedId != null) prefs.remove(Keys.history(deletedId))
+        }
+    }
+
     suspend fun loadPreferences(): Triple<String, RegulationRuleset, Pair<SpriteMode, Boolean>> {
         val prefs = context.pokeMetaDataStore.data.first()
         // Default directly to the current Pokémon Champions regulation (Reg M-D)
@@ -98,13 +148,76 @@ class TeamStorageRepository(private val context: Context) {
         return Triple(regId, customReg, mode to shiny)
     }
 
-    suspend fun loadDarkThemeEnabled(): Boolean {
+    suspend fun loadDisplayOptions(): DisplayOptions {
         val prefs = context.pokeMetaDataStore.data.first()
-        return prefs[Keys.DARK_THEME_ENABLED] ?: false
+        val legacy = prefs[Keys.DARK_THEME_ENABLED]?.let { if (it) Appearance.DARK else Appearance.LIGHT }
+        val proTheme = prefs[Keys.PRO_THEME_ID]?.let { name ->
+            AppThemeId.entries.firstOrNull { it.name == name }
+        } ?: AppThemeId.DEFAULT
+        return DisplayOptions(
+            logo = LogoStyle.entries.find { it.name == prefs[Keys.LOGO] } ?: LogoStyle.ORIGINAL,
+            appearance = Appearance.entries.find { it.name == prefs[Keys.APPEARANCE] } ?: legacy ?: Appearance.SYSTEM,
+            animations = prefs[Keys.ANIMATIONS] ?: true,
+            haptics = prefs[Keys.HAPTICS] ?: true,
+            defaultFormatId = prefs[Keys.DEFAULT_FORMAT],
+            proTheme = proTheme
+        )
     }
 
-    suspend fun saveDarkThemeEnabled(enabled: Boolean) {
-        context.pokeMetaDataStore.edit { it[Keys.DARK_THEME_ENABLED] = enabled }
+    suspend fun saveDisplayOptions(options: DisplayOptions) {
+        context.pokeMetaDataStore.edit {
+            it[Keys.LOGO] = options.logo.name
+            it[Keys.APPEARANCE] = options.appearance.name
+            it[Keys.ANIMATIONS] = options.animations
+            it[Keys.HAPTICS] = options.haptics
+            it[Keys.PRO_THEME_ID] = options.proTheme.name
+            if (options.defaultFormatId == null) it.remove(Keys.DEFAULT_FORMAT)
+            else it[Keys.DEFAULT_FORMAT] = options.defaultFormatId
+        }
+    }
+
+    suspend fun loadDevProOverride(): Boolean {
+        val prefs = context.pokeMetaDataStore.data.first()
+        return prefs[Keys.DEV_PRO_OVERRIDE] ?: false
+    }
+
+    suspend fun saveDevProOverride(enabled: Boolean) {
+        context.pokeMetaDataStore.edit { it[Keys.DEV_PRO_OVERRIDE] = enabled }
+    }
+
+    suspend fun loadProFeatureFlags(): Map<com.example.pro.ProModule, Boolean> {
+        val prefs = context.pokeMetaDataStore.data.first()
+        return com.example.pro.PlayBillingFacade.decodeFlags(prefs[Keys.PRO_FEATURE_FLAGS])
+    }
+
+    suspend fun saveProFeatureFlags(flags: Map<com.example.pro.ProModule, Boolean>) {
+        context.pokeMetaDataStore.edit {
+            it[Keys.PRO_FEATURE_FLAGS] = com.example.pro.PlayBillingFacade.encodeFlags(flags)
+        }
+    }
+
+    suspend fun loadDiscoveryWindowSnapshot(): DiscoveryWindowSnapshot? {
+        val prefs = context.pokeMetaDataStore.data.first()
+        val raw = prefs[Keys.DISCOVERY_WINDOW_JSON] ?: return null
+        return runCatching {
+            val obj = JSONObject(raw)
+            val idsArr = obj.optJSONArray("ids") ?: JSONArray()
+            val ids = (0 until idsArr.length()).mapNotNull { idsArr.optString(it).takeIf(String::isNotBlank) }
+            DiscoveryWindowSnapshot(
+                windowIndex = obj.getLong("windowIndex"),
+                regulationId = obj.getString("regulationId"),
+                orderedTeamIds = ids
+            )
+        }.getOrNull()
+    }
+
+    suspend fun saveDiscoveryWindowSnapshot(snapshot: DiscoveryWindowSnapshot) {
+        val json = JSONObject().apply {
+            put("windowIndex", snapshot.windowIndex)
+            put("regulationId", snapshot.regulationId)
+            put("ids", JSONArray(snapshot.orderedTeamIds))
+        }.toString()
+        context.pokeMetaDataStore.edit { it[Keys.DISCOVERY_WINDOW_JSON] = json }
     }
 
     suspend fun saveActiveRegulation(regulationId: String) {
@@ -355,7 +468,11 @@ class TeamStorageRepository(private val context: Context) {
                 obj.put("id", team.id)
                 obj.put("name", team.name)
                 obj.put("regulationId", team.regulationId)
+                team.customRules?.let { obj.put("customRules", it.toJsonString()) }
                 obj.put("archetypeTag", team.archetypeTag)
+                obj.put("pinned", team.pinned)
+                obj.put("coverUid", team.coverUid)
+                obj.put("score", team.savedScore)
                 obj.put("lastModifiedEpochMs", team.lastModifiedEpochMs)
                 val mArr = JSONArray()
                 team.members.forEach { m -> mArr.put(serializeMember(m)) }
@@ -386,8 +503,12 @@ class TeamStorageRepository(private val context: Context) {
                         id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
                         name = obj.optString("name", "Équipe"),
                         regulationId = obj.optString("regulationId", RegulationsCatalog.DEFAULT_REGULATION_ID),
+                        customRules = readCustomRules(obj),
                         archetypeTag = obj.optString("archetypeTag", "Custom"),
                         members = members,
+                        pinned = obj.optBoolean("pinned"),
+                        coverUid = obj.optString("coverUid").takeIf { id -> members.any { it.uid == id } },
+                        savedScore = obj.optInt("score", -1).takeIf { it in 0..100 },
                         lastModifiedEpochMs = obj.optLong("lastModifiedEpochMs", System.currentTimeMillis())
                     )
                 }
@@ -396,12 +517,18 @@ class TeamStorageRepository(private val context: Context) {
             }
         }
 
+        private fun readCustomRules(obj: JSONObject): RegulationRuleset? =
+            if (obj.optString("regulationId") == "custom" && obj.has("customRules")) {
+                RegulationRuleset.fromJsonString(obj.optString("customRules"), RegulationsCatalog.DEFAULT_CUSTOM)
+            } else null
+
         fun serializeDraftSnapshot(snapshot: ActiveDraftSnapshot): String {
             val obj = JSONObject()
             obj.put("schemaVersion", 2)
             obj.put("activeTeamId", snapshot.activeTeamId)
             obj.put("activeTeamName", snapshot.activeTeamName)
             obj.put("regulationId", snapshot.regulationId)
+            snapshot.customRules?.let { obj.put("customRules", it.toJsonString()) }
             val mArr = JSONArray()
             snapshot.members.forEach { mArr.put(serializeMember(it)) }
             obj.put("members", mArr)
@@ -418,6 +545,7 @@ class TeamStorageRepository(private val context: Context) {
                 }
                 ActiveDraftSnapshot(
                     activeTeamId = obj.optString("activeTeamId", ""),
+                    customRules = readCustomRules(obj),
                     activeTeamName = obj.optString("activeTeamName", "Nouvelle équipe"),
                     regulationId = obj.optString("regulationId", RegulationsCatalog.DEFAULT_REGULATION_ID),
                     members = members

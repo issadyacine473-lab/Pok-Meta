@@ -30,6 +30,9 @@ object ShowdownParser {
         defaultLevel: Int = 50,
         speciesResolver: (String) -> PokemonSpecies? = { PokemonDatabase.findBySlugOrName(it) }
     ): ImportParseResult {
+        if (rawText.length > 32_768 || rawText.lineSequence().any { it.length > 512 }) {
+            return ImportParseResult(emptyList(), warnings = listOf("Poképaste trop long."))
+        }
         val blocks = rawText.trim()
             .replace("\r\n", "\n")
             .split(Regex("\n\\s*\n"))
@@ -114,13 +117,13 @@ object ShowdownParser {
                         PokemonType.fromString(rawTera)?.let { teraType = it }
                     }
                     line.startsWith("EVs:", ignoreCase = true) -> {
-                        evs = parseStatLine(line.substringAfter(":"), defaultVal = 0)
+                        evs = parseStatLine(line.substringAfter(":"), defaultVal = 0, max = 252)
                     }
                     line.startsWith("SPs:", ignoreCase = true) || line.startsWith("SP:", ignoreCase = true) -> {
-                        spSpread = parseStatLine(line.substringAfter(":"), defaultVal = 0)
+                        spSpread = parseStatLine(line.substringAfter(":"), defaultVal = 0, max = 32)
                     }
                     line.startsWith("IVs:", ignoreCase = true) -> {
-                        ivs = parseStatLine(line.substringAfter(":"), defaultVal = 31)
+                        ivs = parseStatLine(line.substringAfter(":"), defaultVal = 31, max = 31)
                     }
                     line.endsWith("Nature", ignoreCase = true) || line.startsWith("Nature:", ignoreCase = true) -> {
                         val rawNat = if (line.startsWith("Nature:", ignoreCase = true)) {
@@ -170,13 +173,13 @@ object ShowdownParser {
     fun parsePokepaste(rawText: String, defaultLevel: Int = 50): List<TeamMember> =
         parsePokepasteDetailed(rawText, defaultLevel).members
 
-    private fun parseStatLine(raw: String, defaultVal: Int): StatSpread {
+    private fun parseStatLine(raw: String, defaultVal: Int, max: Int): StatSpread {
         var hp = defaultVal; var atk = defaultVal; var def = defaultVal
         var spa = defaultVal; var spd = defaultVal; var spe = defaultVal
         raw.split("/").forEach { chunk ->
             val tokens = chunk.trim().split(Regex("\\s+"))
             if (tokens.size >= 2) {
-                val value = tokens[0].toIntOrNull() ?: return@forEach
+                val value = tokens[0].toIntOrNull()?.takeIf { it in 0..max } ?: return@forEach
                 when (tokens[1].lowercase().replace("é", "e")) {
                     "hp", "pv" -> hp = value
                     "atk", "att" -> atk = value
@@ -277,66 +280,7 @@ object ShowdownParser {
         return "pokemeta://team?code=$b64"
     }
 
-    /**
-     * Decodes both `pokemeta://team?code=...` and legacy `emeraldnav://team?code=...` share links.
-     */
-    fun decodeShareLink(rawLinkOrCode: String): Triple<String, String, List<TeamMember>>? {
-        return try {
-            val trimmed = rawLinkOrCode.trim()
-            val code = trimmed.substringAfter("code=", trimmed)
-            val jsonStr = String(Base64.decode(code, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-            val root = JSONObject(jsonStr)
-            val name = root.optString("n", "Équipe partagée")
-            val regId = root.optString("r", com.example.data.RegulationsCatalog.DEFAULT_REGULATION_ID)
-            val arr = root.optJSONArray("p") ?: return null
-            val members = mutableListOf<TeamMember>()
-            for (i in 0 until arr.length()) {
-                val o = arr.optJSONObject(i) ?: continue
-                val sp = TeamStorageRepository.deserializeSpeciesSnapshot(o.optJSONObject("snap"))
-                    ?: PokemonDatabase.findBySlug(o.optString("s"))
-                    ?: continue
-                val evArr = o.optJSONArray("e")
-                val spArr = o.optJSONArray("sp")
-                val ivArr = o.optJSONArray("iv")
-                val mvArr = o.optJSONArray("m")
-                val moves = if (mvArr != null) {
-                    (0 until mvArr.length()).mapNotNull { mvArr.optString(it).takeIf(String::isNotBlank) }
-                } else sp.notableMoves.take(4)
+    fun isTeamLink(input: String) = TeamShareReader.isLink(input)
 
-                members.add(
-                    TeamMember(
-                        species = sp,
-                        nickname = o.optString("nk", ""),
-                        gender = o.optString("g", ""),
-                        isShiny = o.optBoolean("sh", false),
-                        item = o.optString("i", ""),
-                        ability = o.optString("a", sp.abilities.firstOrNull().orEmpty()),
-                        level = o.optInt("l", 50),
-                        teraType = PokemonType.fromString(o.optString("t"))
-                            ?: sp.types.firstOrNull() ?: PokemonType.NORMAL,
-                        nature = Nature.fromString(o.optString("na")),
-                        evs = if (evArr != null && evArr.length() == 6) StatSpread(
-                            evArr.optInt(0), evArr.optInt(1), evArr.optInt(2),
-                            evArr.optInt(3), evArr.optInt(4), evArr.optInt(5)
-                        ) else StatSpread.ZERO_EVS,
-                        spSpread = if (spArr != null && spArr.length() == 6) StatSpread(
-                            spArr.optInt(0), spArr.optInt(1), spArr.optInt(2),
-                            spArr.optInt(3), spArr.optInt(4), spArr.optInt(5)
-                        ) else null,
-                        ivs = if (ivArr != null && ivArr.length() == 6) StatSpread(
-                            ivArr.optInt(0, 31), ivArr.optInt(1, 31), ivArr.optInt(2, 31),
-                            ivArr.optInt(3, 31), ivArr.optInt(4, 31), ivArr.optInt(5, 31)
-                        ) else StatSpread.PERFECT_IVS,
-                        moves = moves,
-                        simulateTera = o.optBoolean("st", false),
-                        simulateMega = o.optBoolean("sm", false),
-                        selectedMegaIndex = o.optInt("mi", 0)
-                    )
-                )
-            }
-            if (members.isEmpty()) null else Triple(name, regId, members)
-        } catch (_: Exception) {
-            null
-        }
-    }
+    fun decodeShareLink(rawLinkOrCode: String) = TeamShareReader.decode(rawLinkOrCode)
 }

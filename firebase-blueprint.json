@@ -2,7 +2,7 @@
   "entities": {
     "TrainerProfile": {
       "title": "TrainerProfile",
-      "description": "Public competitive trainer profile for PokéMeta with customizable Trainer or Pokémon sprite avatar (no PII).",
+      "description": "Public competitive trainer profile for PokéMeta with customizable Trainer/Pokémon/GIF avatar and profile banner (no PII).",
       "type": "object",
       "properties": {
         "userId": {
@@ -23,16 +23,29 @@
         },
         "avatarType": {
           "type": "string",
-          "enum": ["trainer", "pokemon"],
-          "description": "Whether the profile picture uses a Trainer sprite or a Pokémon sprite."
+          "enum": ["trainer", "pokemon", "pokemon_gif", "custom_gif"],
+          "description": "Avatar source type: Trainer sprite, Pokémon sprite, animated Pokémon GIF, or custom HTTPS GIF URL."
         },
         "avatarId": {
           "type": "string",
-          "description": "Identifier of the chosen Trainer sprite or Pokémon numeric ID."
+          "description": "Identifier of the chosen Trainer sprite, Pokémon ID, GIF slug, or 'custom'."
         },
         "avatarUrl": {
           "type": "string",
-          "description": "Resolved HTTPS image URL of the chosen Trainer or Pokémon sprite."
+          "description": "Resolved HTTPS image or animated GIF URL of the profile picture."
+        },
+        "bannerType": {
+          "type": "string",
+          "enum": ["preset", "pokemon_gif", "custom_gif"],
+          "description": "Profile banner source type: curated theme preset, animated Pokémon GIF banner, or custom HTTPS GIF/image URL."
+        },
+        "bannerId": {
+          "type": "string",
+          "description": "Identifier of the chosen banner preset, animated GIF banner, or 'custom'."
+        },
+        "bannerUrl": {
+          "type": "string",
+          "description": "Empty string for preset banners, or validated HTTPS GIF/image URL for animated/custom banners."
         },
         "favoriteFormat": {
           "type": "string",
@@ -57,6 +70,9 @@
         "avatarType",
         "avatarId",
         "avatarUrl",
+        "bannerType",
+        "bannerId",
+        "bannerUrl",
         "favoriteFormat",
         "createdAt",
         "updatedAt"
@@ -77,7 +93,7 @@
         },
         "authorAvatarType": {
           "type": "string",
-          "enum": ["trainer", "pokemon"]
+          "enum": ["trainer", "pokemon", "pokemon_gif", "custom_gif"]
         },
         "authorAvatarId": {
           "type": "string"
@@ -186,7 +202,7 @@
     },
     "TeamComment": {
       "title": "TeamComment",
-      "description": "Community comment posted on a TeamPost.",
+      "description": "Community comment posted on a TeamPost, optionally attaching an animated GIF and/or a structured team correction proposal.",
       "type": "object",
       "properties": {
         "postId": { "type": "string" },
@@ -194,11 +210,39 @@
         "authorName": { "type": "string" },
         "authorAvatarType": {
           "type": "string",
-          "enum": ["trainer", "pokemon"]
+          "enum": ["trainer", "pokemon", "pokemon_gif", "custom_gif"]
         },
         "authorAvatarId": { "type": "string" },
         "authorAvatarUrl": { "type": "string" },
         "text": { "type": "string" },
+        "gifUrl": {
+          "type": "string",
+          "description": "Optional validated HTTPS animated GIF URL attached to the comment."
+        },
+        "correctionSummary": {
+          "type": "string",
+          "description": "Optional summary of a suggested team correction (0-160 chars)."
+        },
+        "correctionOutName": {
+          "type": "string",
+          "description": "Optional Pokémon name suggested for replacement."
+        },
+        "correctionOutId": {
+          "type": "integer",
+          "description": "Optional sprite ID of the Pokémon being replaced (0 if general)."
+        },
+        "correctionInName": {
+          "type": "string",
+          "description": "Optional replacement Pokémon name suggested."
+        },
+        "correctionInId": {
+          "type": "integer",
+          "description": "Optional sprite ID of the suggested replacement Pokémon."
+        },
+        "correctionPokepaste": {
+          "type": "string",
+          "description": "Optional full corrected Showdown Poképaste for 1-tap testing (0-6000 chars)."
+        },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -209,8 +253,94 @@
         "authorAvatarId",
         "authorAvatarUrl",
         "text",
+        "gifUrl",
+        "correctionSummary",
+        "correctionOutName",
+        "correctionOutId",
+        "correctionInName",
+        "correctionInId",
+        "correctionPokepaste",
         "createdAt"
       ]
+    },
+    "ProEntitlement": {
+      "title": "ProEntitlement",
+      "description": "Server-verified PokéMeta Pro entitlement snapshot (strictly read-only for clients).",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["FREE", "ACTIVE", "GRACE_PERIOD", "CANCELLED", "EXPIRED"] },
+        "planId": { "type": "string", "enum": ["monthly", "yearly"] },
+        "expiresAtEpochMs": { "type": "integer" },
+        "lastVerifiedAtEpochMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PrivateCloudTeam": {
+      "title": "PrivateCloudTeam",
+      "description": "Private user team synced under /users/{userId}/teams/{teamId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "regulationId": { "type": "string" },
+        "payloadJson": { "type": "string" },
+        "payloadHash": { "type": "string" },
+        "updatedAtEpochMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "regulationId", "payloadJson", "payloadHash", "updatedAtEpochMs", "updatedAt"]
+    },
+    "PrivateTournamentDossier": {
+      "title": "PrivateTournamentDossier",
+      "description": "Private tournament preparation dossier synced under /users/{userId}/tournaments/{dossierId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "payloadJson": { "type": "string" },
+        "updatedAtEpochMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "payloadJson", "updatedAtEpochMs", "updatedAt"]
+    },
+    "PrivatePreferences": {
+      "title": "PrivatePreferences",
+      "description": "Synced user preferences (theme, appearance, default format).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "proTheme": { "type": "string" },
+        "appearance": { "type": "string" },
+        "defaultFormatId": { "type": "string" },
+        "updatedAtEpochMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "proTheme", "appearance", "defaultFormatId", "updatedAtEpochMs", "updatedAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "User-level moderation block entry hiding another user's community posts and comments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "blockedUserId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "blockedUserId", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Create-only community abuse/spam report.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["post", "comment"] },
+        "targetId": { "type": "string" },
+        "targetAuthorId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "targetId", "targetAuthorId", "reason", "createdAt"]
     }
   },
   "firestore": {
@@ -229,6 +359,31 @@
     "/team_posts/{postId}/comments/{commentId}": {
       "schema": { "$ref": "#/entities/TeamComment" },
       "description": "Community comments subcollection under each published team post."
+    },
+    "/users/{userId}/entitlements/pro": {
+      "schema": { "$ref": "#/entities/ProEntitlement" },
+      "description": "Server-verified PokéMeta Pro entitlement (read-only for owner, client writes denied)."
+    },
+    "/users/{userId}/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/PrivateCloudTeam" },
+      "description": "Private user teams synced via PokéMeta Pro Cloud Sync."
+    },
+    "/users/{userId}/tournaments/{dossierId}": {
+      "schema": { "$ref": "#/entities/PrivateTournamentDossier" },
+      "description": "Private tournament preparation dossiers synced via Cloud Sync."
+    },
+    "/users/{userId}/preferences/main": {
+      "schema": { "$ref": "#/entities/PrivatePreferences" },
+      "description": "Private synced display and theme preferences."
+    },
+    "/users/{userId}/blocked/{targetUid}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Blocked community users list per signed-in user."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Create-only community moderation reports."
     }
   }
 }
+

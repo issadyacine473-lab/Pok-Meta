@@ -294,14 +294,14 @@ class AiCoachService {
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) {
+        val message = e.message.orEmpty().lowercase()
+        if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+            return false
+        }
+        if (e is RequestTimeoutException || e is QuotaExceededException || e.cause is java.net.SocketTimeoutException) {
             return true
         }
         if (e is ServerException) {
-            val message = e.message.orEmpty().lowercase()
-            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
-                return false
-            }
             return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
                 TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
         }
@@ -332,14 +332,27 @@ class AiCoachService {
     suspend fun streamStrategicAudit(
         deterministicReportJson: String,
         onStartAttempt: () -> Unit,
-        onChunkAccumulated: (String) -> Unit
+        onChunkAccumulated: (String) -> Unit,
+        proContextSupplement: String? = null
     ): String {
+        val proBlock = if (!proContextSupplement.isNullOrBlank()) {
+            """
+
+            CONTEXTE POKÉMETA PRO (Live Meta sourcé & graphiques Advanced Analytics) :
+            $proContextSupplement
+
+            Ajoute également une 4e section :
+            ### 4. Lecture des Graphiques & Adaptation Live Meta (Pro)
+            Interprète les axes du radar, la carte thermique de couverture et les tendances réelles Live Meta fournies ci-dessus sans inventer de statistiques.
+            """.trimIndent()
+        } else ""
+
         val prompt = """
             Voici le rapport JSON déterministe calculé pour l'équipe, la réglementation et le contexte de combat actifs :
 
-            $deterministicReportJson
+            $deterministicReportJson$proBlock
 
-            Produis l'Audit Stratégique complet en 3 sections :
+            Produis l'Audit Stratégique complet en sections claires :
             1) Diagnostic précis contre les grands archétypes du format actif.
             2) Ajustements fins 100 % légaux (techs Anti-Meta, attaques apprenables, répartitions EVs/SP ciblées, objets légaux). Ne touche pas aux Pokémon marqués isLocked=true.
             3) Plans de jeu et leads conseillés contre les 3 plus grosses menaces critiques listées dans le rapport.
@@ -422,7 +435,12 @@ class AiCoachService {
     }
 
     internal fun parseTeamBlueprintJson(rawJson: String): GeneratedTeamBlueprint {
-        val root = JSONObject(rawJson)
+        val normalizedJson = rawJson.trim()
+            .removePrefix("```json")
+            .removePrefix("```")
+            .removeSuffix("```")
+            .trim()
+        val root = JSONObject(normalizedJson)
         val teamName = root.optString("teamName", "Équipe générée par IA").trim()
             .ifBlank { "Équipe générée par IA" }
         val summary = root.optString("strategySummary", "").trim()
@@ -470,5 +488,36 @@ class AiCoachService {
             strategySummary = summary,
             members = blueprints
         )
+    }
+
+    companion object {
+        fun formatAiErrorFr(error: Throwable, isTeamGeneration: Boolean): String {
+            val msg = error.message.orEmpty().lowercase()
+            return when {
+                error is TimeoutCancellationException || error is RequestTimeoutException ||
+                    error.cause is java.net.SocketTimeoutException || "deadline" in msg ->
+                    if (isTeamGeneration) {
+                        "La génération IA a expiré. Réessayez dans un instant."
+                    } else {
+                        "L'audit IA a expiré. L'analyse déterministe reste 100 % disponible ; réessayez dans un instant."
+                    }
+
+                error is QuotaExceededException || "429" in msg || "quota" in msg || "resource_exhausted" in msg ->
+                    "Limite de requêtes Gemini atteinte temporairement. Patientez quelques instants avant de réessayer."
+
+                "app check" in msg || "403" in msg || "401" in msg || "permission_denied" in msg ->
+                    "Vérification App Check ou autorisation Firebase refusée. Vérifiez la synchronisation Firebase de l'application."
+
+                error is java.net.UnknownHostException || error is java.net.ConnectException ||
+                    error is java.io.IOException || "unable to resolve host" in msg || "network" in msg ->
+                    "Connexion réseau indisponible pour joindre Gemini. Les calculs et conseils locaux restent 100 % fonctionnels."
+
+                else -> error.localizedMessage?.takeIf { it.isNotBlank() } ?: if (isTeamGeneration) {
+                    "Impossible de générer l'équipe avec Gemini."
+                } else {
+                    "Impossible de joindre le Coach Gemini. L'analyse déterministe reste 100 % opérationnelle."
+                }
+            }
+        }
     }
 }

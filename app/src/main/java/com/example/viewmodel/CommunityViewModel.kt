@@ -8,6 +8,7 @@ import com.example.data.TrainerAvatarCatalog
 import com.example.engine.ShowdownParser
 import com.example.firebase.OperationType
 import com.example.firebase.handleFirestoreError
+import com.example.model.CommentCorrectionDraft
 import com.example.model.TeamComment
 import com.example.model.TeamMember
 import com.example.model.TeamPost
@@ -83,8 +84,19 @@ class CommunityViewModel(
                 initialValue = CommunityDataState.Loading
             )
 
+    val blockedUserIds: StateFlow<Set<String>> =
+        repository.observeBlockedUserIds()
+            .catch { emit(emptySet()) }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = emptySet()
+            )
+
     val feedState: StateFlow<CommunityDataState<List<TeamPost>>> =
-        repository.observeFeedPosts()
+        combine(repository.observeFeedPosts(), blockedUserIds) { posts, blocked ->
+            posts.filterNot { it.userId in blocked }
+        }
             .onEach { posts ->
                 syncLikedStatuses(posts.map { it.id })
                 // Keep open comments post counts fresh
@@ -118,7 +130,9 @@ class CommunityViewModel(
                 if (post == null) {
                     flowOf(CommunityDataState.Success(emptyList()))
                 } else {
-                    repository.observeComments(post.id)
+                    combine(repository.observeComments(post.id), blockedUserIds) { comments, blocked ->
+                        comments.filterNot { it.userId in blocked }
+                    }
                         .map<List<TeamComment>, CommunityDataState<List<TeamComment>>> {
                             CommunityDataState.Success(it)
                         }
@@ -180,6 +194,9 @@ class CommunityViewModel(
         avatarId: String,
         avatarUrl: String,
         favoriteFormat: String,
+        bannerType: String = currentProfileOrDefault().bannerType,
+        bannerId: String = currentProfileOrDefault().bannerId,
+        bannerUrl: String = currentProfileOrDefault().bannerUrl,
         onComplete: () -> Unit = {}
     ) {
         val cleanName = displayName.trim()
@@ -189,13 +206,21 @@ class CommunityViewModel(
         }
         viewModelScope.launch {
             _isSavingProfile.value = true
+            val normAvType = TrainerAvatarCatalog.normalizeAvatarType(avatarType)
+            val normBannerType = TrainerAvatarCatalog.normalizeBannerType(bannerType)
+            val safeAvUrl = TrainerAvatarCatalog.trustedAvatarUrl(normAvType, avatarUrl.trim().take(500))
+            val safeBannerUrl = TrainerAvatarCatalog.trustedBannerUrl(normBannerType, bannerUrl.trim().take(500))
+            val effectiveBannerType = if (normBannerType != "preset" && safeBannerUrl.isEmpty()) "preset" else normBannerType
             val updated = currentProfileOrDefault().copy(
                 displayName = cleanName.take(40),
                 trainerTitle = trainerTitle.trim().take(50),
                 bio = bio.trim().take(240),
-                avatarType = if (avatarType == "pokemon") "pokemon" else "trainer",
-                avatarId = avatarId,
-                avatarUrl = avatarUrl,
+                avatarType = normAvType,
+                avatarId = avatarId.trim().take(60).ifBlank { TrainerAvatarCatalog.DEFAULT_TRAINER.id },
+                avatarUrl = safeAvUrl,
+                bannerType = effectiveBannerType,
+                bannerId = bannerId.trim().take(60).ifBlank { TrainerAvatarCatalog.DEFAULT_BANNER.id },
+                bannerUrl = safeBannerUrl,
                 favoriteFormat = favoriteFormat
             )
             val result = repository.saveProfile(updated)
@@ -303,13 +328,21 @@ class CommunityViewModel(
         _selectedCommentsPost.value = null
     }
 
-    fun postComment(postId: String, text: String, onSent: () -> Unit = {}) {
+    fun postComment(
+        postId: String,
+        text: String,
+        gifUrl: String = "",
+        correction: CommentCorrectionDraft? = null,
+        onSent: () -> Unit = {}
+    ) {
         val clean = text.trim()
-        if (clean.isBlank()) return
+        val safeGif = TrainerAvatarCatalog.validateCustomHttpsGifUrl(gifUrl.trim().take(500)) ?: ""
+        val validCorrection = correction?.takeIf { it.isNotEmpty }
+        if (clean.isBlank() && safeGif.isBlank() && validCorrection == null) return
         val profile = currentProfileOrDefault()
         viewModelScope.launch {
             _isSendingComment.value = true
-            val res = repository.addComment(postId, profile, clean)
+            val res = repository.addComment(postId, profile, clean, safeGif, validCorrection)
             _isSendingComment.value = false
             res.onSuccess {
                 onSent()
@@ -325,6 +358,29 @@ class CommunityViewModel(
                 _feedbackMessage.value = "Commentaire supprimé."
             }.onFailure { err ->
                 _feedbackMessage.value = "Erreur suppression : ${err.localizedMessage ?: ""}"
+            }
+        }
+    }
+
+    fun reportPost(post: TeamPost, reason: String) {
+        viewModelScope.launch {
+            repository.reportContent("post", post.id, post.userId, reason).onSuccess {
+                _feedbackMessage.value = "Publication signalée à la modération."
+            }.onFailure { err ->
+                _feedbackMessage.value = "Signalement impossible : ${err.localizedMessage ?: "réessayez."}"
+            }
+        }
+    }
+
+    fun blockUser(targetUserId: String, authorName: String) {
+        viewModelScope.launch {
+            repository.blockUser(targetUserId).onSuccess {
+                if (_selectedCommentsPost.value?.userId == targetUserId) {
+                    _selectedCommentsPost.value = null
+                }
+                _feedbackMessage.value = "$authorName a été bloqué(e). Ses contenus sont masqués."
+            }.onFailure { err ->
+                _feedbackMessage.value = "Blocage impossible : ${err.localizedMessage ?: "réessayez."}"
             }
         }
     }

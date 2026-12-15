@@ -1,0 +1,5 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/pokemeta_splash_bg" />
+    <item android:gravity="center" android:width="84dp" android:height="108dp"
+        android:drawable="@drawable/pm_crest" />
+</layer-list>

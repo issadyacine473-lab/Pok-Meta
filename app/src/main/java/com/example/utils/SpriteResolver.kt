@@ -20,7 +20,8 @@ object SpriteResolver {
         mode: SpriteMode,
         shiny: Boolean
     ): List<String> {
-        val safeId = pokemonId.coerceAtLeast(1)
+        if (pokemonId <= 0) return emptyList()
+        val safeId = pokemonId
         val shinySegment = if (shiny) "shiny/" else ""
 
         // Crisp official pixel sprite (96x96 PNG) — works for Gen 1-9, Megas, regional & special forms
@@ -99,85 +100,92 @@ object SpriteResolver {
         return "$POKEAPI_ITEM_BASE/$slug.png"
     }
 
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private val ITEM_SLUG_CACHE = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val FR_TO_EN_ITEMS = mapOf(
+        "mouchoir choix" to "choice-scarf",
+        "bandeau choix" to "choice-band",
+        "lunettes choix" to "choice-specs",
+        "ceinture force" to "focus-sash",
+        "orbe vie" to "life-orb",
+        "restes" to "leftovers",
+        "veste de combat" to "assault-vest",
+        "grosse bottes" to "heavy-duty-boots",
+        "grosses bottes" to "heavy-duty-boots",
+        "baie sitrus" to "sitrus-berry",
+        "casque brut" to "rocky-helmet",
+        "cape obscure" to "covert-cloak",
+        "amulette pure" to "clear-amulet",
+        "energie booster" to "booster-energy",
+        "ballon" to "air-balloon",
+        "lunettes filtre" to "safety-goggles",
+        "eviolite" to "eviolite",
+        "evoluroc" to "eviolite",
+        "orbe flamme" to "flame-orb",
+        "orbe toxique" to "toxic-orb",
+        "herbe mentale" to "mental-herb",
+        "herbe pouvoir" to "power-herb",
+        "graine electrik" to "electric-seed",
+        "graine psychique" to "psychic-seed",
+        "graine herbe" to "grassy-seed",
+        "de pipe" to "loaded-dice",
+        "des pipes" to "loaded-dice",
+        "eau mystique" to "mystic-water",
+        "charbon" to "charcoal",
+        "aimant" to "magnet",
+        "lunettes noires" to "black-glasses",
+        "rosee ame" to "soul-dew",
+        "masque du puits" to "wellspring-mask",
+        "masque du fourneau" to "hearthflame-mask",
+        "masque de la pierre" to "cornerstone-mask",
+        "epee rouillee" to "rusted-sword",
+        "bouclier rouille" to "rusted-shield",
+        "roche humide" to "damp-rock",
+        "roche chaude" to "heat-rock",
+        "lumargile" to "light-clay",
+        "ceinture pro" to "expert-belt",
+        "grelot coque" to "shell-bell",
+        "baie prine" to "lum-berry",
+        "baie maron" to "chesto-berry",
+        "baie chocco" to "shuca-berry",
+        "baie pomroz" to "roseli-berry",
+        "vulne-assurance" to "weakness-policy",
+        "orbe adamantin" to "adamant-orb",
+        "orbe perle" to "lustrous-orb",
+        "drattakite" to "salamencite",
+        "kangourexite" to "kangaskhanite",
+        "dracaufite x" to "charizardite-x",
+        "dracaufite y" to "charizardite-y",
+        "ectoplasmite" to "gengarite",
+        "metalossite" to "metagrossite",
+        "mysdibulite" to "mawilite",
+        "lucarite" to "lucarionite",
+        "cizayoxite" to "scizorite",
+        "lockpinite" to "lopunnite",
+        "laggronite" to "swampertite",
+        "brasegalite" to "blazikenite",
+        "tyranocivite" to "tyranitarite",
+        "latiasite" to "latiasite",
+        "latiosite" to "latiosite",
+        "carchacrokite" to "garchompite",
+        "florizarrite" to "venusaurite",
+        "tortankite" to "blastoisinite",
+        "mewtwonite x" to "mewtwonite-x",
+        "mewtwonite y" to "mewtwonite-y",
+        "gardevoirite" to "gardevoirite"
+    )
+
     fun normalizeItemSlug(raw: String): String {
+        if (raw.isEmpty()) return ""
+        ITEM_SLUG_CACHE[raw]?.let { return it }
         val lowered = raw.trim().lowercase()
             .replace("é", "e").replace("è", "e").replace("ê", "e")
             .replace("à", "a").replace("ô", "o").replace("î", "i").replace("ç", "c")
-        val frToEn = mapOf(
-            "mouchoir choix" to "choice-scarf",
-            "bandeau choix" to "choice-band",
-            "lunettes choix" to "choice-specs",
-            "ceinture force" to "focus-sash",
-            "orbe vie" to "life-orb",
-            "restes" to "leftovers",
-            "veste de combat" to "assault-vest",
-            "grosse bottes" to "heavy-duty-boots",
-            "grosses bottes" to "heavy-duty-boots",
-            "baie sitrus" to "sitrus-berry",
-            "casque brut" to "rocky-helmet",
-            "cape obscure" to "covert-cloak",
-            "amulette pure" to "clear-amulet",
-            "energie booster" to "booster-energy",
-            "ballon" to "air-balloon",
-            "lunettes filtre" to "safety-goggles",
-            "eviolite" to "eviolite",
-            "evoluroc" to "eviolite",
-            "orbe flamme" to "flame-orb",
-            "orbe toxique" to "toxic-orb",
-            "herbe mentale" to "mental-herb",
-            "herbe pouvoir" to "power-herb",
-            "graine electrik" to "electric-seed",
-            "graine psychique" to "psychic-seed",
-            "graine herbe" to "grassy-seed",
-            "de pipe" to "loaded-dice",
-            "des pipes" to "loaded-dice",
-            "eau mystique" to "mystic-water",
-            "charbon" to "charcoal",
-            "aimant" to "magnet",
-            "lunettes noires" to "black-glasses",
-            "rosee ame" to "soul-dew",
-            "masque du puits" to "wellspring-mask",
-            "masque du fourneau" to "hearthflame-mask",
-            "masque de la pierre" to "cornerstone-mask",
-            "epee rouillee" to "rusted-sword",
-            "bouclier rouille" to "rusted-shield",
-            "roche humide" to "damp-rock",
-            "roche chaude" to "heat-rock",
-            "lumargile" to "light-clay",
-            "ceinture pro" to "expert-belt",
-            "grelot coque" to "shell-bell",
-            "baie prine" to "lum-berry",
-            "baie maron" to "chesto-berry",
-            "baie chocco" to "shuca-berry",
-            "baie pomroz" to "roseli-berry",
-            "vulne-assurance" to "weakness-policy",
-            "orbe adamantin" to "adamant-orb",
-            "orbe perle" to "lustrous-orb",
-            "drattakite" to "salamencite",
-            "kangourexite" to "kangaskhanite",
-            "dracaufite x" to "charizardite-x",
-            "dracaufite y" to "charizardite-y",
-            "ectoplasmite" to "gengarite",
-            "metalossite" to "metagrossite",
-            "mysdibulite" to "mawilite",
-            "lucarite" to "lucarionite",
-            "cizayoxite" to "scizorite",
-            "lockpinite" to "lopunnite",
-            "laggronite" to "swampertite",
-            "brasegalite" to "blazikenite",
-            "tyranocivite" to "tyranitarite",
-            "latiasite" to "latiasite",
-            "latiosite" to "latiosite",
-            "carchacrokite" to "garchompite",
-            "florizarrite" to "venusaurite",
-            "tortankite" to "blastoisinite",
-            "mewtwonite x" to "mewtwonite-x",
-            "mewtwonite y" to "mewtwonite-y",
-            "gardevoirite" to "gardevoirite"
-        )
-        return frToEn[lowered] ?: lowered
+        val resolved = FR_TO_EN_ITEMS[lowered] ?: lowered
             .replace("'", "")
             .replace(".", "")
-            .replace(Regex("\\s+"), "-")
+            .replace(WHITESPACE_REGEX, "-")
+        if (ITEM_SLUG_CACHE.size < 512) ITEM_SLUG_CACHE[raw] = resolved
+        return resolved
     }
 }

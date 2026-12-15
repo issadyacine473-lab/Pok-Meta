@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -54,6 +55,9 @@ fun ProfileScreen(
         avatarId: String,
         avatarUrl: String,
         favoriteFormat: String,
+        bannerType: String,
+        bannerId: String,
+        bannerUrl: String,
         onComplete: () -> Unit
     ) -> Unit,
     onOpenPublishSheet: () -> Unit,
@@ -66,6 +70,7 @@ fun ProfileScreen(
     val colors = PokeMetaTheme.colors
     var showEditProfileDialog by remember { mutableStateOf(false) }
     var showQuickAvatarPicker by remember { mutableStateOf(false) }
+    var showQuickBannerPicker by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
 
     val profile = (profileState as? CommunityDataState.Success)?.data
@@ -85,7 +90,7 @@ fun ProfileScreen(
             .testTag("profile_screen"),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        // 1. Authentic Uber Account Header (Huge Bold Name Left + Rating-Style Pill + Avatar Right)
+        // 1. Account Header with Customizable Banner above Circular Profile Picture
         item {
             if (profileState is CommunityDataState.Loading) {
                 Box(
@@ -113,26 +118,113 @@ fun ProfileScreen(
                 }
             } else if (profile != null) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                    // Stacked Banner + Overlapping Circular Avatar
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        ProfileBannerView(
+                            bannerType = profile.bannerType,
+                            bannerId = profile.bannerId,
+                            bannerUrl = profile.bannerUrl,
+                            height = 136.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_banner_view")
+                        )
+
+                        // Banner Edit Pill Button (top-end of banner, >= 48dp touch height via minSize)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 10.dp)
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .bounceClick { showQuickBannerPicker = true }
+                                .testTag("btn_pick_banner"),
+                            contentAlignment = Alignment.Center
                         ) {
+                            Surface(
+                                shape = PillShape,
+                                color = Color.Black.copy(alpha = 0.56f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Wallpaper,
+                                        contentDescription = "Changer la bannière",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Bannière",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+
+                        // Circular Profile Picture overlapping the bottom edge of the banner
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 16.dp, top = 92.dp)
+                                .bounceClick { showQuickAvatarPicker = true }
+                                .testTag("profile_avatar_button")
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(86.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.canvasBg)
+                                    .border(3.dp, colors.canvasBg, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                TrainerAvatarBadge(
+                                    avatarType = profile.avatarType,
+                                    avatarUrl = profile.avatarUrl,
+                                    contentDescription = "Photo de profil ${profile.displayName}",
+                                    size = 80.dp,
+                                    showGradientRing = false
+                                )
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(26.dp),
+                                shape = CircleShape,
+                                color = colors.buttonPrimaryBg,
+                                border = BorderStroke(2.dp, colors.canvasBg)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Changer d'avatar",
+                                        tint = colors.buttonPrimaryFg,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Identity, Badges, Bio, Shortcuts & CTAs
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 text = profile.displayName,
                                 style = MaterialTheme.typography.headlineMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 28.sp,
-                                    letterSpacing = (-0.6).sp
+                                    fontSize = 26.sp,
+                                    letterSpacing = (-0.5).sp
                                 ),
                                 color = colors.textPrimary,
                                 maxLines = 1,
@@ -170,13 +262,26 @@ fun ProfileScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
+                                if (profile.avatarType == "pokemon_gif" || profile.avatarType == "custom_gif") {
+                                    Surface(shape = PillShape, color = colors.electricGreenSoft) {
+                                        Text(
+                                            text = "GIF",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp
+                                            ),
+                                            color = colors.electricGreenOnSoft,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
                             }
                             if (profile.bio.isNotBlank()) {
                                 Text(
                                     text = profile.bio,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary,
-                                    maxLines = 2,
+                                    maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -191,89 +296,67 @@ fun ProfileScreen(
                             }
                         }
 
-                        Spacer(Modifier.width(12.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .bounceClick { showQuickAvatarPicker = true }
-                                .testTag("profile_avatar_button")
+                        // 4-Tile Account Shortcut Strip (Équipes / J'aime / Avatar GIF / Bannière)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            TrainerAvatarBadge(
-                                avatarType = profile.avatarType,
-                                avatarUrl = profile.avatarUrl,
-                                contentDescription = "Photo de profil ${profile.displayName}",
-                                size = 70.dp,
-                                showGradientRing = false
+                            UberAccountShortcutCard(
+                                icon = Icons.Default.Groups,
+                                value = "${myPosts.size}",
+                                label = "Équipes",
+                                modifier = Modifier.weight(1f),
+                                onClick = {}
                             )
-                            Surface(
+                            UberAccountShortcutCard(
+                                icon = Icons.Default.Favorite,
+                                value = "$totalLikesReceived",
+                                label = "J'aime",
+                                modifier = Modifier.weight(1f),
+                                onClick = {}
+                            )
+                            UberAccountShortcutCard(
+                                icon = Icons.Default.CatchingPokemon,
+                                value = "GIF",
+                                label = "Avatar",
                                 modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(24.dp),
-                                shape = CircleShape,
-                                color = colors.buttonPrimaryBg,
-                                border = BorderStroke(2.dp, colors.canvasBg)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = "Changer d'avatar",
-                                        tint = colors.buttonPrimaryFg,
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                }
-                            }
+                                    .weight(1f)
+                                    .testTag("btn_pick_avatar_sprite"),
+                                onClick = { showQuickAvatarPicker = true }
+                            )
+                            UberAccountShortcutCard(
+                                icon = Icons.Default.Wallpaper,
+                                value = "Fond",
+                                label = "Bannière",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("btn_shortcut_banner"),
+                                onClick = { showQuickBannerPicker = true }
+                            )
                         }
-                    }
 
-                    // Iconic Uber Account 3-Tile Shortcut Strip (Help / Wallet / Activity rhythm)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        UberAccountShortcutCard(
-                            icon = Icons.Default.Groups,
-                            value = "${myPosts.size}",
-                            label = "Équipes",
-                            modifier = Modifier.weight(1f),
-                            onClick = {}
-                        )
-                        UberAccountShortcutCard(
-                            icon = Icons.Default.Favorite,
-                            value = "$totalLikesReceived",
-                            label = "J'aime",
-                            modifier = Modifier.weight(1f),
-                            onClick = {}
-                        )
-                        UberAccountShortcutCard(
-                            icon = Icons.Default.CatchingPokemon,
-                            value = "PDP",
-                            label = "Avatar",
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("btn_pick_avatar_sprite"),
-                            onClick = { showQuickAvatarPicker = true }
-                        )
-                    }
+                        // Primary Publish CTA + Secondary Edit CTA
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            UberPrimaryButton(
+                                text = "Publier l'équipe",
+                                leadingIcon = Icons.Default.Publish,
+                                enabled = canPublishActiveTeam,
+                                onClick = onOpenPublishSheet,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("profile_btn_publish_team")
+                            )
+                            UberSecondaryButton(
+                                text = "Modifier le profil",
+                                leadingIcon = Icons.Default.Edit,
+                                onClick = { showEditProfileDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("btn_edit_profile")
+                            )
+                        }
 
-                    // Primary Uber Pitch-Black Publish CTA + Secondary Flat Edit CTA
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        UberPrimaryButton(
-                            text = "Publier l'équipe",
-                            leadingIcon = Icons.Default.Publish,
-                            enabled = canPublishActiveTeam,
-                            onClick = onOpenPublishSheet,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("profile_btn_publish_team")
-                        )
-                        UberSecondaryButton(
-                            text = "Modifier le profil",
-                            leadingIcon = Icons.Default.Edit,
-                            onClick = { showEditProfileDialog = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("btn_edit_profile")
-                        )
+                        Spacer(Modifier.height(2.dp))
                     }
                 }
             }
@@ -364,7 +447,33 @@ fun ProfileScreen(
                     type,
                     id,
                     url,
-                    profile.favoriteFormat
+                    profile.favoriteFormat,
+                    profile.bannerType,
+                    profile.bannerId,
+                    profile.bannerUrl
+                ) {}
+            }
+        )
+    }
+
+    if (showQuickBannerPicker && profile != null) {
+        BannerPickerDialog(
+            currentBannerType = profile.bannerType,
+            currentBannerId = profile.bannerId,
+            currentBannerUrl = profile.bannerUrl,
+            onDismiss = { showQuickBannerPicker = false },
+            onSelectBanner = { bType, bId, bUrl ->
+                onSaveProfile(
+                    profile.displayName,
+                    profile.trainerTitle,
+                    profile.bio,
+                    profile.avatarType,
+                    profile.avatarId,
+                    profile.avatarUrl,
+                    profile.favoriteFormat,
+                    bType,
+                    bId,
+                    bUrl
                 ) {}
             }
         )
@@ -376,8 +485,8 @@ fun ProfileScreen(
             pokedexIndex = pokedexIndex,
             isSaving = isSavingProfile,
             onDismiss = { showEditProfileDialog = false },
-            onSave = { name, title, bio, avType, avId, avUrl, format ->
-                onSaveProfile(name, title, bio, avType, avId, avUrl, format) {
+            onSave = { name, title, bio, avType, avId, avUrl, format, bType, bId, bUrl ->
+                onSaveProfile(name, title, bio, avType, avId, avUrl, format, bType, bId, bUrl) {
                     showEditProfileDialog = false
                 }
             }
@@ -437,7 +546,7 @@ private fun UberAccountShortcutCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 8.dp),
+                .padding(vertical = 12.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -445,11 +554,11 @@ private fun UberAccountShortcutCard(
                 imageVector = icon,
                 contentDescription = label,
                 tint = colors.textPrimary,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
             Text(
                 text = value,
-                style = MonoStatStyle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = MonoStatStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
                 maxLines = 1
             )
@@ -457,7 +566,8 @@ private fun UberAccountShortcutCard(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -469,7 +579,7 @@ private fun EditTrainerProfileDialog(
     pokedexIndex: List<PokedexIndexEntry>,
     isSaving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String, String, String) -> Unit
+    onSave: (String, String, String, String, String, String, String, String, String, String) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
     var displayName by remember(initialProfile) { mutableStateOf(initialProfile.displayName) }
@@ -479,7 +589,11 @@ private fun EditTrainerProfileDialog(
     var avatarId by remember(initialProfile) { mutableStateOf(initialProfile.avatarId) }
     var avatarUrl by remember(initialProfile) { mutableStateOf(initialProfile.avatarUrl) }
     var favoriteFormat by remember(initialProfile) { mutableStateOf(initialProfile.favoriteFormat) }
+    var bannerType by remember(initialProfile) { mutableStateOf(initialProfile.bannerType) }
+    var bannerId by remember(initialProfile) { mutableStateOf(initialProfile.bannerId) }
+    var bannerUrl by remember(initialProfile) { mutableStateOf(initialProfile.bannerUrl) }
     var openAvatarPicker by remember { mutableStateOf(false) }
+    var openBannerPicker by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
@@ -489,10 +603,54 @@ private fun EditTrainerProfileDialog(
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 440.dp)
+                    .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Banner selector preview
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(BentoSubCardShape)
+                        .background(colors.surfaceSubtle)
+                        .clickable { openBannerPicker = true }
+                        .testTag("edit_profile_banner_row")
+                ) {
+                    ProfileBannerView(
+                        bannerType = bannerType,
+                        bannerId = bannerId,
+                        bannerUrl = bannerUrl,
+                        height = 68.dp,
+                        shape = BentoSubCardShape
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Bannière du profil",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = when (TrainerAvatarCatalog.normalizeBannerType(bannerType)) {
+                                    "pokemon_gif" -> "GIF Pokémon animé · Changer"
+                                    "custom_gif" -> "GIF personnalisé · Changer"
+                                    else -> "${TrainerAvatarCatalog.findBannerPreset(bannerId).labelFr} · Changer"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textMuted)
+                    }
+                }
+
+                // Avatar selector preview
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -516,8 +674,12 @@ private fun EditTrainerProfileDialog(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = if (avatarType == "pokemon") "Sprite Pokémon · Changer"
-                            else "Sprite Dresseur · Changer",
+                            text = when (TrainerAvatarCatalog.normalizeAvatarType(avatarType)) {
+                                "pokemon" -> "Sprite Pokémon · Changer"
+                                "pokemon_gif" -> "GIF Pokémon animé · Changer"
+                                "custom_gif" -> "GIF personnalisé · Changer"
+                                else -> "Sprite Dresseur · Changer"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -584,12 +746,18 @@ private fun EditTrainerProfileDialog(
                             shape = PillShape,
                             color = if (sel) colors.buttonPrimaryBg else colors.surfaceMuted
                         ) {
-                            Text(
-                                text = reg.shortName,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (sel) colors.buttonPrimaryFg else colors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                            )
+                            Row(
+                                Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                FormatLogo(reg.id, Modifier.size(16.dp))
+                                Text(
+                                    text = reg.shortName,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (sel) colors.buttonPrimaryFg else colors.textPrimary
+                                )
+                            }
                         }
                     }
                 }
@@ -599,7 +767,18 @@ private fun EditTrainerProfileDialog(
             Button(
                 enabled = !isSaving && displayName.isNotBlank(),
                 onClick = {
-                    onSave(displayName, trainerTitle, bio, avatarType, avatarId, avatarUrl, favoriteFormat)
+                    onSave(
+                        displayName,
+                        trainerTitle,
+                        bio,
+                        avatarType,
+                        avatarId,
+                        avatarUrl,
+                        favoriteFormat,
+                        bannerType,
+                        bannerId,
+                        bannerUrl
+                    )
                 },
                 shape = UberButtonShape,
                 colors = ButtonDefaults.buttonColors(
@@ -632,6 +811,20 @@ private fun EditTrainerProfileDialog(
                 avatarType = type
                 avatarId = id
                 avatarUrl = url
+            }
+        )
+    }
+
+    if (openBannerPicker) {
+        BannerPickerDialog(
+            currentBannerType = bannerType,
+            currentBannerId = bannerId,
+            currentBannerUrl = bannerUrl,
+            onDismiss = { openBannerPicker = false },
+            onSelectBanner = { bType, bId, bUrl ->
+                bannerType = bType
+                bannerId = bId
+                bannerUrl = bUrl
             }
         )
     }

@@ -345,14 +345,19 @@ data class PokemonSpecies(
     val generation: Int = CanonicalSpeciesKey.inferGeneration(id, slug),
     val weightKg: Double = 60.0
 ) {
+    @Transient
+    private var cachedLearnableKeys: Set<String>? = null
+
     /**
      * All known legal moves for this species (normalized keys).
      * Combines full PokéAPI learnset when loaded with verified embedded notableMoves.
      */
     fun knownLearnableMoveKeys(): Set<String> {
-        val combined = mutableSetOf<String>()
+        cachedLearnableKeys?.let { return it }
+        val combined = HashSet<String>(learnset.size + notableMoves.size)
         learnset.forEach { combined.add(normalizeMoveKey(it)) }
         notableMoves.forEach { combined.add(normalizeMoveKey(it)) }
+        cachedLearnableKeys = combined
         return combined
     }
 
@@ -366,11 +371,22 @@ data class PokemonSpecies(
     }
 
     companion object {
-        private fun normalizeMoveKey(s: String): String = s.trim().lowercase()
-            .replace("é", "e").replace("è", "e").replace("ê", "e")
-            .replace("à", "a").replace("â", "a").replace("î", "i")
-            .replace("ô", "o").replace("û", "u").replace("ç", "c").replace("œ", "oe")
-            .replace(Regex("[^a-z0-9]"), "")
+        private fun normalizeMoveKey(s: String): String {
+            val sb = StringBuilder(s.length)
+            for (ch in s) {
+                when (val c = ch.lowercaseChar()) {
+                    in 'a'..'z', in '0'..'9' -> sb.append(c)
+                    'é', 'è', 'ê', 'ë' -> sb.append('e')
+                    'à', 'â', 'ä' -> sb.append('a')
+                    'î', 'ï' -> sb.append('i')
+                    'ô', 'ö' -> sb.append('o')
+                    'û', 'ù', 'ü' -> sb.append('u')
+                    'ç' -> sb.append('c')
+                    'œ' -> sb.append("oe")
+                }
+            }
+            return sb.toString()
+        }
     }
 }
 
@@ -439,7 +455,43 @@ data class SavedTeam(
     val regulationId: String,
     val archetypeTag: String = "Custom",
     val members: List<TeamMember>,
-    val lastModifiedEpochMs: Long = System.currentTimeMillis()
+    val lastModifiedEpochMs: Long = System.currentTimeMillis(),
+    val pinned: Boolean = false,
+    val coverUid: String? = null,
+    val savedScore: Int? = null,
+    val customRules: com.example.data.RegulationRuleset? = null
+) {
+    val cover: TeamMember? get() = members.firstOrNull { it.uid == coverUid } ?: members.firstOrNull()
+}
+
+enum class Appearance(val title: String) { LIGHT("Clair"), DARK("Sombre"), SYSTEM("Système") }
+
+enum class LogoStyle(val title: String) {
+    ORIGINAL("Original"), LIME("Menthe"), SEPIA("Sépia")
+}
+
+enum class AppThemeId(
+    val labelFr: String,
+    val taglineFr: String,
+    val isPro: Boolean
+) {
+    DEFAULT("Défaut", "Thème gratuit Clair / Sombre", false),
+    EMERALD_PRO("Emerald Pro", "Terminal émeraude obsidienne", true),
+    OBSIDIAN("Obsidian", "Noir absolu & platine", true),
+    SAPPHIRE("Sapphire", "Stratégie bleu abysse", true),
+    CRIMSON("Crimson", "Compétition cramoisi vif", true),
+    AMETHYST("Amethyst", "IA & psychique améthyste", true),
+    TITANIUM("Titanium", "Acier technique & teal", true),
+    SOLAR("Solar", "Carbone chaud & or solaire", true)
+}
+
+data class DisplayOptions(
+    val appearance: Appearance = Appearance.SYSTEM,
+    val haptics: Boolean = true,
+    val animations: Boolean = true,
+    val defaultFormatId: String? = null,
+    val logo: LogoStyle = LogoStyle.ORIGINAL,
+    val proTheme: AppThemeId = AppThemeId.DEFAULT
 )
 
 enum class SpriteMode(val labelFr: String) {

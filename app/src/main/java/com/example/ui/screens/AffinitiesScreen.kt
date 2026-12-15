@@ -19,6 +19,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,7 +49,8 @@ fun AffinitiesScreen(
     state: AnalyzerUiState,
     onSelectType: (PokemonType?) -> Unit,
     onToggleTera: (String) -> Unit,
-    onToggleMega: (String) -> Unit
+    onToggleMega: (String) -> Unit,
+    onOpenProDestination: ((ProDestination) -> Unit)? = null
 ) {
     val colors = PokeMetaTheme.colors
     val affinity = state.analysis.affinity
@@ -53,9 +60,93 @@ fun AffinitiesScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("affinities_screen"),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (state.members.isEmpty()) {
+            emptyAnalysis()
+            return@LazyColumn
+        }
+        if (state.isAnalyzing && state.analysis.speed.rolesByMemberUid.keys != state.members.map { it.uid }.toSet()) {
+            analysisLoadingCard("Calcul de la matrice défensive et couverture…")
+            return@LazyColumn
+        }
+        item("coverage_overview") { CoverageOverview(state, onSelectType) }
+        if (onOpenProDestination != null) {
+            item("pro_analysis_shortcuts") {
+                val shortcuts = listOf(
+                    Triple(ProDestination.SMART_OPTIMIZER, "Optimizer", Icons.Outlined.AutoFixHigh),
+                    Triple(ProDestination.ADVANCED_ANALYTICS, "Radar Pro", Icons.Outlined.Radar),
+                    Triple(ProDestination.MATCHUP_LAB, "Matchup Lab", Icons.Outlined.CompareArrows),
+                    Triple(ProDestination.META_INTELLIGENCE, "Meta Intel", Icons.Outlined.Insights),
+                    Triple(ProDestination.PRO_REPORTS, "PDF A4", Icons.Outlined.PictureAsPdf)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Outlined.WorkspacePremium, null, Modifier.size(16.dp), tint = colors.electricGreen)
+                            Text(
+                                text = "Outils PokéMeta Pro",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary
+                            )
+                        }
+                        Text(
+                            text = if (state.entitlement.isPro) "PRO ACTIF" else "DÉCOUVRIR",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = colors.electricGreen
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        shortcuts.forEach { (dest, label, icon) ->
+                            val unlocked = dest.module == null || state.entitlement.hasAccess(dest.module)
+                            Surface(
+                                modifier = Modifier
+                                    .clip(PillShape)
+                                    .clickable { onOpenProDestination(dest) }
+                                    .testTag("analysis_shortcut_${dest.name.lowercase()}"),
+                                shape = PillShape,
+                                color = if (unlocked) colors.electricGreenSoft else colors.surfaceCard,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (unlocked) colors.electricGreen.copy(alpha = 0.55f) else colors.hairline
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = if (unlocked) colors.electricGreen else colors.textSecondary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (unlocked) colors.electricGreenOnSoft else colors.textPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         // 1. Live Tera / Mega Simulator Strip
         val hasSimulatable = members.any {
             state.activeRegulation.allowTera || (state.activeRegulation.allowMega && it.activeMegaForm != null)
@@ -527,7 +618,7 @@ private fun DefensiveHeatmapRow(
         row.multipliersBySlot.forEachIndexed { idx, mult ->
             val note = row.notesBySlot.getOrNull(idx)
             val (cellBg, cellFg, cellBorder) = when {
-                mult == 0.0 -> Triple(colors.mauveSoft, colors.mauveOnSoft, colors.mauve.copy(alpha = 0.40f))
+                mult == 0.0 -> Triple(colors.textPrimary, colors.surfaceCard, Color.Transparent)
                 mult <= 0.25 -> Triple(colors.legalSoft, colors.electricGreenOnSoft, colors.legal.copy(alpha = 0.45f))
                 mult < 1.0 -> Triple(colors.legalSoft.copy(alpha = 0.65f), colors.electricGreenOnSoft, colors.legal.copy(alpha = 0.25f))
                 mult >= 4.0 -> Triple(colors.criticalSoft, colors.critical, colors.critical.copy(alpha = 0.55f))
@@ -561,7 +652,7 @@ private fun DefensiveHeatmapRow(
                         Text(
                             text = note.take(6),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
-                            color = colors.mauve,
+                            color = if (mult == 0.0) colors.surfaceCard else colors.mauve,
                             maxLines = 1
                         )
                     }

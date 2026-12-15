@@ -261,7 +261,7 @@ object SpeedEngine {
 
         val benchmarkEntries = benchmarkSlugs.mapNotNull { (slug, label, nature) ->
             val sp = PokemonDatabase.findBySlug(slug) ?: return@mapNotNull null
-            if (!RegulationEngine.evaluateSpecies(sp, regulation).isPlayable) return@mapNotNull null
+            if (!RegulationEngine.isSpeciesPlayable(sp, regulation)) return@mapNotNull null
             val isMinSpeed = label.contains("0 IV")
             val ev = when {
                 isMinSpeed || label.endsWith(" 0") -> 0
@@ -318,6 +318,38 @@ object SpeedEngine {
             teamRolesCovered = rolesMap.values.flatten().toSet(),
             fastestTeamSpeed = teamEntries.maxOfOrNull { it.effectiveSpeed } ?: 0,
             slowestTeamSpeed = teamEntries.minOfOrNull { it.effectiveSpeed } ?: 0,
+            hasTailwind = hasTailwind,
+            hasTrickRoom = hasTrickRoom
+        )
+    }
+
+    /**
+     * Fast team-only role & speed control summary used during replacement simulations
+     * (skips building the 25 UI benchmark SpeedTierEntry cards).
+     */
+    fun analyzeTeamRolesReport(members: List<TeamMember>): SpeedReport {
+        val rolesMap = HashMap<String, List<TeamRole>>(members.size)
+        val covered = HashSet<TeamRole>(8)
+        var hasTailwind = false
+        var hasTrickRoom = false
+        for (member in members) {
+            val roles = detectRoles(member)
+            rolesMap[member.uid] = roles
+            covered.addAll(roles)
+            if (!hasTailwind || !hasTrickRoom) {
+                for (mv in member.moves) {
+                    val id = PokemonDatabase.findMove(mv)?.id
+                    if (id == "tailwind") hasTailwind = true
+                    else if (id == "trick-room") hasTrickRoom = true
+                }
+            }
+        }
+        return SpeedReport(
+            entries = emptyList(),
+            rolesByMemberUid = rolesMap,
+            teamRolesCovered = covered,
+            fastestTeamSpeed = 0,
+            slowestTeamSpeed = 0,
             hasTailwind = hasTailwind,
             hasTrickRoom = hasTrickRoom
         )

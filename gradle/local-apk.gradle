@@ -1,0 +1,12 @@
+allprojects { project ->
+    project.plugins.withId('com.android.application') {
+        project.androidComponents.finalizeDsl { dsl ->
+            def localBuild = dsl.buildTypes.create('local')
+            localBuild.initWith(dsl.buildTypes.getByName('release'))
+            localBuild.matchingFallbacks = ['release']
+            localBuild.applicationIdSuffix = '.preview'
+            localBuild.debuggable = false
+            localBuild.signingConfig = dsl.signingConfigs.getByName('debugConfig')
+        }
+    }
+}

@@ -291,6 +291,7 @@ object MoveCatalog {
     )
 
     private val dynamicMoves = ConcurrentHashMap<String, MoveData>()
+    private val MOVE_NORM_CACHE = ConcurrentHashMap<String, String>()
 
     private val coreByKey: Map<String, MoveData> = CORE_MOVES.flatMap { m ->
         listOf(
@@ -316,9 +317,24 @@ object MoveCatalog {
         return CORE_MOVES + extra
     }
 
-    private fun normalize(s: String): String = s.trim().lowercase()
-        .replace("é", "e").replace("è", "e").replace("ê", "e")
-        .replace("à", "a").replace("â", "a").replace("î", "i")
-        .replace("ô", "o").replace("û", "u").replace("ç", "c").replace("œ", "oe")
-        .replace(Regex("[^a-z0-9]"), "")
+    private fun normalize(s: String): String {
+        if (s.isEmpty()) return ""
+        MOVE_NORM_CACHE[s]?.let { return it }
+        val sb = StringBuilder(s.length)
+        for (ch in s) {
+            when (val c = ch.lowercaseChar()) {
+                in 'a'..'z', in '0'..'9' -> sb.append(c)
+                'é', 'è', 'ê', 'ë' -> sb.append('e')
+                'à', 'â', 'ä' -> sb.append('a')
+                'î', 'ï' -> sb.append('i')
+                'ô', 'ö' -> sb.append('o')
+                'û', 'ù', 'ü' -> sb.append('u')
+                'ç' -> sb.append('c')
+                'œ' -> sb.append("oe")
+            }
+        }
+        val out = sb.toString()
+        if (MOVE_NORM_CACHE.size < 1024) MOVE_NORM_CACHE[s] = out
+        return out
+    }
 }

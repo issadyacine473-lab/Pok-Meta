@@ -134,7 +134,7 @@ object MetaDataset {
     ): List<MetaThreatEntry> {
         return ALL_META_ENTRIES.mapNotNull { entry ->
             val sp = PokemonDatabase.findBySlug(entry.slug) ?: return@mapNotNull null
-            if (!com.example.engine.RegulationEngine.evaluateSpecies(sp, regulation).isPlayable) {
+            if (!com.example.engine.RegulationEngine.isSpeciesPlayable(sp, regulation)) {
                 return@mapNotNull null
             }
             val liveUsage = liveUsageOverrides[entry.slug]

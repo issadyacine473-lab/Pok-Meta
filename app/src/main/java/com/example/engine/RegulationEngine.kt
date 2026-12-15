@@ -64,17 +64,22 @@ object RegulationEngine {
         inGen9Dex: Boolean,
         regulation: RegulationRuleset,
         isDataComplete: Boolean = true,
-        allRegulations: List<RegulationRuleset> = RegulationsCatalog.ALL_PRESETS
+        allRegulations: List<RegulationRuleset> = RegulationsCatalog.ALL_PRESETS,
+        computeOtherFormats: Boolean = true
     ): PokemonLegalityResult {
         val (status, reason) = checkSingleRule(slug, category, inGen9Dex, isDataComplete, regulation)
-        val otherFormats = allRegulations
-            .filter { it.id != regulation.id && !it.isCustom }
-            .filter {
-                checkSingleRule(slug, category, inGen9Dex, isDataComplete, it).first.let { st ->
-                    st == LegalityStatus.LEGAL || st == LegalityStatus.RESTRICTED
+        val otherFormats = if (computeOtherFormats) {
+            allRegulations
+                .filter { it.id != regulation.id && !it.isCustom }
+                .filter {
+                    checkSingleRule(slug, category, inGen9Dex, isDataComplete, it).first.let { st ->
+                        st == LegalityStatus.LEGAL || st == LegalityStatus.RESTRICTED
+                    }
                 }
-            }
-            .map { it.shortName }
+                .map { it.shortName }
+        } else {
+            emptyList()
+        }
 
         return PokemonLegalityResult(
             status = status,
@@ -86,15 +91,25 @@ object RegulationEngine {
     fun evaluateSpecies(
         species: PokemonSpecies,
         regulation: RegulationRuleset,
-        allRegulations: List<RegulationRuleset> = RegulationsCatalog.ALL_PRESETS
+        allRegulations: List<RegulationRuleset> = RegulationsCatalog.ALL_PRESETS,
+        computeOtherFormats: Boolean = true
     ): PokemonLegalityResult = evaluateSpecies(
         slug = species.slug,
         category = species.category,
         inGen9Dex = species.inGen9Dex,
         regulation = regulation,
         isDataComplete = species.isDataComplete,
-        allRegulations = allRegulations
+        allRegulations = allRegulations,
+        computeOtherFormats = computeOtherFormats
     )
+
+    fun evaluateSpeciesStatus(species: PokemonSpecies, regulation: RegulationRuleset): LegalityStatus =
+        checkSingleRule(species.slug, species.category, species.inGen9Dex, species.isDataComplete, regulation).first
+
+    fun isSpeciesPlayable(species: PokemonSpecies, regulation: RegulationRuleset): Boolean {
+        val st = evaluateSpeciesStatus(species, regulation)
+        return st == LegalityStatus.LEGAL || st == LegalityStatus.RESTRICTED
+    }
 
     fun evaluateIndexEntry(
         entry: PokedexIndexEntry,
@@ -169,7 +184,8 @@ object RegulationEngine {
 
     fun validateTeam(
         members: List<TeamMember>,
-        regulation: RegulationRuleset
+        regulation: RegulationRuleset,
+        includeOtherFormats: Boolean = true
     ): TeamValidationReport {
         val issues = mutableListOf<SlotValidationIssue>()
         val slotStatuses = mutableMapOf<String, PokemonLegalityResult>()
@@ -191,7 +207,7 @@ object RegulationEngine {
 
         members.forEachIndexed { idx, member ->
             val sp = member.species
-            val legality = evaluateSpecies(sp, regulation)
+            val legality = evaluateSpecies(sp, regulation, computeOtherFormats = includeOtherFormats)
             slotStatuses[member.uid] = legality
 
             when (legality.status) {

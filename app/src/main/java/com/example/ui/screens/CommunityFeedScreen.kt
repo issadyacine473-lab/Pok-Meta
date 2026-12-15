@@ -10,9 +10,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -31,11 +34,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.RegulationsCatalog
+import com.example.model.CommentCorrectionDraft
+import com.example.model.PokedexIndexEntry
 import com.example.model.PokemonType
 import com.example.model.SpriteMode
 import com.example.model.TeamComment
@@ -60,7 +67,9 @@ fun CommunityFeedScreen(
     onToggleLike: (TeamPost) -> Unit,
     onOpenComments: (TeamPost) -> Unit,
     onImportTeam: (TeamPost) -> Unit,
-    onDeletePost: (String) -> Unit
+    onDeletePost: (String) -> Unit,
+    onReportPost: (TeamPost, String) -> Unit = { _, _ -> },
+    onBlockUser: (String, String) -> Unit = { _, _ -> }
 ) {
     val colors = PokeMetaTheme.colors
     var selectedRegFilter by remember { mutableStateOf("ALL") }
@@ -149,13 +158,16 @@ fun CommunityFeedScreen(
                             shape = PillShape,
                             color = if (active) colors.textPrimary else colors.surfaceSubtle
                         ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (active) colors.canvasBg else colors.textSecondary,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
-                            )
+                            Row(Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                if (id != "ALL") FormatLogo(id, Modifier.size(16.dp))
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (active) colors.canvasBg else colors.textSecondary,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
@@ -250,7 +262,9 @@ fun CommunityFeedScreen(
                             onToggleLike = { onToggleLike(post) },
                             onOpenComments = { onOpenComments(post) },
                             onImportTeam = { onImportTeam(post) },
-                            onDeletePost = { onDeletePost(post.id) }
+                            onDeletePost = { onDeletePost(post.id) },
+                            onReportPost = { reason -> onReportPost(post, reason) },
+                            onBlockUser = { onBlockUser(post.userId, post.authorName) }
                         )
                     }
                 }
@@ -272,10 +286,15 @@ fun CommunityTeamPostCard(
     onToggleLike: () -> Unit,
     onOpenComments: () -> Unit,
     onImportTeam: () -> Unit,
-    onDeletePost: () -> Unit
+    onDeletePost: () -> Unit,
+    onReportPost: (String) -> Unit = {},
+    onBlockUser: () -> Unit = {}
 ) {
     val colors = PokeMetaTheme.colors
     var confirmDelete by remember { mutableStateOf(false) }
+    var showModerationMenu by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var confirmBlock by remember { mutableStateOf(false) }
 
     val heartScale by animateFloatAsState(
         targetValue = if (isLiked) 1.16f else 1f,
@@ -344,6 +363,39 @@ fun CommunityTeamPostCard(
                         tint = colors.textMuted,
                         modifier = Modifier.size(18.dp)
                     )
+                }
+            } else {
+                Box {
+                    IconButton(
+                        onClick = { showModerationMenu = true },
+                        modifier = Modifier.size(32.dp).testTag("btn_moderate_post_${post.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Options de modération",
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showModerationMenu,
+                        onDismissRequest = { showModerationMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Signaler la publication") },
+                            onClick = {
+                                showModerationMenu = false
+                                showReportDialog = true
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Bloquer ${post.authorName}", color = colors.critical) },
+                            onClick = {
+                                showModerationMenu = false
+                                confirmBlock = true
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -542,6 +594,34 @@ fun CommunityTeamPostCard(
             )
         }
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(SoftChipShape)
+                .clickable(onClick = onOpenComments)
+                .heightIn(min = 36.dp)
+                .padding(vertical = 4.dp)
+                .testTag("btn_open_comments_prompt_${post.id}"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ChatBubbleOutline,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = when (post.commentsCount) {
+                    0 -> "Ajouter un commentaire…"
+                    1 -> "Voir 1 commentaire · Répondre"
+                    else -> "Voir les ${post.commentsCount} commentaires"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSecondary
+            )
+        }
+
         HorizontalDivider(color = colors.hairline, thickness = 1.dp, modifier = Modifier.padding(top = 4.dp))
     }
 
@@ -567,10 +647,65 @@ fun CommunityTeamPostCard(
             }
         )
     }
+
+    if (showReportDialog) {
+        var reason by remember { mutableStateOf("Spam ou contenu inapproprié") }
+        AlertDialog(
+            onDismissRequest = { showReportDialog = false },
+            containerColor = colors.surfaceCard,
+            shape = BentoCardShape,
+            title = { Text("Signaler cette publication", color = colors.textPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it.take(300) },
+                    label = { Text("Motif du signalement") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showReportDialog = false
+                        onReportPost(reason)
+                    },
+                    shape = PillShape
+                ) { Text("Signaler") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReportDialog = false }) { Text("Annuler") }
+            }
+        )
+    }
+
+    if (confirmBlock) {
+        AlertDialog(
+            onDismissRequest = { confirmBlock = false },
+            containerColor = colors.surfaceCard,
+            shape = BentoCardShape,
+            title = { Text("Bloquer ${post.authorName} ?", color = colors.textPrimary) },
+            text = { Text("Toutes les publications et commentaires de cet utilisateur seront masqués de votre fil.", color = colors.textSecondary) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmBlock = false
+                        onBlockUser()
+                    },
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.critical, contentColor = Color.White)
+                ) { Text("Bloquer") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmBlock = false }) { Text("Annuler") }
+            }
+        )
+    }
 }
 
 /**
- * Instagram-style Real-Time Comments Bottom Sheet.
+ * Real-Time Comments Bottom Sheet with author context, reply mentions,
+ * quick competitive feedback chips, and keyboard submit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -581,44 +716,148 @@ fun CommentsBottomSheet(
     currentUserId: String,
     isSending: Boolean,
     onDismiss: () -> Unit,
-    onSendComment: (String, () -> Unit) -> Unit,
-    onDeleteComment: (String) -> Unit
+    onSendComment: (String, () -> Unit) -> Unit = { _, _ -> },
+    onDeleteComment: (String) -> Unit,
+    pokedexIndex: List<PokedexIndexEntry> = emptyList(),
+    spriteMode: SpriteMode = SpriteMode.OFFICIAL_ARTWORK,
+    activeTeamPokepaste: String = "",
+    onSendRichComment: ((text: String, gifUrl: String, correction: CommentCorrectionDraft?, onSuccessClear: () -> Unit) -> Unit)? = null,
+    onApplyCorrection: ((TeamComment) -> Unit)? = null
 ) {
     val colors = PokeMetaTheme.colors
-    var commentText by remember { mutableStateOf("") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val listState = rememberLazyListState()
+    var commentText by remember(post.id) { mutableStateOf("") }
+    var replyingToAuthor by remember(post.id) { mutableStateOf<String?>(null) }
+    var attachedGifUrl by remember(post.id) { mutableStateOf("") }
+    var attachedCorrection by remember(post.id) { mutableStateOf<CommentCorrectionDraft?>(null) }
+    var showGifPicker by remember { mutableStateOf(false) }
+    var showCorrectionDialog by remember { mutableStateOf(false) }
+    var confirmDeleteComment by remember { mutableStateOf<TeamComment?>(null) }
+
+    val loadedComments = (commentsState as? CommunityDataState.Success)?.data
+    val displayCount = loadedComments?.size ?: post.commentsCount
+    val quickSuggestions = remember {
+        listOf("Super équipe !", "Bon speed control", "Attention à Distorsion", "Quel match-up ?")
+    }
+
+    LaunchedEffect(loadedComments?.size) {
+        val count = loadedComments?.size ?: 0
+        if (count > 0) {
+            listState.animateScrollToItem(count - 1)
+        }
+    }
+
+    fun submitComment() {
+        val trimmed = commentText.trim()
+        val hasAttachment = attachedGifUrl.isNotBlank() || attachedCorrection != null
+        if ((trimmed.isBlank() && !hasAttachment) || isSending) return
+        val replyTarget = replyingToAuthor?.trim()?.takeIf { it.isNotBlank() }
+        val payload = when {
+            trimmed.isBlank() -> ""
+            replyTarget != null && !trimmed.startsWith("@$replyTarget") -> "@$replyTarget $trimmed"
+            else -> trimmed
+        }.take(500)
+        val clearComposer: () -> Unit = {
+            commentText = ""
+            replyingToAuthor = null
+            attachedGifUrl = ""
+            attachedCorrection = null
+        }
+        if (onSendRichComment != null) {
+            onSendRichComment(payload, attachedGifUrl, attachedCorrection, clearComposer)
+        } else if (payload.isNotBlank()) {
+            onSendComment(payload, clearComposer)
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = colors.surfaceCard,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 12.dp, bottom = 6.dp)
+                    .width(40.dp)
+                    .height(4.dp)
+                    .clip(PillShape)
+                    .background(colors.hairline)
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.75f)
+                .fillMaxHeight(0.84f)
                 .navigationBarsPadding()
                 .imePadding()
+                .testTag("comments_bottom_sheet")
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Commentaires (${post.commentsCount})",
+                    text = "Commentaires ($displayCount)",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.textPrimary
                 )
                 Text(
-                    text = post.title,
+                    text = "${post.title} · ${post.regulationShortName}",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            HorizontalDivider(color = colors.hairline, modifier = Modifier.padding(top = 8.dp))
+
+            if (post.description.isNotBlank()) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = BentoSubCardShape,
+                    color = colors.surfaceSubtle
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        TrainerAvatarBadge(
+                            avatarType = post.authorAvatarType,
+                            avatarUrl = post.authorAvatarUrl,
+                            contentDescription = post.authorName,
+                            size = 30.dp,
+                            showGradientRing = false
+                        )
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.textPrimary)) {
+                                    append(post.authorName)
+                                    append(" · ")
+                                }
+                                withStyle(SpanStyle(color = colors.textSecondary)) {
+                                    append(post.description)
+                                }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
+                Spacer(Modifier.height(6.dp))
+            }
+
+            HorizontalDivider(color = colors.hairline)
 
             Box(
                 modifier = Modifier
@@ -641,25 +880,44 @@ fun CommentsBottomSheet(
                     is CommunityDataState.Success -> {
                         if (commentsState.data.isEmpty()) {
                             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(30.dp))
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ChatBubbleOutline,
+                                        contentDescription = null,
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(34.dp)
+                                    )
                                     Text(
-                                        text = "Aucun commentaire",
-                                        style = MaterialTheme.typography.titleSmall,
+                                        text = "Aucun commentaire pour le moment",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = "Partage ton avis sur les match-ups, les objets ou les speed tiers.",
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
                                 }
                             }
                         } else {
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
+                                state = listState,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("comments_list"),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(commentsState.data, key = { it.id }) { cmt ->
                                     val canDelete = cmt.userId == currentUserId || post.userId == currentUserId
+                                    val isPostAuthor = cmt.userId == post.userId
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("comment_item_${cmt.id}"),
                                         verticalAlignment = Alignment.Top,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
@@ -668,9 +926,13 @@ fun CommentsBottomSheet(
                                             avatarUrl = cmt.authorAvatarUrl,
                                             contentDescription = cmt.authorName,
                                             size = 36.dp,
-                                            showGradientRing = false
+                                            showGradientRing = isPostAuthor,
+                                            ringWidth = 1.5.dp
                                         )
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -678,30 +940,112 @@ fun CommentsBottomSheet(
                                                 Text(
                                                     text = cmt.authorName,
                                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                                    color = colors.textPrimary
+                                                    color = colors.textPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
                                                 )
+                                                if (isPostAuthor) {
+                                                    Surface(
+                                                        shape = PillShape,
+                                                        color = colors.electricGreenSoft
+                                                    ) {
+                                                        Text(
+                                                            text = "Auteur",
+                                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                                fontSize = 9.5.sp,
+                                                                fontWeight = FontWeight.Bold
+                                                            ),
+                                                            color = colors.electricGreenOnSoft,
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
                                                 Text(
                                                     text = formatRelativeTimestamp(cmt.createdAt),
                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                    color = colors.textMuted
+                                                    color = colors.textMuted,
+                                                    maxLines = 1
                                                 )
                                             }
-                                            Text(
-                                                text = cmt.text,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = colors.textPrimary
-                                            )
+
+                                            if (cmt.text.isNotBlank()) {
+                                                val formattedText = remember(cmt.text, colors.electricGreenOnSoft, colors.textPrimary) {
+                                                    if (cmt.text.startsWith("@")) {
+                                                        val splitAt = cmt.text.indexOf(' ')
+                                                        if (splitAt > 1) {
+                                                            buildAnnotatedString {
+                                                                withStyle(
+                                                                    SpanStyle(
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        color = colors.electricGreenOnSoft
+                                                                    )
+                                                                ) {
+                                                                    append(cmt.text.substring(0, splitAt))
+                                                                }
+                                                                append(cmt.text.substring(splitAt))
+                                                            }
+                                                        } else {
+                                                            buildAnnotatedString { append(cmt.text) }
+                                                        }
+                                                    } else {
+                                                        buildAnnotatedString { append(cmt.text) }
+                                                    }
+                                                }
+                                                Text(
+                                                    text = formattedText,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.textPrimary
+                                                )
+                                            }
+
+                                            if (cmt.hasGif) {
+                                                Spacer(Modifier.height(4.dp))
+                                                CommentGifAttachmentCard(
+                                                    gifUrl = cmt.gifUrl,
+                                                    commentId = cmt.id
+                                                )
+                                            }
+
+                                            if (cmt.hasCorrection) {
+                                                Spacer(Modifier.height(4.dp))
+                                                CommentCorrectionCard(
+                                                    comment = cmt,
+                                                    spriteMode = spriteMode,
+                                                    onApplyCorrection = onApplyCorrection?.let { cb -> { cb(cmt) } }
+                                                )
+                                            }
+
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Répondre",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = colors.textSecondary,
+                                                    modifier = Modifier
+                                                        .clip(SoftChipShape)
+                                                        .clickable {
+                                                            replyingToAuthor = cmt.authorName
+                                                        }
+                                                        .padding(vertical = 4.dp, horizontal = 2.dp)
+                                                        .testTag("btn_reply_comment_${cmt.id}")
+                                                )
+                                            }
                                         }
                                         if (canDelete) {
                                             IconButton(
-                                                onClick = { onDeleteComment(cmt.id) },
-                                                modifier = Modifier.size(28.dp)
+                                                onClick = { confirmDeleteComment = cmt },
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .testTag("btn_delete_comment_${cmt.id}")
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.DeleteOutline,
                                                     contentDescription = "Supprimer le commentaire",
                                                     tint = colors.textMuted,
-                                                    modifier = Modifier.size(16.dp)
+                                                    modifier = Modifier.size(18.dp)
                                                 )
                                             }
                                         }
@@ -715,59 +1059,342 @@ fun CommentsBottomSheet(
 
             HorizontalDivider(color = colors.hairline)
 
-            // Sticky Instagram Comment Input Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TrainerAvatarBadge(
-                    avatarType = currentUserProfile.avatarType,
-                    avatarUrl = currentUserProfile.avatarUrl,
-                    contentDescription = currentUserProfile.displayName,
-                    size = 36.dp,
-                    showGradientRing = true,
-                    ringWidth = 1.5.dp
-                )
-                OutlinedTextField(
-                    value = commentText,
-                    onValueChange = { if (it.length <= 500) commentText = it },
-                    placeholder = { Text("Ajouter un commentaire…", color = colors.textMuted) },
-                    singleLine = true,
-                    shape = PillShape,
+            if (replyingToAuthor != null) {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .testTag("input_comment_text")
-                )
-                val canSend = commentText.isNotBlank() && !isSending
-                Surface(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .bounceClick(enabled = canSend) {
-                            onSendComment(commentText) { commentText = "" }
-                        }
-                        .testTag("btn_send_comment"),
-                    shape = CircleShape,
-                    color = if (canSend) colors.buttonPrimaryBg else colors.surfaceMuted
+                        .fillMaxWidth()
+                        .background(colors.surfaceSubtle)
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (isSending) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = colors.buttonPrimaryFg)
-                        } else {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "Envoyer le commentaire",
-                                tint = if (canSend) colors.buttonPrimaryFg else colors.textMuted,
-                                modifier = Modifier.size(19.dp)
+                    Text(
+                        text = "Réponse à ${replyingToAuthor}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.textSecondary
+                    )
+                    IconButton(
+                        onClick = { replyingToAuthor = null },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Annuler la réponse",
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            } else if (commentText.isEmpty() && attachedGifUrl.isBlank() && attachedCorrection == null && !isSending) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = 14.dp, end = 14.dp, top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    quickSuggestions.forEach { suggestion ->
+                        Surface(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .clickable { commentText = suggestion },
+                            shape = PillShape,
+                            color = colors.surfaceSubtle
+                        ) {
+                            Text(
+                                text = suggestion,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
                 }
             }
+
+            // Attached GIF & Team Correction Previews
+            if (attachedGifUrl.isNotBlank() || attachedCorrection != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.surfaceSubtle)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (attachedGifUrl.isNotBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(BentoSubCardShape)
+                                .background(colors.surfaceCard)
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("attached_comment_gif_preview"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.GifBox,
+                                contentDescription = null,
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "GIF animé joint",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            IconButton(
+                                onClick = { attachedGifUrl = "" },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Retirer le GIF",
+                                    tint = colors.textMuted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                    attachedCorrection?.let { corr ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(BentoSubCardShape)
+                                .background(colors.electricGreenSoft)
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("attached_comment_correction_preview"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoFixHigh,
+                                contentDescription = null,
+                                tint = colors.electricGreenOnSoft,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = corr.summary.ifBlank {
+                                    when {
+                                        corr.outName.isNotBlank() && corr.inName.isNotBlank() ->
+                                            "Remplacer ${corr.outName} par ${corr.inName}"
+                                        corr.inName.isNotBlank() -> "Suggérer ${corr.inName}"
+                                        else -> "Correction d'équipe jointe"
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.electricGreenOnSoft,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            IconButton(
+                                onClick = { attachedCorrection = null },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Retirer la correction",
+                                    tint = colors.electricGreenOnSoft,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Rich Comment Action Toolbar (GIF + Proposer une correction)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .clickable(enabled = !isSending) { showGifPicker = true }
+                        .testTag("btn_comment_attach_gif"),
+                    shape = PillShape,
+                    color = if (attachedGifUrl.isNotBlank()) colors.buttonPrimaryBg else colors.surfaceMuted
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.GifBox,
+                            contentDescription = "Joindre un GIF",
+                            tint = if (attachedGifUrl.isNotBlank()) colors.buttonPrimaryFg else colors.textPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "GIF",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (attachedGifUrl.isNotBlank()) colors.buttonPrimaryFg else colors.textPrimary
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .clickable(enabled = !isSending) { showCorrectionDialog = true }
+                        .testTag("btn_comment_attach_correction"),
+                    shape = PillShape,
+                    color = if (attachedCorrection != null) colors.electricGreen else colors.surfaceMuted
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoFixHigh,
+                            contentDescription = "Proposer une correction d'équipe",
+                            tint = if (attachedCorrection != null) Color.White else colors.textPrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "Corriger l'équipe",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (attachedCorrection != null) Color.White else colors.textPrimary
+                        )
+                    }
+                }
+            }
+
+            // Sticky Comment Input Row
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TrainerAvatarBadge(
+                        avatarType = currentUserProfile.avatarType,
+                        avatarUrl = currentUserProfile.avatarUrl,
+                        contentDescription = currentUserProfile.displayName,
+                        size = 36.dp,
+                        showGradientRing = true,
+                        ringWidth = 1.5.dp
+                    )
+                    OutlinedTextField(
+                        value = commentText,
+                        onValueChange = { if (it.length <= 500) commentText = it },
+                        placeholder = {
+                            Text(
+                                text = if (replyingToAuthor != null) "Répondre à $replyingToAuthor…" else "Ajouter un commentaire…",
+                                color = colors.textMuted
+                            )
+                        },
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Send
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onSend = { submitComment() }
+                        ),
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("input_comment_text")
+                    )
+                    val canSend = (commentText.isNotBlank() || attachedGifUrl.isNotBlank() || attachedCorrection != null) && !isSending
+                    Surface(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .bounceClick(enabled = canSend) { submitComment() }
+                            .testTag("btn_send_comment"),
+                        shape = CircleShape,
+                        color = if (canSend) colors.buttonPrimaryBg else colors.surfaceMuted
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (isSending) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = colors.buttonPrimaryFg
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = "Envoyer le commentaire",
+                                    tint = if (canSend) colors.buttonPrimaryFg else colors.textMuted,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                if (commentText.length >= 380) {
+                    Text(
+                        text = "${commentText.length}/500",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (commentText.length >= 480) colors.critical else colors.textMuted,
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .padding(end = 56.dp)
+                    )
+                }
+            }
         }
+    }
+
+    if (showGifPicker) {
+        CommentGifPickerDialog(
+            onDismiss = { showGifPicker = false },
+            onSelectGif = { url -> attachedGifUrl = url }
+        )
+    }
+
+    if (showCorrectionDialog) {
+        TeamCorrectionProposalDialog(
+            post = post,
+            pokedexIndex = pokedexIndex,
+            activeTeamPokepaste = activeTeamPokepaste,
+            initialDraft = attachedCorrection,
+            onDismiss = { showCorrectionDialog = false },
+            onConfirm = { draft ->
+                attachedCorrection = draft
+                showCorrectionDialog = false
+            }
+        )
+    }
+
+    confirmDeleteComment?.let { target ->
+        AlertDialog(
+            onDismissRequest = { confirmDeleteComment = null },
+            containerColor = colors.surfaceCard,
+            shape = BentoCardShape,
+            title = { Text("Supprimer ce commentaire ?", color = colors.textPrimary) },
+            text = { Text("Cette action retirera définitivement le commentaire.", color = colors.textSecondary) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmDeleteComment = null
+                        onDeleteComment(target.id)
+                    },
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.critical, contentColor = Color.White)
+                ) { Text("Supprimer") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteComment = null }) { Text("Annuler") }
+            }
+        )
     }
 }
 
