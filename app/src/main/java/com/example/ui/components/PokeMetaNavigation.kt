@@ -100,7 +100,7 @@ internal fun PokeMetaHeader(
                 Icon(
                     imageVector = Icons.Outlined.WorkspacePremium,
                     contentDescription = "PokéMeta Pro",
-                    tint = if (state.entitlement.isPro) c.electricGreen else c.textPrimary
+                    tint = c.proGold
                 )
             }
             if (onCommunity != null) {
@@ -326,12 +326,9 @@ internal fun Preferences(
                     .clip(BentoSubCardShape)
                     .clickable(onClick = onOpenProHub)
                     .testTag("prefs_open_pro_hub"),
-                color = if (isPro) colors.electricGreenSoft else colors.surfaceCard,
+                color = colors.surfaceCard,
                 shape = BentoSubCardShape,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    if (isPro) colors.electricGreen else colors.hairline
-                )
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.hairline)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -341,7 +338,7 @@ internal fun Preferences(
                     Icon(
                         imageVector = Icons.Outlined.WorkspacePremium,
                         contentDescription = null,
-                        tint = if (isPro) colors.electricGreen else colors.textPrimary
+                        tint = colors.proGold
                     )
                     Column(Modifier.weight(1f)) {
                         Row(
@@ -359,7 +356,7 @@ internal fun Preferences(
                                 color = if (isPro) colors.electricGreenOnSoft else colors.textSecondary,
                                 modifier = Modifier
                                     .background(
-                                        if (isPro) colors.electricGreen.copy(alpha = 0.22f) else colors.surfaceMuted,
+                                        if (isPro) colors.electricGreenSoft else colors.surfaceMuted,
                                         PillShape
                                     )
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
@@ -403,7 +400,7 @@ internal fun Preferences(
             Text(
                 text = if (canUseProThemes) "7 thèmes débloqués" else "PRO",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (canUseProThemes) colors.electricGreen else colors.textSecondary
+                color = colors.textSecondary
             )
         }
         LazyRow(
@@ -425,7 +422,7 @@ internal fun Preferences(
                         .background(preview.surfaceCard)
                         .border(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) preview.electricGreen else preview.hairline,
+                            color = if (selected) preview.textPrimary else preview.hairline,
                             shape = BentoSubCardShape
                         )
                         .clickable {
@@ -448,7 +445,7 @@ internal fun Preferences(
                         if (locked) {
                             Icon(Icons.Outlined.Lock, "Pro", Modifier.size(14.dp), tint = preview.textMuted)
                         } else if (selected) {
-                            Icon(Icons.Default.CheckCircle, "Actif", Modifier.size(14.dp), tint = preview.electricGreen)
+                            Icon(Icons.Default.CheckCircle, "Actif", Modifier.size(14.dp), tint = preview.textPrimary)
                         }
                     }
                     Text(

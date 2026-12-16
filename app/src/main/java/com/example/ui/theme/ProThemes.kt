@@ -10,8 +10,8 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * 7 Original PokéMeta Pro Themes + Print Edition palette for A4 PDF Reports.
- * Every theme preserves the PokéMeta strategic terminal visual DNA with WCAG AA/AAA text contrast.
+ * 7 Original PokéMeta Pro Themes.
+ * Every theme preserves the PokéMeta visual DNA with WCAG AA/AAA text contrast.
  */
 object ProThemes {
 
@@ -258,22 +258,6 @@ object ProThemes {
         criticalSoft = Color(0xFF3B171E),
         legal = Color(0xFF4ADEA8),
         legalSoft = Color(0xFF102B20)
-    )
-
-    /** High-contrast crisp light edition optimized for A4 PDF printing. */
-    val PrintEdition = LightPokeMetaColors.copy(
-        canvasBg = Color(0xFFFFFFFF),
-        canvasBgSecondary = Color(0xFFF7F8FA),
-        surfaceCard = Color(0xFFF9FAFB),
-        surfaceElevated = Color(0xFFF2F4F7),
-        hairline = Color(0xFFD7DCE2),
-        textPrimary = Color(0xFF0D1117),
-        textSecondary = Color(0xFF3C4450),
-        textMuted = Color(0xFF57606A),
-        electricGreen = Color(0xFF006B4C),
-        electricGreenDeep = Color(0xFF00553C),
-        electricGreenSoft = Color(0xFFE7F6EF),
-        electricGreenOnSoft = Color(0xFF024B36)
     )
 
     fun resolve(darkTheme: Boolean, themeId: AppThemeId, isProActive: Boolean): PokeMetaColors {

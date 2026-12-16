@@ -61,7 +61,7 @@ data class TournamentDossier(
             TournamentChecklistItem(labelFr = "Contrôler les objets uniques (Item Clause) et talents"),
             TournamentChecklistItem(labelFr = "Valider les paliers de vitesse (Vent Arrière / Distorsion)"),
             TournamentChecklistItem(labelFr = "Préparer les leads contre le Top 3 menaces Live Meta"),
-            TournamentChecklistItem(labelFr = "Exporter la fiche d'équipe / rapport PDF hors ligne")
+            TournamentChecklistItem(labelFr = "Exporter la fiche d'équipe (Poképaste / lien)")
         )
     }
 }

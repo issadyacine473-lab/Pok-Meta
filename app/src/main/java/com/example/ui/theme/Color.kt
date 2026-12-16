@@ -46,6 +46,10 @@ data class PokeMetaColors(
     // Advisory states follow the brand. Critical problems keep their own signal.
     val watch: Color get() = mauve
     val watchSoft: Color get() = mauveSoft
+    // Signature metallic gold for PokéMeta Pro emblem and badges
+    val proGold: Color get() = if (isDark) Color(0xFFF5C451) else Color(0xFFC99210)
+    val proGoldSoft: Color get() = if (isDark) Color(0xFF2B2312) else Color(0xFFFCF4DF)
+    val proGoldOnSoft: Color get() = if (isDark) Color(0xFFFFDE8A) else Color(0xFF855D00)
 }
 
 // Uber / Uber Eats Base Light Mode: Pure White Canvas + #F6F6F6 Flat Surfaces + Pitch Black Ink & CTA + Crisp Emerald

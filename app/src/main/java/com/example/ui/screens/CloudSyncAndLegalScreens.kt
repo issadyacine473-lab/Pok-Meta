@@ -55,7 +55,7 @@ internal fun CloudSyncScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = BentoCardShape,
                 color = c.surfaceCard,
-                border = BorderStroke(1.dp, if (isSignedIn) c.electricGreen else c.hairline)
+                border = BorderStroke(1.dp, c.hairline)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -65,7 +65,7 @@ internal fun CloudSyncScreen(
                         Icon(
                             imageVector = if (isSignedIn) Icons.Outlined.CloudDone else Icons.Outlined.CloudOff,
                             contentDescription = null,
-                            tint = if (isSignedIn) c.electricGreen else c.textMuted
+                            tint = if (isSignedIn) c.textPrimary else c.textMuted
                         )
                         Column(Modifier.weight(1f)) {
                             Text(
@@ -149,7 +149,7 @@ internal fun CloudSyncScreen(
                 Text(
                     text = "Conflits de versions à résoudre",
                     style = MaterialTheme.typography.titleMedium,
-                    color = c.critical
+                    color = c.textPrimary
                 )
             }
             items(syncSummary.conflicts, key = { it.teamId }) { conflict ->
@@ -157,7 +157,7 @@ internal fun CloudSyncScreen(
                     modifier = Modifier.fillMaxWidth().testTag("sync_conflict_${conflict.teamId}"),
                     shape = BentoSubCardShape,
                     color = c.surfaceCard,
-                    border = BorderStroke(1.dp, c.watch)
+                    border = BorderStroke(1.dp, c.hairline)
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
@@ -175,16 +175,21 @@ internal fun CloudSyncScreen(
                             OutlinedButton(
                                 onClick = { onResolveConflict(conflict, ConflictResolutionChoice.KEEP_LOCAL) },
                                 modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, c.hairline),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                             ) { Text("Local", style = MaterialTheme.typography.labelSmall) }
                             OutlinedButton(
                                 onClick = { onResolveConflict(conflict, ConflictResolutionChoice.USE_CLOUD) },
                                 modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, c.hairline),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                             ) { Text("Cloud", style = MaterialTheme.typography.labelSmall) }
                             Button(
                                 onClick = { onResolveConflict(conflict, ConflictResolutionChoice.MERGE_BOTH) },
                                 modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg),
                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                             ) { Text("Les deux", style = MaterialTheme.typography.labelSmall) }
                         }
@@ -323,14 +328,14 @@ internal fun LegalAndCreditsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = BentoCardShape,
                 color = c.surfaceCard,
-                border = BorderStroke(1.dp, c.electricGreen)
+                border = BorderStroke(1.dp, c.hairline)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Outlined.Gavel, null, tint = c.electricGreen)
+                        Icon(Icons.Outlined.Gavel, null, tint = c.textPrimary)
                         Text(
                             text = "Mention officielle d'indépendance",
                             style = MaterialTheme.typography.titleMedium,
@@ -368,7 +373,7 @@ internal fun LegalAndCreditsScreen(
                 body = "• Données locales : vos équipes, historiques, dossiers de tournoi et préférences sont stockés localement sur votre appareil via Android DataStore.\n" +
                     "• Compte & Cloud (optionnel) : la connexion Google via Jetpack Credential Manager permet d'accéder à la Communauté et au Cloud Sync privé sous votre identifiant Firebase Auth.\n" +
                     "• Sécurité : aucune clé API privée n'est stockée dans l'APK. Le Coach IA fonctionne via Firebase AI Logic + App Check.\n" +
-                    "• Permissions minimales : aucun accès large au stockage (export PDF/JSON via le sélecteur système Android SAF)."
+                    "• Permissions minimales : aucun accès large au stockage (export JSON via le sélecteur système Android SAF)."
             )
         }
 

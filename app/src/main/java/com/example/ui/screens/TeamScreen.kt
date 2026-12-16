@@ -136,7 +136,7 @@ fun TeamScreen(
                         Text("Choisis ton premier Pokémon", style = MaterialTheme.typography.headlineMedium)
                         UberPrimaryButton("Ouvrir le Pokédex", onOpenPokedexForAdd, Modifier.fillMaxWidth(),
                             leadingIcon = Icons.Default.Add)
-                        TextButton(onClick = onOpenImportExport) { Text("Importer un Poképaste") }
+                        TextButton(onClick = onOpenImportExport) { Text("Importer un Poképaste", color = colors.textPrimary) }
                     }
                 } else {
                     Crossfade(member.uid, animationSpec = tween(if (state.display.animations) 180 else 0),
@@ -157,8 +157,8 @@ fun TeamScreen(
 
                 val (bannerBg, bannerFg, statusIcon) = when (validation.status) {
                     ValidationStatus.CONFORME -> Triple(
-                        colors.legalSoft,
-                        colors.electricGreenOnSoft,
+                        colors.surfaceCard,
+                        colors.textPrimary,
                         Icons.Default.CheckCircle
                     )
                     ValidationStatus.EMPTY -> Triple(
@@ -362,7 +362,7 @@ fun TeamScreen(
             confirmButton = { TextButton(onClick = { removing = null; onRemoveMember(target.uid) }) {
                 Text("Retirer", color = colors.critical)
             } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Annuler", color = colors.textSecondary) } }
         )
     }
 }

@@ -56,7 +56,7 @@ fun RecommendationsScreen(
                 if (source != null) {
                     MemberArt(source, state, 56)
                     Column(Modifier.weight(1f)) {
-                        Text("À renforcer", color = c.mauve, style = MaterialTheme.typography.labelLarge)
+                        Text("À renforcer", color = c.textSecondary, style = MaterialTheme.typography.labelLarge)
                         Text(source.species.nameFr, color = c.textPrimary, style = MaterialTheme.typography.headlineSmall)
                     }
                 } else {
@@ -106,7 +106,7 @@ fun RecommendationsScreen(
                             Text(adj.titleFr, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             TextButton(onClick = { onApplyMicroAdjustment(adj) },
                                 enabled = !state.isAnalyzing && state.members.any { it.uid == adj.memberUid && !it.isLocked }) {
-                                Text("Appliquer", color = c.electricGreen)
+                                Text("Appliquer", color = c.textPrimary)
                             }
                         }
                         Text(adj.rationaleFr, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
@@ -169,9 +169,9 @@ private fun ReplacementCard(rep: ReplacementCandidate, state: AnalyzerUiState, o
                     style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.weight(1f))
-            Text("Voir les détails", color = c.mauve, fontWeight = FontWeight.Bold,
+            Text("Voir les détails", color = c.textPrimary, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.labelLarge)
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = c.mauve)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = c.textPrimary)
         }
     }
 }

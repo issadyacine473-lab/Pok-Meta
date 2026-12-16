@@ -104,9 +104,9 @@ internal fun MetaIntelligenceScreen(
                             modifier = Modifier.testTag("meta_intel_refresh_btn")
                         ) {
                             if (state.isRefreshingMeta) {
-                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.electricGreen)
+                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = c.textPrimary)
                             } else {
-                                Icon(Icons.Outlined.Refresh, "Actualiser Live Meta", tint = c.electricGreen)
+                                Icon(Icons.Outlined.Refresh, "Actualiser Live Meta", tint = c.textPrimary)
                             }
                         }
                     }
@@ -226,7 +226,7 @@ internal fun MetaIntelligenceScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(st.displayName, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-                                    Text("${st.usagePercent}%", style = MonoStatStyle, color = c.electricGreen)
+                                    Text("${st.usagePercent}%", style = MonoStatStyle, color = c.textPrimary)
                                 }
                                 LinearProgressIndicator(
                                     progress = { (st.usagePercent / 65.0).toFloat().coerceIn(0.02f, 1f) },
@@ -273,14 +273,14 @@ internal fun MetaIntelligenceScreen(
                     val rising = withDeltas.filter { (it.trendDelta ?: 0.0) > 0.0 }.sortedByDescending { it.trendDelta }.take(10)
                     val falling = withDeltas.filter { (it.trendDelta ?: 0.0) < 0.0 }.sortedBy { it.trendDelta }.take(8)
                     item("rising_title") {
-                        Text("Menaces émergentes (en hausse)", style = MaterialTheme.typography.titleMedium, color = c.electricGreen)
+                        Text("Menaces émergentes (en hausse)", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                     }
                     items(rising, key = { "rise_${it.slug}" }) { st ->
                         TrendRow(st, positive = true) { inspectedSlug = st.slug; selectedTab = 2 }
                     }
                     if (falling.isNotEmpty()) {
                         item("falling_title") {
-                            Text("En recul sur la période", style = MaterialTheme.typography.titleMedium, color = c.critical)
+                            Text("En recul sur la période", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                         }
                         items(falling, key = { "fall_${it.slug}" }) { st ->
                             TrendRow(st, positive = false) { inspectedSlug = st.slug; selectedTab = 2 }
@@ -357,14 +357,14 @@ private fun PokemonIntelDetailCard(st: LiveMetaPokemonStats) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(st.displayName, style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-                Text("${st.usagePercent}% usage", style = MonoStatStyle, color = c.electricGreen)
+                Text("${st.usagePercent}% usage", style = MonoStatStyle, color = c.textPrimary)
             }
             WeightedSection("Attaques les plus jouées", st.topMoves)
             WeightedSection("Objets fréquents", st.topItems)
             WeightedSection("Talents", st.topAbilities)
             WeightedSection("Partenaires fréquents", st.topTeammates)
             if (st.topChecksCounters.isNotEmpty()) {
-                Text("Principaux contres & checks", style = MaterialTheme.typography.titleSmall, color = c.critical)
+                Text("Principaux contres & checks", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
                 st.topChecksCounters.forEach { counter ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(counter.displayName, style = MaterialTheme.typography.bodySmall, color = c.textPrimary)

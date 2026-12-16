@@ -510,8 +510,8 @@ fun LegalityBadge(
 ) {
     val colors = PokeMetaTheme.colors
     val (bg, fg) = when (status) {
-        LegalityStatus.LEGAL -> colors.legalSoft to colors.electricGreenOnSoft
-        LegalityStatus.RESTRICTED -> colors.mauveSoft to colors.mauveOnSoft
+        LegalityStatus.LEGAL -> colors.surfaceElevated to colors.textPrimary
+        LegalityStatus.RESTRICTED -> colors.surfaceElevated to colors.textPrimary
         LegalityStatus.BANNED -> colors.criticalSoft to colors.critical
         else -> colors.watchSoft to colors.watch
     }

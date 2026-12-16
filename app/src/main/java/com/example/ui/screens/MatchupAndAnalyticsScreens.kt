@@ -203,12 +203,12 @@ internal fun MatchupLabScreen(state: AnalyzerUiState) {
                                     modifier = Modifier.background(c.mauveSoft, PillShape).padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
-                            Text(report.speedVerdictFr, style = MaterialTheme.typography.bodyMedium, color = c.electricGreen)
+                            Text(report.speedVerdictFr, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
                             HorizontalDivider(color = c.hairline)
                             Text("Vos attaques sur ${defender.species.nameFr}", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
                             report.attackerMoves.forEach { dmg -> DamageRow(dmg) }
                             HorizontalDivider(color = c.hairline)
-                            Text("Riposte de ${defender.species.nameFr}", style = MaterialTheme.typography.titleSmall, color = c.critical)
+                            Text("Riposte de ${defender.species.nameFr}", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
                             report.defenderMoves.forEach { dmg -> DamageRow(dmg) }
                             HorizontalDivider(color = c.hairline)
                             report.fieldNotesFr.forEach { note ->
@@ -336,7 +336,7 @@ private fun DamageRow(dmg: DamageCalcResult) {
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("${dmg.moveName} (${dmg.moveType.nameFr})", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-            Text("${dmg.minPercent}%–${dmg.maxPercent}%", style = MonoStatStyle, color = if (dmg.maxPercent >= 100.0) c.electricGreen else c.textPrimary)
+            Text("${dmg.minPercent}%–${dmg.maxPercent}%", style = MonoStatStyle, color = c.textPrimary)
         }
         Text("${dmg.koSummaryFr} · ${dmg.categoryFr}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         if (dmg.modifiersAppliedFr.isNotEmpty()) {
@@ -409,7 +409,7 @@ internal fun AdvancedAnalyticsScreen(state: AnalyzerUiState) {
                                 ) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text(axis.labelFr, style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
-                                        Text("${axis.score}/100", style = MonoStatStyle, color = c.electricGreen)
+                                        Text("${axis.score}/100", style = MonoStatStyle, color = c.textPrimary)
                                     }
                                     Text(axis.formulaFr, style = MaterialTheme.typography.labelSmall, color = c.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
@@ -426,7 +426,7 @@ internal fun AdvancedAnalyticsScreen(state: AnalyzerUiState) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Carte thermique (18 types)", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                        Text("Off ${report.offensiveCoveragePercent}% · Déf ${report.defensiveSafetyPercent}%", style = MonoSmallStyle, color = c.electricGreen)
+                        Text("Off ${report.offensiveCoveragePercent}% · Déf ${report.defensiveSafetyPercent}%", style = MonoSmallStyle, color = c.textSecondary)
                     }
                     report.heatmap.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -447,7 +447,7 @@ internal fun AdvancedAnalyticsScreen(state: AnalyzerUiState) {
                                 ) {
                                     Text(cell.type.nameFr, style = MaterialTheme.typography.labelMedium, color = c.textPrimary, maxLines = 1)
                                     Text("F:${cell.weakCount} R:${cell.resistCount + cell.immuneCount}", style = MonoSmallStyle, color = if (danger) c.critical else c.textSecondary)
-                                    Text("SE:${cell.superEffectiveCoverage}", style = MaterialTheme.typography.labelSmall, color = if (cell.superEffectiveCoverage > 0) c.electricGreen else c.textMuted)
+                                    Text("SE:${cell.superEffectiveCoverage}", style = MaterialTheme.typography.labelSmall, color = if (cell.superEffectiveCoverage > 0) c.textPrimary else c.textMuted)
                                 }
                             }
                         }
@@ -468,7 +468,7 @@ internal fun AdvancedAnalyticsScreen(state: AnalyzerUiState) {
                             LinearProgressIndicator(
                                 progress = { (entry.effectiveSpeed.toFloat() / maxSpd).coerceIn(0.05f, 1f) },
                                 modifier = Modifier.weight(1f).height(7.dp).clip(PillShape),
-                                color = c.electricGreen,
+                                color = c.textPrimary,
                                 trackColor = c.surfaceMuted
                             )
                             Text("${entry.effectiveSpeed}", style = MonoSmallStyle, color = c.textPrimary)
@@ -501,14 +501,14 @@ internal fun AdvancedAnalyticsScreen(state: AnalyzerUiState) {
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${comparison.teamAName} (${comparison.overallA})", style = MaterialTheme.typography.labelLarge, color = c.electricGreen, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${comparison.teamBName} (${comparison.overallB})", style = MaterialTheme.typography.labelLarge, color = c.mauve, modifier = Modifier.weight(1f), textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${comparison.teamAName} (${comparison.overallA})", style = MaterialTheme.typography.labelLarge, color = c.textPrimary, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${comparison.teamBName} (${comparison.overallB})", style = MaterialTheme.typography.labelLarge, color = c.textPrimary, modifier = Modifier.weight(1f), textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         comparison.axisComparisons.forEach { (axis, scoreA, scoreB) ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("$scoreA", style = MonoStatStyle, color = if (scoreA >= scoreB) c.electricGreen else c.textSecondary)
-                                Text(axis, style = MaterialTheme.typography.bodySmall, color = c.textPrimary)
-                                Text("$scoreB", style = MonoStatStyle, color = if (scoreB > scoreA) c.mauve else c.textSecondary)
+                                Text("$scoreA", style = MonoStatStyle, color = if (scoreA >= scoreB) c.textPrimary else c.textMuted)
+                                Text(axis, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                                Text("$scoreB", style = MonoStatStyle, color = if (scoreB > scoreA) c.textPrimary else c.textMuted)
                             }
                         }
                     }

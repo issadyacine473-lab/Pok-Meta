@@ -297,7 +297,6 @@ fun PokeMetaApp(
     var showAiUnavailable by remember { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
     var proDestination by rememberSaveable { mutableStateOf(ProDestination.HUB) }
-    var pdfTournamentDossier by remember { mutableStateOf<TournamentDossier?>(null) }
     var isDeletingAccount by remember { mutableStateOf(false) }
     var editingTeam by remember { mutableStateOf<Pair<TeamAction, SavedTeam>?>(null) }
     var coverFor by remember { mutableStateOf<SavedTeam?>(null) }
@@ -720,11 +719,9 @@ fun PokeMetaApp(
         BackHandler {
             if (!isLegal && proDestination != ProDestination.HUB) {
                 proDestination = ProDestination.HUB
-                pdfTournamentDossier = null
             } else {
                 panel = null
                 proDestination = ProDestination.HUB
-                pdfTournamentDossier = null
             }
         }
         Surface(
@@ -749,11 +746,9 @@ fun PokeMetaApp(
                             onClick = {
                                 if (!isLegal && proDestination != ProDestination.HUB) {
                                     proDestination = ProDestination.HUB
-                                    pdfTournamentDossier = null
                                 } else {
                                     panel = null
                                     proDestination = ProDestination.HUB
-                                    pdfTournamentDossier = null
                                 }
                             },
                             modifier = Modifier.testTag("btn_close_pro_panel")
@@ -860,11 +855,7 @@ fun PokeMetaApp(
                                 dossiers = state.tournamentDossiers,
                                 onCreateDossier = viewModel::createTournamentDossier,
                                 onUpdateDossier = viewModel::updateTournamentDossier,
-                                onDeleteDossier = viewModel::deleteTournamentDossier,
-                                onExportTournamentPdf = { dossier ->
-                                    pdfTournamentDossier = dossier
-                                    proDestination = ProDestination.PRO_REPORTS
-                                }
+                                onDeleteDossier = viewModel::deleteTournamentDossier
                             )
 
                             ProDestination.TEAM_EVOLUTION -> TeamEvolutionScreen(
@@ -877,13 +868,6 @@ fun PokeMetaApp(
                                     panel = null
                                     viewModel.selectTab(NavTab.TEAM)
                                 }
-                            )
-
-                            ProDestination.PRO_REPORTS -> ProReportsScreen(
-                                state = state,
-                                dossiers = state.tournamentDossiers,
-                                initialTournamentDossier = pdfTournamentDossier,
-                                onFeedback = viewModel::showFeedback
                             )
 
                             ProDestination.CLOUD_SYNC -> CloudSyncScreen(

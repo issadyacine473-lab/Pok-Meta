@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -44,7 +45,6 @@ enum class ProDestination(val titleFr: String, val module: ProModule?) {
     ADVANCED_ANALYTICS("Advanced Analytics", ProModule.ADVANCED_ANALYTICS),
     TOURNAMENT_MODE("Tournament Mode", ProModule.TOURNAMENT_MODE),
     TEAM_EVOLUTION("Team Evolution", ProModule.TEAM_EVOLUTION),
-    PRO_REPORTS("Pro Reports PDF", ProModule.PRO_REPORTS),
     CLOUD_SYNC("Cloud Sync", ProModule.CLOUD_SYNC)
 }
 
@@ -59,14 +59,13 @@ internal fun ProHubScreen(
     val entitlement = state.entitlement
 
     val cards = listOf(
-        Triple(ProDestination.SMART_OPTIMIZER, Icons.Outlined.AutoFixHigh, "Optimisation complète avec verrous & comparatif avant/après"),
-        Triple(ProDestination.META_INTELLIGENCE, Icons.Outlined.Insights, "Tendances historiques réelles, partenaires & contres Live Meta"),
-        Triple(ProDestination.MATCHUP_LAB, Icons.Outlined.CompareArrows, "Matrice Pokémon/Équipes, dégâts exacts vs estimations"),
-        Triple(ProDestination.ADVANCED_ANALYTICS, Icons.Outlined.Radar, "Radar, cartes thermiques, couverture, vitesse & polyvalence"),
-        Triple(ProDestination.PRO_REPORTS, Icons.Outlined.PictureAsPdf, "Rapports stratégiques PDF A4 vectoriels dans la DA PokéMeta"),
-        Triple(ProDestination.TOURNAMENT_MODE, Icons.Outlined.EmojiEvents, "Dossiers tournoi, checklists, notes & suivi des rondes"),
-        Triple(ProDestination.TEAM_EVOLUTION, Icons.Outlined.Timeline, "Historique étendu, favoris, notes & courbe des scores"),
-        Triple(ProDestination.CLOUD_SYNC, Icons.Outlined.CloudSync, "Synchronisation Firebase privée, sauvegarde & conflits")
+        Triple(ProDestination.SMART_OPTIMIZER, Icons.Outlined.AutoFixHigh, "Optimisation auto d'équipe"),
+        Triple(ProDestination.META_INTELLIGENCE, Icons.Outlined.Insights, "Usage, tendances & contres"),
+        Triple(ProDestination.MATCHUP_LAB, Icons.AutoMirrored.Outlined.CompareArrows, "Matrice & calculs de dégâts"),
+        Triple(ProDestination.ADVANCED_ANALYTICS, Icons.Outlined.Radar, "Radar, heatmap & vitesse"),
+        Triple(ProDestination.TOURNAMENT_MODE, Icons.Outlined.EmojiEvents, "Dossiers & suivi de rondes"),
+        Triple(ProDestination.TEAM_EVOLUTION, Icons.Outlined.Timeline, "Historique, favoris & scores"),
+        Triple(ProDestination.CLOUD_SYNC, Icons.Outlined.CloudSync, "Sync Firebase multi-appareils")
     )
 
     LazyColumn(
@@ -74,7 +73,7 @@ internal fun ProHubScreen(
             .fillMaxSize()
             .testTag("pro_hub_screen"),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item("pro_status_banner") {
             Surface(
@@ -84,46 +83,58 @@ internal fun ProHubScreen(
                     .clickable { onNavigate(ProDestination.SUBSCRIPTION) }
                     .testTag("pro_hub_subscription_card"),
                 shape = BentoCardShape,
-                color = if (entitlement.isPro) c.electricGreenSoft else c.surfaceCard,
-                border = BorderStroke(
-                    1.dp,
-                    if (entitlement.isPro) c.electricGreen else c.hairline
-                )
+                color = c.surfaceCard,
+                border = BorderStroke(1.dp, c.hairline)
             ) {
                 Row(
-                    modifier = Modifier.padding(18.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
-                            .background(
-                                if (entitlement.isPro) c.electricGreen else c.surfaceElevated,
-                                BentoSubCardShape
-                            ),
+                            .size(44.dp)
+                            .background(c.surfaceElevated, BentoSubCardShape)
+                            .border(1.dp, c.hairline, BentoSubCardShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Outlined.WorkspacePremium,
-                            contentDescription = null,
-                            tint = if (entitlement.isPro) c.buttonPrimaryFg else c.electricGreen
+                            contentDescription = "Logo PokéMeta Pro",
+                            tint = c.proGold
                         )
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = if (entitlement.isPro) "PokéMeta Pro actif" else "POKÉMETA PRO",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = c.textPrimary
-                        )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "PokéMeta Pro",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = c.textPrimary
+                            )
+                            if (entitlement.isPro) {
+                                Text(
+                                    text = "ACTIF",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = c.electricGreenOnSoft,
+                                    modifier = Modifier
+                                        .background(c.electricGreenSoft, PillShape)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                         Text(
                             text = if (entitlement.isPro) {
-                                "${entitlement.effectiveStatus.labelFr} · Gérer l'offre et les avantages"
+                                entitlement.effectiveStatus.labelFr
                             } else {
-                                "La stratégie sans limites · Comparer Free et Pro"
+                                "La stratégie sans limites."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = c.textSecondary
+                            color = c.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = c.textPrimary)
@@ -131,7 +142,7 @@ internal fun ProHubScreen(
             }
         }
 
-        // Live Meta status chip (always free & feeds all Pro modules)
+        // Discreet Live Meta status strip
         item("live_meta_strip") {
             Surface(
                 shape = BentoSubCardShape,
@@ -147,26 +158,33 @@ internal fun ProHubScreen(
                 ) {
                     Box(
                         Modifier
-                            .size(8.dp)
+                            .size(7.dp)
                             .background(
                                 if (state.metaSyncMetadata.isLiveSynced) c.electricGreen else c.textMuted,
                                 CircleShape
                             )
                     )
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
-                            text = "Live Meta (Gratuit) · ${state.activeRegulation.shortName}",
+                            text = "Live Meta · ${state.activeRegulation.shortName}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = c.textPrimary
+                            color = c.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${state.metaSyncMetadata.sourceLabelFr} · ${state.metaSyncMetadata.lastUpdatedLabelFr}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.textSecondary,
-                            maxLines = 2,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = c.textMuted,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Text(
+                        text = if (state.metaSyncMetadata.isLiveSynced) "Synchronisé" else "Gratuit",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = c.textSecondary
+                    )
                 }
             }
         }
@@ -177,7 +195,7 @@ internal fun ProHubScreen(
             val flagDisabled = mod != null && !entitlement.isModuleEnabled(mod)
             ProModuleRowCard(
                 title = dest.titleFr,
-                subtitle = if (flagDisabled) "Désactivé par le drapeau de module (Préférences)" else subtitle,
+                subtitle = if (flagDisabled) "Désactivé (Préférences)" else subtitle,
                 icon = icon,
                 unlocked = unlocked,
                 tag = "pro_hub_card_${dest.name.lowercase()}",
@@ -202,10 +220,10 @@ internal fun ProHubScreen(
                     color = c.surfaceCard,
                     border = BorderStroke(1.dp, c.hairline)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Outlined.AutoAwesome, null, tint = c.mauve)
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Outlined.AutoAwesome, null, tint = c.textPrimary)
                         Text("AI Coach Pro", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-                        Text("Analyses Live Meta & graphiques", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                        Text("Contexte Live Meta", style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
                     }
                 }
                 Surface(
@@ -218,10 +236,10 @@ internal fun ProHubScreen(
                     color = c.surfaceCard,
                     border = BorderStroke(1.dp, c.hairline)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Outlined.Palette, null, tint = c.electricGreen)
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Outlined.Palette, null, tint = c.textPrimary)
                         Text("7 Thèmes Pro", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-                        Text("App + PDF synchronisés", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                        Text("Personnalisation", style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
                     }
                 }
             }
@@ -250,26 +268,23 @@ private fun ProModuleRowCard(
         border = BorderStroke(1.dp, c.hairline)
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .background(
-                        if (unlocked) c.electricGreenSoft else c.surfaceMuted,
-                        BentoSubCardShape
-                    ),
+                    .size(40.dp)
+                    .background(c.surfaceElevated, BentoSubCardShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (unlocked) c.electricGreen else c.textMuted
+                    tint = if (unlocked) c.textPrimary else c.textSecondary
                 )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -286,7 +301,13 @@ private fun ProModuleRowCard(
                         )
                     }
                 }
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Icon(
                 imageVector = if (unlocked) Icons.AutoMirrored.Filled.ArrowForward else Icons.Default.Lock,
@@ -355,7 +376,7 @@ internal fun SmartOptimizerScreen(
                         Text(
                             "• Slot ${sw.slotIndex + 1} : ${sw.outgoing.species.nameFr} → ${sw.incoming.species.nameFr}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = c.electricGreen
+                            color = c.textPrimary
                         )
                     }
                 }
@@ -367,11 +388,15 @@ internal fun SmartOptimizerScreen(
                         pendingConfirm = null
                         onApplyProposal(chosen)
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = c.buttonPrimaryBg,
+                        contentColor = c.buttonPrimaryFg
+                    ),
                     modifier = Modifier.testTag("optimizer_confirm_apply")
                 ) { Text("Confirmer et appliquer") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingConfirm = null }) { Text("Annuler") }
+                TextButton(onClick = { pendingConfirm = null }) { Text("Annuler", color = c.textSecondary) }
             }
         )
     }
@@ -396,7 +421,14 @@ internal fun SmartOptimizerScreen(
                     ) {
                         Text("Ajoutez d'abord des Pokémon à votre équipe", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                         Text("Smart Optimizer analyse votre composition actuelle dans ${state.activeRegulation.shortName} pour proposer des alternatives 100 % légales.", style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                        Button(onClick = onBackToTeam, shape = UberButtonShape) { Text("Ouvrir l'éditeur d'équipe") }
+                        Button(
+                            onClick = onBackToTeam,
+                            shape = UberButtonShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = c.buttonPrimaryBg,
+                                contentColor = c.buttonPrimaryFg
+                            )
+                        ) { Text("Ouvrir l'éditeur d'équipe") }
                     }
                 }
             }
@@ -417,7 +449,7 @@ internal fun SmartOptimizerScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("1. Verrouiller les Pokémon à conserver", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                        Text("${lockedUids.size}/${state.members.size}", style = MonoStatStyle, color = c.electricGreen)
+                        Text("${lockedUids.size}/${state.members.size}", style = MonoStatStyle, color = c.textPrimary)
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(state.members.indices.toList()) { idx ->
@@ -427,10 +459,10 @@ internal fun SmartOptimizerScreen(
                                 modifier = Modifier
                                     .width(86.dp)
                                     .clip(BentoSubCardShape)
-                                    .background(if (locked) c.electricGreenSoft else c.surfaceElevated)
+                                    .background(if (locked) c.surfaceCard else c.surfaceElevated)
                                     .border(
-                                        1.dp,
-                                        if (locked) c.electricGreen else c.hairline,
+                                        if (locked) 1.5.dp else 1.dp,
+                                        if (locked) c.textPrimary else c.hairline,
                                         BentoSubCardShape
                                     )
                                     .clickable {
@@ -444,7 +476,7 @@ internal fun SmartOptimizerScreen(
                                 Icon(
                                     imageVector = if (locked) Icons.Default.Lock else Icons.Default.LockOpen,
                                     contentDescription = if (locked) "Verrouillé" else "Libre",
-                                    tint = if (locked) c.electricGreen else c.textMuted,
+                                    tint = if (locked) c.textPrimary else c.textMuted,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 PokemonSprite(
@@ -510,7 +542,7 @@ internal fun SmartOptimizerScreen(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(PillShape)
-                                        .background(if (selected) c.electricGreen else c.surfaceElevated)
+                                        .background(if (selected) c.buttonPrimaryBg else c.surfaceElevated)
                                         .clickable { maxReplacements = count }
                                         .testTag("optimizer_max_swaps_$count"),
                                     contentAlignment = Alignment.Center
@@ -589,7 +621,7 @@ private fun OptimizerProposalCard(
             .testTag("optimizer_proposal_${proposal.id}"),
         shape = BentoCardShape,
         color = c.surfaceCard,
-        border = BorderStroke(1.dp, c.electricGreen.copy(alpha = 0.4f))
+        border = BorderStroke(1.dp, c.hairline)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -644,7 +676,7 @@ private fun OptimizerProposalCard(
                             sw.outgoing.activeTypes.firstOrNull() ?: PokemonType.NORMAL,
                             state.spriteMode, false, size = 38.dp, clean = true
                         )
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp), tint = c.electricGreen)
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp), tint = c.textSecondary)
                         PokemonSprite(
                             sw.incoming.activeSpriteId, sw.incoming.species.nameFr,
                             sw.incoming.activeTypes.firstOrNull() ?: PokemonType.NORMAL,
@@ -668,10 +700,10 @@ private fun OptimizerProposalCard(
 
             // Gains, Tradeoffs & Justifications
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Gains", style = MaterialTheme.typography.labelLarge, color = c.electricGreen)
-                proposal.gainsFr.forEach { Text("+ $it", style = MaterialTheme.typography.bodySmall, color = c.textPrimary) }
+                Text("Gains", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
+                proposal.gainsFr.forEach { Text("+ $it", style = MaterialTheme.typography.bodySmall, color = c.textSecondary) }
                 Spacer(Modifier.height(4.dp))
-                Text("Compromis", style = MaterialTheme.typography.labelLarge, color = c.mauve)
+                Text("Compromis", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)
                 proposal.tradeoffsFr.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = c.textSecondary) }
                 Spacer(Modifier.height(4.dp))
                 Text("Justifications", style = MaterialTheme.typography.labelLarge, color = c.textPrimary)

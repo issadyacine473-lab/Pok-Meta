@@ -34,8 +34,7 @@ internal fun TournamentModeScreen(
     dossiers: List<TournamentDossier>,
     onCreateDossier: (title: String, dateLabel: String) -> Unit,
     onUpdateDossier: (TournamentDossier) -> Unit,
-    onDeleteDossier: (String) -> Unit,
-    onExportTournamentPdf: (TournamentDossier) -> Unit
+    onDeleteDossier: (String) -> Unit
 ) {
     val c = PokeMetaTheme.colors
     var selectedId by remember(dossiers) { mutableStateOf(dossiers.firstOrNull()?.id) }
@@ -82,11 +81,12 @@ internal fun TournamentModeScreen(
                         onCreateDossier(clean, dateLabel.trim())
                         showCreateDialog = false
                     },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg),
                     modifier = Modifier.testTag("tournament_confirm_create")
                 ) { Text("Créer") }
             },
             dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) { Text("Annuler") }
+                TextButton(onClick = { showCreateDialog = false }) { Text("Annuler", color = c.textSecondary) }
             }
         )
     }
@@ -143,11 +143,12 @@ internal fun TournamentModeScreen(
                         )
                         showAddRoundDialog = false
                     },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg),
                     modifier = Modifier.testTag("round_confirm_save")
                 ) { Text("Enregistrer") }
             },
             dismissButton = {
-                TextButton(onClick = { showAddRoundDialog = false }) { Text("Annuler") }
+                TextButton(onClick = { showAddRoundDialog = false }) { Text("Annuler", color = c.textSecondary) }
             }
         )
     }
@@ -160,29 +161,15 @@ internal fun TournamentModeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item("header_actions") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = { showCreateDialog = true },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("btn_new_tournament_dossier"),
-                    shape = UberButtonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg)
-                ) {
-                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Nouveau dossier")
-                }
-                if (selected != null) {
-                    OutlinedButton(
-                        onClick = { onExportTournamentPdf(selected) },
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("btn_tournament_pdf"),
-                        shape = UberButtonShape,
-                        border = BorderStroke(1.dp, c.electricGreen)
-                    ) {
-                        Icon(Icons.Outlined.PictureAsPdf, null, Modifier.size(18.dp), tint = c.electricGreen)
-                        Spacer(Modifier.width(6.dp))
-                        Text("PDF", color = c.electricGreen)
-                    }
-                }
+            Button(
+                onClick = { showCreateDialog = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("btn_new_tournament_dossier"),
+                shape = UberButtonShape,
+                colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg)
+            ) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Nouveau dossier")
             }
         }
 
@@ -192,7 +179,7 @@ internal fun TournamentModeScreen(
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Préparez vos compétitions sans rien oublier", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                         Text(
-                            "Créez un dossier de tournoi pour centraliser vos notes de matchups, votre checklist de légalité, vos résultats saisis manuellement et générer un rapport PDF de tournoi.",
+                            "Créez un dossier de tournoi pour centraliser vos notes de matchups, votre checklist de légalité et vos résultats saisis manuellement.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = c.textSecondary
                         )
@@ -299,6 +286,7 @@ internal fun TournamentModeScreen(
                                 )
                             },
                             shape = UberButtonShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg),
                             modifier = Modifier.align(Alignment.End)
                         ) { Text("Sauvegarder les notes") }
                     }
@@ -310,9 +298,9 @@ internal fun TournamentModeScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Rondes enregistrées (${selected.rounds.size})", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                     TextButton(onClick = { showAddRoundDialog = true }, modifier = Modifier.testTag("btn_add_round")) {
-                        Icon(Icons.Outlined.Add, null, Modifier.size(16.dp))
+                        Icon(Icons.Outlined.Add, null, Modifier.size(16.dp), tint = c.textPrimary)
                         Spacer(Modifier.width(4.dp))
-                        Text("Ajouter une ronde")
+                        Text("Ajouter une ronde", color = c.textPrimary)
                     }
                 }
             }
@@ -393,12 +381,15 @@ internal fun TeamEvolutionScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    onSaveSnapshotNow(label.trim().ifBlank { "Snapshot" }, note.trim())
-                    showSnapshotDialog = false
-                }) { Text("Enregistrer") }
+                Button(
+                    onClick = {
+                        onSaveSnapshotNow(label.trim().ifBlank { "Snapshot" }, note.trim())
+                        showSnapshotDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg)
+                ) { Text("Enregistrer") }
             },
-            dismissButton = { TextButton(onClick = { showSnapshotDialog = false }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { showSnapshotDialog = false }) { Text("Annuler", color = c.textSecondary) } }
         )
     }
 
@@ -415,12 +406,15 @@ internal fun TeamEvolutionScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    onEditVersionMeta(ver.id, label.trim().ifBlank { ver.label }, note.trim())
-                    editingVersion = null
-                }) { Text("Valider") }
+                Button(
+                    onClick = {
+                        onEditVersionMeta(ver.id, label.trim().ifBlank { ver.label }, note.trim())
+                        editingVersion = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg)
+                ) { Text("Valider") }
             },
-            dismissButton = { TextButton(onClick = { editingVersion = null }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { editingVersion = null }) { Text("Annuler", color = c.textSecondary) } }
         )
     }
 
@@ -479,7 +473,7 @@ internal fun TeamEvolutionScreen(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("${scoredPoints.first().first} (${scoredPoints.first().second})", style = MonoSmallStyle, color = c.textSecondary)
-                            Text("${scoredPoints.last().first} (${scoredPoints.last().second})", style = MonoSmallStyle, color = c.electricGreen)
+                            Text("${scoredPoints.last().first} (${scoredPoints.last().second})", style = MonoSmallStyle, color = c.textPrimary)
                         }
                     }
                 }
@@ -495,13 +489,13 @@ internal fun TeamEvolutionScreen(
                 val slugsB = vB.draft.members.map { it.species.nameFr }.toSet()
                 val added = slugsB - slugsA
                 val removed = slugsA - slugsB
-                Surface(shape = BentoCardShape, color = c.electricGreenSoft, border = BorderStroke(1.dp, c.electricGreen)) {
+                Surface(shape = BentoCardShape, color = c.surfaceCard, border = BorderStroke(1.dp, c.hairline)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Comparaison : ${vA.label} → ${vB.label}", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-                            TextButton(onClick = { compareIds = null to null }) { Text("Fermer") }
+                            TextButton(onClick = { compareIds = null to null }) { Text("Fermer", color = c.textSecondary) }
                         }
-                        if (added.isNotEmpty()) Text("+ Ajoutés : ${added.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = c.electricGreenOnSoft)
+                        if (added.isNotEmpty()) Text("+ Ajoutés : ${added.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = c.electricGreen)
                         if (removed.isNotEmpty()) Text("- Retirés : ${removed.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = c.critical)
                         if (added.isEmpty() && removed.isEmpty()) Text("Mêmes 6 Pokémon (ajustements de sets / objets / spreads).", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
                     }
@@ -527,7 +521,7 @@ internal fun TeamEvolutionScreen(
             Surface(
                 shape = BentoSubCardShape,
                 color = c.surfaceCard,
-                border = BorderStroke(1.dp, if (selectedForCompare) c.electricGreen else c.hairline)
+                border = BorderStroke(if (selectedForCompare) 1.5.dp else 1.dp, if (selectedForCompare) c.textPrimary else c.hairline)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -546,7 +540,7 @@ internal fun TeamEvolutionScreen(
                             Icon(
                                 imageVector = if (ver.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                 contentDescription = "Favori",
-                                tint = if (ver.isFavorite) c.electricGreen else c.textMuted
+                                tint = if (ver.isFavorite) c.proGold else c.textMuted
                             )
                         }
                         IconButton(onClick = { editingVersion = ver }) {
@@ -573,12 +567,15 @@ internal fun TeamEvolutionScreen(
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            shape = UberButtonShape
+                            shape = UberButtonShape,
+                            border = BorderStroke(1.dp, c.hairline),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textPrimary)
                         ) { Text(if (selectedForCompare) "Sélectionnée" else "Comparer") }
                         Button(
                             onClick = { onRestoreVersion(ver.id) },
                             modifier = Modifier.weight(1f),
-                            shape = UberButtonShape
+                            shape = UberButtonShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = c.buttonPrimaryBg, contentColor = c.buttonPrimaryFg)
                         ) { Text("Restaurer") }
                     }
                 }

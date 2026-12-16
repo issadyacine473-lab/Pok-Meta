@@ -175,14 +175,12 @@ internal fun WelcomeHubScreen(
             SectionTitle("Actions rapides")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Shortcut.entries.forEach { action ->
-                    val ai = action == Shortcut.AI
                     Column(Modifier.weight(1f).clip(HomeInsetShape).bounceClick { onShortcut(action) }
                         .testTag(action.tag).padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(54.dp).background(if (ai) c.mauveSoft else c.surfaceCard,
+                        Box(Modifier.size(54.dp).background(c.surfaceCard,
                             RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                            Icon(action.icon, null, Modifier.size(26.dp),
-                                tint = if (ai) c.mauveOnSoft else c.textPrimary)
+                            Icon(action.icon, null, Modifier.size(26.dp), tint = c.textPrimary)
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(action.title, style = MaterialTheme.typography.labelLarge,
@@ -209,39 +207,13 @@ internal fun WelcomeHubScreen(
         }
         if (discoverEntries.isNotEmpty()) {
             item("discover") {
-                Column(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        SectionTitle("Découvrir")
-                        if (onTemplates != null) TextButton(onClick = onTemplates) { Text("Tout voir") }
-                    }
-                    Row(
-                        modifier = Modifier.padding(bottom = 4.dp).testTag("discover_live_meta_caption"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            Modifier
-                                .size(7.dp)
-                                .background(
-                                    if (state.metaSyncMetadata.isLiveSynced) c.electricGreen else c.textMuted,
-                                    CircleShape
-                                )
-                        )
-                        Text(
-                            text = buildString {
-                                append("Rotation 12h · ")
-                                append(state.activeRegulation.shortName)
-                                if (state.metaSyncMetadata.publicationDateLabelFr.isNotBlank()) {
-                                    append(" · ")
-                                    append(state.metaSyncMetadata.publicationDateLabelFr)
-                                }
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = c.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    SectionTitle("Découvrir")
+                    if (onTemplates != null) TextButton(onClick = onTemplates) { Text("Tout voir", color = c.textPrimary) }
                 }
             }
             items(discoverEntries, key = { "example_${it.team.id}" }, contentType = { "example" }) { entry ->
@@ -454,31 +426,11 @@ private fun ExampleCard(entry: DiscoveryItem, state: AnalyzerUiState, onClick: (
         Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.58f)
             .padding(start = 16.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = entry.categoryFr,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = c.textPrimary
-                )
-                Text(
-                    text = entry.origin.badgeFr,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = if (entry.origin == DiscoveryOrigin.COMPETITIVE_TOURNAMENT) c.electricGreenOnSoft else c.textPrimary,
-                    modifier = Modifier
-                        .background(
-                            if (entry.origin == DiscoveryOrigin.COMPETITIVE_TOURNAMENT) {
-                                c.electricGreenSoft.copy(alpha = 0.85f)
-                            } else {
-                                c.surfaceCard.copy(alpha = 0.72f)
-                            },
-                            PillShape
-                        )
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                )
-            }
+            Text(
+                text = entry.categoryFr,
+                style = MaterialTheme.typography.labelMedium,
+                color = c.textPrimary
+            )
             Text(team.members.take(2).joinToString(" + ") { it.species.nameFr }.ifBlank { team.name },
                 style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 3,
                 overflow = TextOverflow.Ellipsis)

@@ -110,7 +110,15 @@ fun AiCoachScreen(
         }
         if (state.members.isEmpty()) {
             item {
-                Button(onClick = { onNavigate(NavTab.TEAM) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Button(
+                    onClick = { onNavigate(NavTab.TEAM) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = UberButtonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.buttonPrimaryBg,
+                        contentColor = colors.buttonPrimaryFg
+                    )
+                ) {
                     Text("Composer mon équipe")
                 }
             }
@@ -134,7 +142,7 @@ fun AiCoachScreen(
             item {
                 PokeMetaBentoCard(
                     contentPadding = PaddingValues(14.dp),
-                    borderColor = colors.mauve.copy(alpha = 0.45f)
+                    borderColor = colors.hairline
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -143,13 +151,13 @@ fun AiCoachScreen(
                         Icon(
                             Icons.Default.DataObject,
                             contentDescription = null,
-                            tint = colors.mauve,
+                            tint = colors.textPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Données JSON",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.mauve
+                            color = colors.textPrimary
                         )
                     }
                     Spacer(Modifier.height(8.dp))
@@ -177,7 +185,7 @@ fun AiCoachScreen(
                 is AiAuditState.Loading -> {
                     PokeMetaBentoCard(
                         contentPadding = PaddingValues(16.dp),
-                        borderColor = colors.mauve.copy(alpha = 0.45f)
+                        borderColor = colors.hairline
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -266,11 +274,8 @@ private fun AuditMarkdownCard(
         ) {
             Surface(
                 shape = PillShape,
-                color = if (isStreaming) colors.mauveSoft else colors.electricGreenSoft,
-                border = BorderStroke(
-                    0.8.dp,
-                    if (isStreaming) colors.mauve.copy(alpha = 0.45f) else colors.electricGreen.copy(alpha = 0.45f)
-                )
+                color = colors.surfaceElevated,
+                border = BorderStroke(0.8.dp, colors.hairline)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -280,13 +285,13 @@ private fun AuditMarkdownCard(
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = null,
-                        tint = if (isStreaming) colors.mauveOnSoft else colors.electricGreenOnSoft,
+                        tint = colors.textPrimary,
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = if (isStreaming) "En cours…" else "Audit",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = if (isStreaming) colors.mauveOnSoft else colors.electricGreenOnSoft
+                        color = colors.textPrimary
                     )
                 }
             }
@@ -294,7 +299,7 @@ private fun AuditMarkdownCard(
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp,
-                    color = colors.mauve
+                    color = colors.textPrimary
                 )
             }
         }
@@ -311,7 +316,7 @@ private fun AuditMarkdownCard(
                         Text(
                             text = line.trimStart('#', ' ').replace("**", ""),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = colors.mauve
+                            color = colors.textPrimary
                         )
                     }
                     line.startsWith("- ") || line.startsWith("* ") -> {
@@ -322,7 +327,7 @@ private fun AuditMarkdownCard(
                             Text(
                                 text = "▸",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = colors.electricGreen
+                                color = colors.textPrimary
                             )
                             Text(
                                 text = line.drop(2).replace("**", ""),
@@ -403,8 +408,8 @@ private fun LocalAdvice(state: AnalyzerUiState, onNavigate: (NavTab) -> Unit, on
         Text("Conseils locaux", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 4.dp))
         Column(Modifier.fillMaxWidth().background(c.surfaceCard, BentoCardShape).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(selected.label, Modifier.align(Alignment.End).background(c.mauveSoft, RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.titleMedium, color = c.mauveOnSoft)
+            Text(selected.label, Modifier.align(Alignment.End).background(c.surfaceElevated, RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
             Text(response, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
             TextButton(onClick = {
                 if (selected == Question.TRAIN) onTrain(member) else onNavigate(selected.destination)
@@ -414,7 +419,7 @@ private fun LocalAdvice(state: AnalyzerUiState, onNavigate: (NavTab) -> Unit, on
                     Question.SWAP -> "Comparer les options"
                     Question.ROLES -> "Voir les rôles et vitesses"
                     else -> "Explorer les affinités"
-                }, color = c.mauve)
+                }, color = c.textPrimary)
             }
         }
         Question.entries.filterNot { it == selected }.forEach { question ->
@@ -428,7 +433,7 @@ private fun LocalAdvice(state: AnalyzerUiState, onNavigate: (NavTab) -> Unit, on
                     Question.ROLES -> Icons.Default.Hub
                     Question.TRAIN -> Icons.Default.Tune
                     Question.SWAP -> Icons.Default.SwapHoriz
-                }, null, tint = c.mauve)
+                }, null, tint = c.textPrimary)
                 Text(question.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Icon(Icons.Default.ChevronRight, null, tint = c.textSecondary)
             }

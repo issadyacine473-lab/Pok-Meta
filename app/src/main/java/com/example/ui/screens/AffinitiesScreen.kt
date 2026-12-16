@@ -16,15 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Radar
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -77,33 +75,15 @@ fun AffinitiesScreen(
                 val shortcuts = listOf(
                     Triple(ProDestination.SMART_OPTIMIZER, "Optimizer", Icons.Outlined.AutoFixHigh),
                     Triple(ProDestination.ADVANCED_ANALYTICS, "Radar Pro", Icons.Outlined.Radar),
-                    Triple(ProDestination.MATCHUP_LAB, "Matchup Lab", Icons.Outlined.CompareArrows),
-                    Triple(ProDestination.META_INTELLIGENCE, "Meta Intel", Icons.Outlined.Insights),
-                    Triple(ProDestination.PRO_REPORTS, "PDF A4", Icons.Outlined.PictureAsPdf)
+                    Triple(ProDestination.MATCHUP_LAB, "Matchup Lab", Icons.AutoMirrored.Outlined.CompareArrows),
+                    Triple(ProDestination.META_INTELLIGENCE, "Meta Intel", Icons.Outlined.Insights)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(Icons.Outlined.WorkspacePremium, null, Modifier.size(16.dp), tint = colors.electricGreen)
-                            Text(
-                                text = "Outils PokéMeta Pro",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = colors.textPrimary
-                            )
-                        }
-                        Text(
-                            text = if (state.entitlement.isPro) "PRO ACTIF" else "DÉCOUVRIR",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = colors.electricGreen
-                        )
-                    }
+                    Text(
+                        text = "Outils avancés",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.textSecondary
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -111,18 +91,14 @@ fun AffinitiesScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         shortcuts.forEach { (dest, label, icon) ->
-                            val unlocked = dest.module == null || state.entitlement.hasAccess(dest.module)
                             Surface(
                                 modifier = Modifier
                                     .clip(PillShape)
                                     .clickable { onOpenProDestination(dest) }
                                     .testTag("analysis_shortcut_${dest.name.lowercase()}"),
                                 shape = PillShape,
-                                color = if (unlocked) colors.electricGreenSoft else colors.surfaceCard,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (unlocked) colors.electricGreen.copy(alpha = 0.55f) else colors.hairline
-                                )
+                                color = colors.surfaceCard,
+                                border = BorderStroke(1.dp, colors.hairline)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -132,13 +108,13 @@ fun AffinitiesScreen(
                                     Icon(
                                         imageVector = icon,
                                         contentDescription = null,
-                                        tint = if (unlocked) colors.electricGreen else colors.textSecondary,
+                                        tint = colors.textPrimary,
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = if (unlocked) colors.electricGreenOnSoft else colors.textPrimary
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                                        color = colors.textPrimary
                                     )
                                 }
                             }
@@ -224,10 +200,10 @@ fun AffinitiesScreen(
                                             .clip(PillShape)
                                             .bounceClick { onToggleMega(m.uid) },
                                         shape = PillShape,
-                                        color = if (megaSelected) colors.mauveSoft else colors.surfaceSubtle,
+                                        color = if (megaSelected) colors.textPrimary else colors.surfaceSubtle,
                                         border = BorderStroke(
-                                            width = if (megaSelected) 1.3.dp else 0.9.dp,
-                                            color = if (megaSelected) colors.mauve else colors.hairline
+                                            width = if (megaSelected) 1.2.dp else 0.9.dp,
+                                            color = if (megaSelected) colors.textPrimary else colors.hairline
                                         )
                                     ) {
                                         Row(
@@ -238,7 +214,7 @@ fun AffinitiesScreen(
                                             Icon(
                                                 Icons.Default.Bolt,
                                                 contentDescription = null,
-                                                tint = if (megaSelected) colors.mauve else colors.textMuted,
+                                                tint = if (megaSelected) colors.surfaceCard else colors.textSecondary,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Text(
@@ -246,7 +222,7 @@ fun AffinitiesScreen(
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontWeight = if (megaSelected) FontWeight.Bold else FontWeight.SemiBold
                                                 ),
-                                                color = if (megaSelected) colors.mauveOnSoft else colors.textSecondary
+                                                color = if (megaSelected) colors.surfaceCard else colors.textPrimary
                                             )
                                         }
                                     }
@@ -317,8 +293,8 @@ fun AffinitiesScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = BentoCardShape,
-                    color = colors.legalSoft,
-                    border = BorderStroke(1.2.dp, colors.legal.copy(alpha = 0.45f))
+                    color = colors.surfaceCard,
+                    border = BorderStroke(1.dp, colors.hairline)
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -327,32 +303,32 @@ fun AffinitiesScreen(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = colors.legal.copy(alpha = 0.20f),
+                            color = colors.surfaceElevated,
                             modifier = Modifier.size(34.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.Shield,
                                     contentDescription = null,
-                                    tint = colors.legal,
+                                    tint = colors.textPrimary,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
                         }
                         Text(
                             text = "Aucune faiblesse critique",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = colors.electricGreenOnSoft,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textPrimary,
                             modifier = Modifier.weight(1f)
                         )
                         Surface(
                             shape = PillShape,
-                            color = colors.electricGreen
+                            color = colors.textPrimary
                         ) {
                             Text(
                                 text = "${affinity.defenseScore}/100",
                                 style = MonoSmallStyle.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
+                                color = colors.surfaceCard,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
@@ -438,7 +414,7 @@ fun AffinitiesScreen(
             val off = affinity.offensive
             PokeMetaBentoCard(
                 contentPadding = PaddingValues(15.dp),
-                borderColor = colors.borderGlow
+                borderColor = colors.hairline
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -459,12 +435,12 @@ fun AffinitiesScreen(
                     }
                     Surface(
                         shape = PillShape,
-                        color = colors.electricGreenSoft
+                        color = colors.textPrimary
                     ) {
                         Text(
                             text = "${off.coverageScore}/100",
                             style = MonoStatStyle.copy(fontWeight = FontWeight.Bold),
-                            color = colors.electricGreenOnSoft,
+                            color = colors.surfaceCard,
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
                     }
@@ -596,7 +572,7 @@ private fun DefensiveHeatmapRow(
 ) {
     val colors = PokeMetaTheme.colors
     val rowBg = when {
-        isSelected -> colors.mauveSoft
+        isSelected -> colors.surfaceElevated
         row.isCriticalWeakness -> colors.criticalSoft.copy(alpha = 0.55f)
         else -> Color.Transparent
     }
@@ -606,7 +582,7 @@ private fun DefensiveHeatmapRow(
             .clip(SoftChipShape)
             .background(rowBg)
             .then(
-                if (isSelected) Modifier.border(1.dp, colors.mauve.copy(alpha = 0.50f), SoftChipShape)
+                if (isSelected) Modifier.border(1.dp, colors.textPrimary, SoftChipShape)
                 else Modifier
             )
             .clickable(onClick = onClick)
@@ -652,7 +628,7 @@ private fun DefensiveHeatmapRow(
                         Text(
                             text = note.take(6),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
-                            color = if (mult == 0.0) colors.surfaceCard else colors.mauve,
+                            color = if (mult == 0.0) colors.surfaceCard else colors.textSecondary,
                             maxLines = 1
                         )
                     }

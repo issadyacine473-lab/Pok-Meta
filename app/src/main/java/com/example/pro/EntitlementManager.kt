@@ -3,7 +3,7 @@ package com.example.pro
 import org.json.JSONObject
 
 /**
- * All 10 PokéMeta Pro modules with independent feature-flag governance.
+ * All 9 PokéMeta Pro modules with independent feature-flag governance.
  */
 enum class ProModule(
     val key: String,
@@ -44,11 +44,6 @@ enum class ProModule(
         "advanced_analytics",
         "Advanced Analytics",
         "Radar, cartes thermiques, couverture, vitesse, rôles et polyvalence"
-    ),
-    PRO_REPORTS(
-        "pro_reports",
-        "Pro Reports PDF",
-        "Rapports stratégiques A4 vectoriels dans la DA PokéMeta avec aperçu"
     ),
     CUSTOM_THEMES(
         "custom_themes",

@@ -206,7 +206,7 @@ fun ThreatsScreen(
                     Spacer(Modifier.width(8.dp))
                     Surface(
                         shape = BentoSubCardShape,
-                        color = if (scores.overall >= 75) colors.electricGreenSoft else colors.mauveSoft
+                        color = colors.surfaceElevated
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
@@ -218,12 +218,12 @@ fun ThreatsScreen(
                                     fontSize = 9.sp,
                                     letterSpacing = 0.5.sp
                                 ),
-                                color = (if (scores.overall >= 75) colors.electricGreenOnSoft else colors.mauveOnSoft).copy(alpha = 0.80f)
+                                color = colors.textSecondary
                             )
                             Text(
                                 text = "${scores.overall}/100",
                                 style = MonoLargeStyle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
-                                color = if (scores.overall >= 75) colors.electricGreenOnSoft else colors.mauveOnSoft
+                                color = colors.textPrimary
                             )
                         }
                     }
@@ -244,14 +244,14 @@ fun ThreatsScreen(
                 Spacer(Modifier.height(12.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PokeMetaStatGauge("Défense", scores.defense, accentColor = colors.electricGreen)
+                    PokeMetaStatGauge("Défense", scores.defense, accentColor = colors.textPrimary)
                     if (scores.explanations.defenseFr.isNotBlank()) {
                         Text(scores.explanations.defenseFr, style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
                     }
-                    PokeMetaStatGauge("Offense", scores.offense, accentColor = colors.mauve)
-                    PokeMetaStatGauge("Synergie", scores.synergy, accentColor = colors.electricGreen)
-                    PokeMetaStatGauge("Meta", scores.metaIndex, accentColor = colors.mauve)
-                    PokeMetaStatGauge("Anti-Meta", scores.antiMetaIndex, accentColor = colors.electricGreenVivid)
+                    PokeMetaStatGauge("Offense", scores.offense, accentColor = colors.textPrimary)
+                    PokeMetaStatGauge("Synergie", scores.synergy, accentColor = colors.textPrimary)
+                    PokeMetaStatGauge("Meta", scores.metaIndex, accentColor = colors.textPrimary)
+                    PokeMetaStatGauge("Anti-Meta", scores.antiMetaIndex, accentColor = colors.textPrimary)
                     if (scores.explanations.overallFr.isNotBlank()) {
                         Surface(
                             shape = SoftChipShape,

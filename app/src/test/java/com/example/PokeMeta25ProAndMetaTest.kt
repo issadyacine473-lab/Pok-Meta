@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onNodeWithText
 import com.example.data.*
 import com.example.engine.*
 import com.example.model.*
-import com.example.pdf.*
 import com.example.pro.*
 import com.example.ui.screens.*
 import com.example.ui.theme.PokeMetaAppTheme
@@ -133,11 +132,11 @@ class PokeMeta25ProAndMetaTest {
     }
 
     // =========================================================================
-    // 3. Pro Themes — All 7 Themes + Print Edition Meet WCAG AA Contrast
+    // 3. Pro Themes — All 7 Themes Meet WCAG AA Contrast
     // =========================================================================
 
     @Test
-    fun proThemes_allSevenThemesAndPrintEdition_meetWcagContrastAndFallbackWhenFree() {
+    fun proThemes_allSevenThemes_meetWcagContrastAndFallbackWhenFree() {
         val proThemeIds = AppThemeId.entries.filter { it.isPro }
         assertEquals(7, proThemeIds.size)
 
@@ -155,10 +154,6 @@ class PokeMeta25ProAndMetaTest {
             assertTrue("Theme ${id.name} textOnCard contrast=$textOnCard", textOnCard >= 4.5)
             assertTrue("Theme ${id.name} button contrast=$btnContrast", btnContrast >= 4.5)
         }
-
-        // Print Edition PDF theme contrast
-        val print = ProThemes.PrintEdition
-        assertTrue(ProThemes.contrastRatio(print.textPrimary, print.canvasBg) >= 7.0)
     }
 
     // =========================================================================
@@ -184,7 +179,7 @@ class PokeMeta25ProAndMetaTest {
             featureFlags = devPro.featureFlags + (ProModule.SMART_OPTIMIZER to false)
         )
         assertFalse(flaggedOff.hasAccess(ProModule.SMART_OPTIMIZER))
-        assertTrue(flaggedOff.hasAccess(ProModule.PRO_REPORTS))
+        assertTrue(flaggedOff.hasAccess(ProModule.CLOUD_SYNC))
 
         val billingResult = PlayBillingFacade().launchSubscriptionFlow(BillingPlan.YEARLY)
         assertFalse(billingResult.handled)
@@ -286,77 +281,11 @@ class PokeMeta25ProAndMetaTest {
     }
 
     // =========================================================================
-    // 8. Pro Reports PDF A4 — Generates Valid Non-Empty Multi-Theme PDFs Offline
+    // 8. UI Smoke Tests — Pro Subscription & Hub Screens (Light & Dark)
     // =========================================================================
 
     @Test
-    fun proReportPdfGenerator_generatesValidA4PdfInDarkAndPrintModes() {
-        val context = RuntimeEnvironment.getApplication()
-        val preset = TeamStorageRepository.defaultChampionsPreset()
-        val reg = RegulationsCatalog.CHAMPIONS_REG_MD
-        val analysis = ThreatAndRecommenderEngine.runFullAnalysis(preset.members, reg)
-        val meta = MetaSyncMetadata(
-            formatId = reg.id,
-            sourceLabelFr = "Smogon Usage Statistics",
-            lastUpdatedLabelFr = "Test",
-            isLiveSynced = true,
-            publicationDateLabelFr = "2026-12"
-        )
-
-        // Validate all 4 report types, 3 theme modes, and 5 sections exist
-        assertEquals(4, PdfReportType.entries.size)
-        assertEquals(3, PdfThemeMode.entries.size)
-        assertEquals(5, PdfSection.entries.size)
-
-        // Robolectric JVM SDK 36 does not ship native Skia libpdfium (nativeCreateDocument() returns 0).
-        // Execute the generator end-to-end when native PdfDocument is backed, and also verify ProReportsScreen UI preview.
-        val darkAttempt = runCatching {
-            ProReportPdfGenerator.generate(
-                context = context,
-                teamName = preset.name,
-                members = preset.members,
-                analysis = analysis,
-                metaSync = meta,
-                config = ProReportConfig(
-                    reportType = PdfReportType.COMPLET,
-                    themeMode = PdfThemeMode.PREMIUM_DARK
-                ),
-                palette = ProThemes.EmeraldPro,
-                outputFile = File(context.cacheDir, "test_dark.pdf")
-            )
-        }
-        darkAttempt.onSuccess { darkPdf ->
-            assertTrue("Dark PDF should exist and be non-empty", darkPdf.file.exists() && darkPdf.byteSize > 500L)
-            assertTrue("Complete report should have >= 1 page", darkPdf.pageCount >= 1)
-        }.onFailure { err ->
-            assertTrue(
-                "Only Robolectric headless PdfDocument native stub is expected to throw here, got: $err",
-                err is IllegalStateException && err.message?.contains("closed", ignoreCase = true) == true
-            )
-        }
-
-        // Verify ProReportsScreen renders its A4 preview & export actions cleanly
-        val state = AnalyzerUiState(
-            libraryReady = true,
-            teamName = preset.name,
-            members = preset.members,
-            analysis = analysis,
-            metaSyncMetadata = meta
-        )
-        compose.setContent {
-            PokeMetaAppTheme(darkTheme = true, isProActive = true) {
-                ProReportsScreen(state = state, dossiers = emptyList(), onFeedback = {})
-            }
-        }
-        compose.onNodeWithTag("pro_reports_screen").assertIsDisplayed()
-    }
-
-    // =========================================================================
-    // 9. UI Smoke Tests — Pro Subscription Screen & Legal Disclaimer
-    // =========================================================================
-
-    @Test
-    fun proSubscriptionAndLegalScreens_renderKeyBrandingAndDisclaimer() {
+    fun proSubscriptionScreen_darkMode_rendersUberOneHierarchyAndPricing() {
         val state = AnalyzerUiState(libraryReady = true)
         compose.setContent {
             PokeMetaAppTheme(darkTheme = true, isProActive = false) {
@@ -370,7 +299,31 @@ class PokeMeta25ProAndMetaTest {
             }
         }
         compose.onNodeWithTag("pro_subscription_screen").assertIsDisplayed()
-        compose.onNodeWithText("POKÉMETA PRO — La stratégie sans limites.").assertIsDisplayed()
+        compose.onNodeWithText("PokéMeta Pro").assertIsDisplayed()
+        compose.onNodeWithText("La stratégie sans limites.").assertIsDisplayed()
+        compose.onNodeWithTag("plan_card_monthly").assertIsDisplayed()
+        compose.onNodeWithTag("plan_card_yearly").assertIsDisplayed()
+        compose.onNodeWithTag("btn_pro_subscribe").assertIsDisplayed()
         compose.onNodeWithText("2,99", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("-30 %").assertIsDisplayed()
+    }
+
+    @Test
+    fun proHubScreen_lightMode_rendersSoberModulesWithoutPdf() {
+        val state = AnalyzerUiState(libraryReady = true)
+        compose.setContent {
+            PokeMetaAppTheme(darkTheme = false, isProActive = false) {
+                ProHubScreen(
+                    state = state,
+                    onNavigate = {},
+                    onOpenAiCoach = {},
+                    onOpenPreferences = {}
+                )
+            }
+        }
+        compose.onNodeWithTag("pro_hub_screen").assertIsDisplayed()
+        compose.onNodeWithText("PokéMeta Pro").assertIsDisplayed()
+        compose.onNodeWithText("Smart Optimizer").assertIsDisplayed()
+        compose.onNodeWithText("Meta Intelligence").assertIsDisplayed()
     }
 }

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <cache-path name="pro_reports" path="pro_reports/" />
     <cache-path name="user_exports" path="user_exports/" />
 </paths>

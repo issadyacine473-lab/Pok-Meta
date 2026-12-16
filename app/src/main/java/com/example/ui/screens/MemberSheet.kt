@@ -138,7 +138,10 @@ internal fun MemberSheet(
             HorizontalDivider(color = c.hairline)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                    Text(when (section) { 1 -> "Ajuster les stats"; 2 -> "Changer les capacités"; else -> "Modifier le Pokémon" })
+                    Text(
+                        when (section) { 1 -> "Ajuster les stats"; 2 -> "Changer les capacités"; else -> "Modifier le Pokémon" },
+                        color = c.textPrimary
+                    )
                 }
                 IconButton(onClick = onRemove) {
                     Icon(Icons.Outlined.Delete, "Retirer $title", tint = c.critical)
@@ -185,16 +188,11 @@ internal fun StatChart(member: TeamMember, stats: CalculatedStats, sp: Boolean) 
     val max = StatKey.entries.maxOf { stats.get(it) }.coerceAtLeast(1)
     StatKey.entries.forEachIndexed { i, key ->
         val value = stats.get(key)
-        val barColor = when (key) {
-            StatKey.ATK, StatKey.SPA -> c.textPrimary
-            StatKey.DEF, StatKey.SPD, StatKey.HP -> c.electricGreen
-            StatKey.SPE -> c.mauve
-        }
         val sign = when (key) { member.nature.plus -> "↑"; member.nature.minus -> "↓"; else -> "" }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${key.labelFr}$sign", Modifier.width(64.dp), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
-            MetricBar(value.toFloat() / max, barColor, Modifier.weight(1f))
+            MetricBar(value.toFloat() / max, c.textPrimary, Modifier.weight(1f))
             Text("$value", Modifier.width(34.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.titleMedium)
             Text("${points[i]} ${if (sp) "SP" else "EV"}", Modifier.width(50.dp), textAlign = TextAlign.End,
                 style = MaterialTheme.typography.labelMedium, color = c.textSecondary)

@@ -33,7 +33,7 @@ internal fun LazyListScope.emptyAnalysis() {
     item {
         Column(Modifier.fillMaxWidth().background(PokeMetaTheme.colors.surfaceCard, BentoCardShape).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Outlined.Analytics, null, Modifier.size(36.dp), tint = PokeMetaTheme.colors.electricGreen)
+            Icon(Icons.Outlined.Analytics, null, Modifier.size(36.dp), tint = PokeMetaTheme.colors.textPrimary)
             Text("Ton équipe à la loupe", style = MaterialTheme.typography.headlineMedium)
             Text("Ajoute un Pokémon dans Équipe ou choisis un modèle dans Créer pour obtenir une analyse.",
                 color = PokeMetaTheme.colors.textSecondary)
@@ -56,7 +56,7 @@ internal fun LazyListScope.analysisLoadingCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             CircularProgressIndicator(
-                color = c.electricGreen,
+                color = c.textPrimary,
                 strokeWidth = 2.6.dp,
                 modifier = Modifier.size(24.dp)
             )
@@ -99,11 +99,7 @@ internal fun CoverageOverview(state: AnalyzerUiState, onType: (PokemonType?) -> 
     val scores = analysis.scores
     var lens by rememberSaveable { mutableStateOf(Lens.WEAK) }
     var all by rememberSaveable { mutableStateOf(false) }
-    val barColor = when (lens) {
-        Lens.WEAK -> c.mauve
-        Lens.RESIST -> c.electricGreen
-        Lens.IMMUNE -> c.textPrimary
-    }
+    val barColor = c.textPrimary
     val ordered = remember(analysis.affinity, lens) {
         analysis.affinity.rows.sortedByDescending(lens::count).filter { lens.count(it) > 0 }
     }
@@ -115,16 +111,16 @@ internal fun CoverageOverview(state: AnalyzerUiState, onType: (PokemonType?) -> 
                 Text(state.teamName, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text("${scores.overall}/100", Modifier.background(c.electricGreenSoft, PillShape)
-                .padding(horizontal = 12.dp, vertical = 7.dp), style = MaterialTheme.typography.titleMedium, color = c.electricGreenOnSoft)
+            Text("${scores.overall}/100", Modifier.background(c.surfaceElevated, PillShape)
+                .padding(horizontal = 12.dp, vertical = 7.dp), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(Triple("Défense", scores.defense, c.electricGreen), Triple("Attaque", scores.offense, c.textPrimary),
-                Triple("Synergie", scores.synergy, c.mauve)).forEach { (name, value, color) ->
+            listOf("Défense" to scores.defense, "Attaque" to scores.offense, "Synergie" to scores.synergy)
+                .forEach { (name, value) ->
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(name, style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
-                    Text("$value", style = MaterialTheme.typography.titleLarge)
-                    MetricBar(value / 100f, color, Modifier.fillMaxWidth())
+                    Text("$value", style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+                    MetricBar(value / 100f, c.textPrimary, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -176,7 +172,7 @@ internal fun CoverageOverview(state: AnalyzerUiState, onType: (PokemonType?) -> 
                 }
             }
             if (ordered.size > 3) TextButton(onClick = { all = !all }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (all) "Réduire" else "Afficher les ${ordered.size} types")
+                Text(if (all) "Réduire" else "Afficher les ${ordered.size} types", color = c.textPrimary)
             }
         }
     }
@@ -200,7 +196,7 @@ internal fun SpeedOverview(state: AnalyzerUiState) {
                     state.shinyEnabled || owner?.isShiny == true, size = 40.dp, clean = true)
                 Text(entry.nameFr, Modifier.weight(1.1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge)
-                MetricBar(entry.effectiveSpeed.toFloat() / max, c.mauve, Modifier.weight(1f))
+                MetricBar(entry.effectiveSpeed.toFloat() / max, c.textPrimary, Modifier.weight(1f))
                 Text("${entry.effectiveSpeed}", Modifier.width(36.dp), textAlign = TextAlign.End,
                     style = MaterialTheme.typography.titleMedium)
             }
