@@ -157,12 +157,12 @@ class PokeMeta25ProAndMetaTest {
     }
 
     // =========================================================================
-    // 4. EntitlementManager — Billing Disabled Guard, Dev Toggle & Feature Flags
+    // 4. EntitlementManager — Production Billing Config & Server/Play Entitlements
     // =========================================================================
 
     @Test
-    fun entitlementManager_disablesRealBilling_supportsDevToggle_andPerModuleFlags() {
-        assertFalse("Real billing MUST remain disabled", PlayBillingConfig.BILLING_LIVE_ENABLED)
+    fun entitlementManager_enablesProductionBilling_andResolvesServerOrPlayEntitlements() {
+        assertTrue("Production Play Billing must be enabled", PlayBillingConfig.BILLING_LIVE_ENABLED)
         assertEquals("pokemeta_pro", PlayBillingConfig.PRODUCT_ID)
         assertEquals("monthly", BillingPlan.MONTHLY.planId)
         assertEquals("yearly", BillingPlan.YEARLY.planId)
@@ -171,18 +171,28 @@ class PokeMeta25ProAndMetaTest {
         assertFalse(freeState.isPro)
         assertFalse(freeState.hasAccess(ProModule.SMART_OPTIMIZER))
 
-        val devPro = freeState.copy(devProOverride = true)
-        assertTrue(devPro.isPro)
-        assertTrue(devPro.hasAccess(ProModule.SMART_OPTIMIZER))
-
-        val flaggedOff = devPro.copy(
-            featureFlags = devPro.featureFlags + (ProModule.SMART_OPTIMIZER to false)
+        val playPro = freeState.copy(
+            playBillingSnapshot = ServerEntitlementSnapshot(
+                isPro = true,
+                planId = "yearly",
+                status = SubscriptionStatus.ACTIVE,
+                source = "google_play"
+            )
         )
-        assertFalse(flaggedOff.hasAccess(ProModule.SMART_OPTIMIZER))
-        assertTrue(flaggedOff.hasAccess(ProModule.CLOUD_SYNC))
+        assertTrue(playPro.isPro)
+        assertTrue(playPro.hasAccess(ProModule.SMART_OPTIMIZER))
+        assertTrue(playPro.hasAccess(ProModule.CLOUD_SYNC))
 
-        val billingResult = PlayBillingFacade().launchSubscriptionFlow(BillingPlan.YEARLY)
-        assertFalse(billingResult.handled)
+        val expiredPro = freeState.copy(
+            serverSnapshot = ServerEntitlementSnapshot(
+                isPro = true,
+                planId = "monthly",
+                status = SubscriptionStatus.ACTIVE,
+                expiresAtEpochMs = System.currentTimeMillis() - 60_000L,
+                source = "firestore"
+            )
+        )
+        assertFalse(expiredPro.isPro)
     }
 
     // =========================================================================
@@ -293,8 +303,7 @@ class PokeMeta25ProAndMetaTest {
                     state = state,
                     onSelectPlan = {},
                     onSubscribe = {},
-                    onRestore = {},
-                    onOpenDevToggleInfo = {}
+                    onRestore = {}
                 )
             }
         }

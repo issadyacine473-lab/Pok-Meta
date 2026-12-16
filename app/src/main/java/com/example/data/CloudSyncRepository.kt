@@ -2,7 +2,10 @@ package com.example.data
 
 import com.example.firebase.OperationType
 import com.example.firebase.handleFirestoreError
+import com.example.model.AppThemeId
+import com.example.model.Appearance
 import com.example.model.SavedTeam
+import com.example.model.SpriteMode
 import com.example.model.isExample
 import com.example.pro.BillingPlan
 import com.example.pro.ServerEntitlementSnapshot
@@ -31,6 +34,16 @@ data class SyncConflict(
     val cloudTeam: SavedTeam,
     val localUpdatedAtMs: Long,
     val cloudUpdatedAtMs: Long
+)
+
+data class RemoteUserPreferences(
+    val appearance: Appearance? = null,
+    val proTheme: AppThemeId? = null,
+    val spriteMode: SpriteMode? = null,
+    val defaultFormatId: String? = null,
+    val onboardingCompleted: Boolean = false,
+    val onboardingStep: Int = 0,
+    val isLegacyExistingUser: Boolean = false
 )
 
 data class CloudSyncSummary(
@@ -105,6 +118,97 @@ class CloudSyncRepository(
     }
 
     /**
+     * Loads the signed-in user's synced display & onboarding preferences from Firestore.
+     * Existing accounts that already have a profile or private teams before onboarding existed
+     * are detected safely so their settings are preserved and onboarding is never forced on them.
+     */
+    suspend fun loadRemotePreferences(): Result<RemoteUserPreferences?> {
+        val uid = requireUid()
+        val path = "users/$uid/preferences/main"
+        return try {
+            val snap = preferencesDoc().get().await()
+            if (snap.exists()) {
+                val data = snap.data.orEmpty()
+                val appearance = (data["appearance"] as? String)?.let { raw ->
+                    Appearance.entries.firstOrNull { it.name == raw }
+                }
+                val proTheme = (data["proTheme"] as? String)?.let { raw ->
+                    AppThemeId.entries.firstOrNull { it.name == raw }
+                }
+                val spriteMode = (data["spriteMode"] as? String)?.let { raw ->
+                    SpriteMode.entries.firstOrNull { it.name == raw }
+                }
+                val defaultFormat = (data["defaultFormatId"] as? String)?.takeIf { it.isNotBlank() }
+                val hasExplicitFlag = data.containsKey("onboardingCompleted")
+                val completed = if (hasExplicitFlag) {
+                    (data["onboardingCompleted"] as? Boolean) ?: false
+                } else {
+                    true // Legacy 6-field document from an existing account
+                }
+                val step = ((data["onboardingStep"] as? Number)?.toInt() ?: 0).coerceIn(0, 2)
+                return Result.success(
+                    RemoteUserPreferences(
+                        appearance = appearance,
+                        proTheme = proTheme,
+                        spriteMode = spriteMode,
+                        defaultFormatId = defaultFormat,
+                        onboardingCompleted = completed,
+                        onboardingStep = step,
+                        isLegacyExistingUser = !hasExplicitFlag
+                    )
+                )
+            }
+
+            // No preferences document exists yet -> user has not completed first-login personalization.
+            // Existing accounts that already saved preferences before onboarding existed are handled
+            // above via the existing preferences document without the onboardingCompleted field.
+            Result.success(null)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Persists the signed-in user's theme, Pokémon sprite style, default format, and
+     * first-login personalization state to Firestore so choices stay synced across devices.
+     */
+    suspend fun saveUserPreferences(
+        appearance: Appearance,
+        proTheme: AppThemeId,
+        spriteMode: SpriteMode,
+        defaultFormatId: String?,
+        onboardingCompleted: Boolean,
+        onboardingStep: Int
+    ): Result<Unit> {
+        val uid = requireUid()
+        val path = "users/$uid/preferences/main"
+        return try {
+            preferencesDoc().set(
+                mapOf(
+                    "userId" to uid,
+                    "proTheme" to proTheme.name.take(40),
+                    "appearance" to appearance.name.take(30),
+                    "defaultFormatId" to defaultFormatId.orEmpty().take(50),
+                    "spriteMode" to spriteMode.name,
+                    "onboardingCompleted" to onboardingCompleted,
+                    "onboardingStep" to onboardingStep.coerceIn(0, 2),
+                    "updatedAtEpochMs" to System.currentTimeMillis(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Performs a bidirectional private Cloud Sync for personal SavedTeams, TournamentDossiers,
      * and DisplayPreferences. Detects conflicting edits on the same team ID without silent data loss.
      */
@@ -113,7 +217,10 @@ class CloudSyncRepository(
         localDossiers: List<TournamentDossier>,
         proThemeName: String,
         appearanceName: String,
-        defaultFormatId: String?
+        defaultFormatId: String?,
+        spriteModeName: String = SpriteMode.OFFICIAL_ARTWORK.name,
+        onboardingCompleted: Boolean = true,
+        onboardingStep: Int = 2
     ): Result<Triple<List<SavedTeam>, List<TournamentDossier>, CloudSyncSummary>> {
         val uid = requireUid()
         val personalLocal = localTeams.filterNot { it.isExample || it.id.startsWith("preset_") }
@@ -238,6 +345,9 @@ class CloudSyncRepository(
                     "proTheme" to proThemeName.take(40),
                     "appearance" to appearanceName.take(30),
                     "defaultFormatId" to defaultFormatId.orEmpty().take(50),
+                    "spriteMode" to spriteModeName,
+                    "onboardingCompleted" to onboardingCompleted,
+                    "onboardingStep" to onboardingStep.coerceIn(0, 2),
                     "updatedAtEpochMs" to System.currentTimeMillis(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )

@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,7 +37,7 @@ import com.example.viewmodel.AnalyzerUiState
 internal fun MemberSheet(
     member: TeamMember, state: AnalyzerUiState, section: Int, onSection: (Int) -> Unit,
     onEdit: () -> Unit, onShiny: () -> Unit, onLock: () -> Unit, onRemove: () -> Unit,
-    onTera: () -> Unit, onMega: () -> Unit
+    onTera: () -> Unit, onMega: () -> Unit, onReplaceSpecies: () -> Unit = {}
 ) {
     val c = PokeMetaTheme.colors
     val current = member.activeTypes.firstOrNull() ?: PokemonType.NORMAL
@@ -99,8 +100,50 @@ internal fun MemberSheet(
                     InfoLine("Objet", PokemonDatabase.translateItemToFr(member.item).ifBlank { "Sans objet" })
                     InfoLine("Nature", member.nature.nameFr)
                     state.analysis.validation.slotStatuses[member.uid]?.let { legality ->
-                        LegalityBadge(legality.status, restrictedCounter = if (legality.status == LegalityStatus.RESTRICTED)
-                            "${state.analysis.validation.restrictedCount}/${rules.maxRestricted}" else null)
+                        if (legality.isPlayable) {
+                            LegalityBadge(
+                                legality.status,
+                                restrictedCounter = if (legality.status == LegalityStatus.RESTRICTED)
+                                    "${state.analysis.validation.restrictedCount}/${rules.maxRestricted}" else null
+                            )
+                        } else {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().testTag("member_illegal_notice"),
+                                shape = BentoSubCardShape,
+                                color = c.surfaceSubtle,
+                                border = BorderStroke(1.dp, c.critical.copy(alpha = 0.35f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        LegalityBadge(legality.status)
+                                        Text(
+                                            text = legality.reasonFr,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = c.textPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    if (legality.allowedInOtherFormats.isNotEmpty()) {
+                                        Text(
+                                            text = "Autorisé en : ${legality.allowedInOtherFormats.take(3).joinToString(" · ")}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = c.textSecondary
+                                        )
+                                    }
+                                    UberPrimaryButton(
+                                        text = "Remplacer par un Pokémon légal",
+                                        onClick = onReplaceSpecies,
+                                        modifier = Modifier.fillMaxWidth().testTag("btn_replace_illegal_member")
+                                    )
+                                }
+                            }
+                        }
                     }
                     if (rules.allowTera) {
                         FilterChip(member.simulateTera, onTera, label = { Text("Téra ${member.teraType.nameFr}") })
@@ -144,7 +187,7 @@ internal fun MemberSheet(
                     )
                 }
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Outlined.Delete, "Retirer $title", tint = c.critical)
+                    Icon(Icons.Outlined.Delete, "Retirer $title", tint = c.textPrimary)
                 }
             }
         }

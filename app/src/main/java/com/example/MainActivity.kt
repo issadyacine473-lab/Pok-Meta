@@ -38,20 +38,18 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.ai.configureAppCheck
 import com.example.data.CloudSyncRepository
-import com.example.data.CloudSyncSummary
 import com.example.data.CommunityRepository
-import com.example.data.TournamentDossier
 import com.example.engine.ShowdownParser
 import com.example.firebase.authStateFlow
 import com.example.firebase.signOutUser
 import com.example.model.*
-import com.example.pro.ProModule
 import com.example.ui.components.*
 import com.example.ui.dialogs.*
 import com.example.ui.screens.*
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerViewModel
 import com.example.viewmodel.CommunityViewModel
+import com.example.viewmodel.OnboardingGateState
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
@@ -114,12 +112,8 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            val proThemesUnlocked = state.entitlement.hasAccess(com.example.pro.ProModule.CUSTOM_THEMES)
-            val resolvedPalette = ProThemes.resolve(dark, state.display.proTheme, proThemesUnlocked)
-            val effectiveDarkBars = resolvedPalette.isDark
-
-            LaunchedEffect(effectiveDarkBars) {
-                val style = if (effectiveDarkBars) {
+            LaunchedEffect(dark) {
+                val style = if (dark) {
                     SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.light(
@@ -141,7 +135,7 @@ class MainActivity : ComponentActivity() {
                 PokeMetaAppTheme(
                     darkTheme = dark,
                     options = state.display,
-                    isProActive = proThemesUnlocked
+                    isProActive = false
                 ) { PokeMetaApp(analyzerViewModel) }
                 return@setContent
             }
@@ -155,13 +149,15 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(currentUser) {
                 if (currentUser != null) {
                     isGuestMode = false
+                } else {
+                    analyzerViewModel.onUserSignedOut()
                 }
             }
 
             PokeMetaAppTheme(
                 darkTheme = dark,
                 options = state.display,
-                isProActive = proThemesUnlocked
+                isProActive = false
             ) {
                 val signedInUser = currentUser
                 AnimatedContent(
@@ -218,35 +214,104 @@ private fun PokeMetaAuthenticatedShell(
     val cloudSyncRepository = remember(currentUser.uid, firestore) {
         CloudSyncRepository(firestore, currentUser.uid)
     }
-    val communityViewModel: CommunityViewModel = viewModel(
-        key = currentUser.uid,
-        factory = viewModelFactory {
-            initializer {
-                CommunityViewModel(
-                    repository = CommunityRepository(firestore, currentUser.uid),
-                    currentUserId = currentUser.uid,
-                    defaultDisplayName = currentUser.displayName.orEmpty()
+
+    // Load user's synced preferences & first-login personalization state
+    LaunchedEffect(currentUser.uid, cloudSyncRepository) {
+        analyzerViewModel.onUserSignedIn(currentUser.uid, cloudSyncRepository)
+    }
+
+    val state by analyzerViewModel.uiState.collectAsStateWithLifecycle()
+    val colors = PokeMetaTheme.colors
+
+    AnimatedContent(
+        targetState = when {
+            state.syncedAccountUid != currentUser.uid -> "loading"
+            state.onboardingState is OnboardingGateState.Loading -> "loading"
+            state.onboardingState is OnboardingGateState.NeedsOnboarding -> "onboarding"
+            else -> "app"
+        },
+        transitionSpec = {
+            fadeIn(tween(if (state.display.animations) 220 else 0)) togetherWith
+                fadeOut(tween(if (state.display.animations) 160 else 0))
+        },
+        label = "authenticatedOnboardingGate"
+    ) { gateKey ->
+        when (gateKey) {
+            "loading" -> {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = colors.canvasBg
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(28.dp),
+                                strokeWidth = 2.5.dp,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "Chargement de ton espace…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+                }
+            }
+
+            "onboarding" -> {
+                val step = (state.onboardingState as? OnboardingGateState.NeedsOnboarding)?.step ?: 0
+                FirstLoginOnboardingScreen(
+                    currentStep = step,
+                    selectedAppearance = state.display.appearance,
+                    selectedSpriteMode = state.spriteMode,
+                    isSaving = state.isCompletingOnboarding,
+                    onSelectAppearance = { mode ->
+                        analyzerViewModel.configure(
+                            state.display.copy(
+                                appearance = mode,
+                                proTheme = AppThemeId.DEFAULT
+                            )
+                        )
+                    },
+                    onSelectSpriteMode = analyzerViewModel::setSpriteMode,
+                    onStepChange = analyzerViewModel::updateOnboardingStep,
+                    onComplete = analyzerViewModel::completeFirstLoginOnboarding
+                )
+            }
+
+            else -> {
+                val communityViewModel: CommunityViewModel = viewModel(
+                    key = currentUser.uid,
+                    factory = viewModelFactory {
+                        initializer {
+                            CommunityViewModel(
+                                repository = CommunityRepository(firestore, currentUser.uid),
+                                currentUserId = currentUser.uid,
+                                defaultDisplayName = currentUser.displayName.orEmpty()
+                            )
+                        }
+                    }
+                )
+                PokeMetaApp(
+                    currentUser = currentUser,
+                    communityViewModel = communityViewModel,
+                    cloudSyncRepository = cloudSyncRepository,
+                    viewModel = analyzerViewModel,
+                    hasFirebase = true
                 )
             }
         }
-    )
-
-    // Read-only server-verified entitlement observer (never writes entitlements from client)
-    LaunchedEffect(cloudSyncRepository) {
-        runCatching {
-            cloudSyncRepository.observeServerEntitlement().collect { snapshot ->
-                analyzerViewModel.updateServerEntitlement(snapshot)
-            }
-        }
     }
-
-    PokeMetaApp(
-        currentUser = currentUser,
-        communityViewModel = communityViewModel,
-        cloudSyncRepository = cloudSyncRepository,
-        viewModel = analyzerViewModel,
-        hasFirebase = true
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -296,7 +361,6 @@ fun PokeMetaApp(
     var showAiTeamBuilder by remember { mutableStateOf(false) }
     var showAiUnavailable by remember { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
-    var proDestination by rememberSaveable { mutableStateOf(ProDestination.HUB) }
     var isDeletingAccount by remember { mutableStateOf(false) }
     var editingTeam by remember { mutableStateOf<Pair<TeamAction, SavedTeam>?>(null) }
     var coverFor by remember { mutableStateOf<SavedTeam?>(null) }
@@ -331,7 +395,12 @@ fun PokeMetaApp(
     }
 
     fun requestPublish() {
-        if (isGuest) panel = Panel.PROFILE else showPublishDialog = true
+        if (isGuest) {
+            panel = null
+            viewModel.selectTab(NavTab.PROFILE)
+        } else {
+            showPublishDialog = true
+        }
     }
 
     fun openTeam(team: SavedTeam, analyze: Boolean = false) {
@@ -474,10 +543,16 @@ fun PokeMetaApp(
                             onOpenAiTeamBuilder = { shortcut(Shortcut.AI) },
                             onOpenPublishTeam = if (hasFirebase) ::requestPublish else null,
                             onDismissAiStrategy = { viewModel.dismissAiStrategyBanner() },
-                            onRefreshChampionsRegulation = { viewModel.refreshChampionsRegulation() }
+                            onRefreshChampionsRegulation = { viewModel.refreshChampionsRegulation() },
+                            onReplaceMemberSlot = { idx ->
+                                replaceSlotIndex = idx
+                                showPokedexPicker = true
+                            },
+                            onAdaptTeamToFormat = { viewModel.adaptCurrentTeamToActiveRegulation() },
+                            onSelectRegulation = { viewModel.selectRegulation(it) }
                         )
 
-                        NavTab.AFFINITIES, NavTab.SPEED, NavTab.THREATS, NavTab.RECOMMENDATIONS -> {
+                        NavTab.AFFINITIES, NavTab.SPEED, NavTab.THREATS, NavTab.RECOMMENDATIONS, NavTab.AI_COACH -> {
                             val tabs = analysisTabs.keys.toList()
                             val initialPage = tabs.indexOf(state.activeTab).coerceAtLeast(0)
                             val pagerState = rememberPagerState(
@@ -520,14 +595,7 @@ fun PokeMetaApp(
                                         state = state,
                                         onSelectType = viewModel::selectAffinityType,
                                         onToggleTera = viewModel::toggleSimulateTera,
-                                        onToggleMega = viewModel::toggleSimulateMega,
-                                        onOpenProDestination = { dest ->
-                                            val mod = dest.module
-                                            proDestination = if (mod != null && !state.entitlement.hasAccess(mod)) {
-                                                ProDestination.SUBSCRIPTION
-                                            } else dest
-                                            panel = Panel.PRO_HUB
-                                        }
+                                        onToggleMega = viewModel::toggleSimulateMega
                                     )
 
                                     NavTab.SPEED -> SpeedTiersScreen(
@@ -551,21 +619,68 @@ fun PokeMetaApp(
                                         onApplyReplacement = viewModel::applyReplacement
                                     )
 
+                                    NavTab.AI_COACH -> AiCoachScreen(
+                                        state = state,
+                                        cloudAvailable = hasFirebase,
+                                        onNavigate = viewModel::selectTab,
+                                        onTrain = { editSection = 1; editingMember = it },
+                                        onRunAudit = {
+                                            if (hasFirebase) viewModel.runAiStrategicAudit() else showAiUnavailable = true
+                                        },
+                                        onOpenAiTeamBuilder = { shortcut(Shortcut.AI) }
+                                    )
+
                                     else -> Unit
                                 }
                             }
                         }
 
-                        NavTab.AI_COACH -> AiCoachScreen(
-                            state = state,
-                            cloudAvailable = hasFirebase,
-                            onNavigate = viewModel::selectTab,
-                            onTrain = { editSection = 1; editingMember = it },
-                            onRunAudit = {
-                                if (hasFirebase) viewModel.runAiStrategicAudit() else showAiUnavailable = true
-                            },
-                            onOpenAiTeamBuilder = { shortcut(Shortcut.AI) }
-                        )
+                        NavTab.PROFILE -> {
+                            if (!hasFirebase) {
+                                Text(
+                                    "Le profil et le partage public nécessitent une configuration Firebase.",
+                                    Modifier.padding(24.dp),
+                                    color = colors.textPrimary
+                                )
+                            } else if (isGuest || profileState == null || feedState == null) {
+                                GuestAccountPromptCard(title = "Profil Dresseur")
+                            } else {
+                                ProfileScreen(
+                                    profileState = profileState,
+                                    feedState = feedState,
+                                    likedPostIds = likedPostIds,
+                                    currentUserId = currentUser.uid,
+                                    userEmail = currentUser.email,
+                                    pokedexIndex = state.pokedexIndex,
+                                    spriteMode = state.spriteMode,
+                                    isSavingProfile = isSavingProfile,
+                                    canPublishActiveTeam = state.members.isNotEmpty(),
+                                    onSaveProfile = { name, title, bio, avType, avId, avUrl, format, bType, bId, bUrl, onDone ->
+                                        communityViewModel.saveProfile(
+                                            displayName = name,
+                                            trainerTitle = title,
+                                            bio = bio,
+                                            avatarType = avType,
+                                            avatarId = avId,
+                                            avatarUrl = avUrl,
+                                            favoriteFormat = format,
+                                            bannerType = bType,
+                                            bannerId = bId,
+                                            bannerUrl = bUrl,
+                                            onComplete = onDone
+                                        )
+                                    },
+                                    onOpenPublishSheet = { showPublishDialog = true },
+                                    onToggleLike = communityViewModel::toggleLike,
+                                    onOpenComments = communityViewModel::openCommentsFor,
+                                    onImportTeam = ::openPost,
+                                    onDeletePost = communityViewModel::deletePost,
+                                    onSignOut = {
+                                        coroutineScope.launch { signOutUser(context) }
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -576,8 +691,7 @@ fun PokeMetaApp(
         }
     }
 
-    if (panel == Panel.COMMUNITY || panel == Panel.PROFILE) {
-        val isProfilePanel = panel == Panel.PROFILE
+    if (panel == Panel.COMMUNITY) {
         BackHandler { panel = null }
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -609,24 +723,17 @@ fun PokeMetaApp(
                     },
                     title = {
                         Text(
-                            text = if (isProfilePanel) "Profil Dresseur" else "Communauté",
+                            text = "Communauté",
                             style = MaterialTheme.typography.titleLarge
                         )
                     },
                     actions = {
-                        if (isProfilePanel) {
+                        if (hasFirebase) {
                             IconButton(
-                                onClick = { panel = Panel.COMMUNITY },
-                                modifier = Modifier.testTag("btn_switch_to_community")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Forum,
-                                    contentDescription = "Fil communautaire"
-                                )
-                            }
-                        } else if (hasFirebase) {
-                            IconButton(
-                                onClick = { panel = Panel.PROFILE },
+                                onClick = {
+                                    panel = null
+                                    viewModel.selectTab(NavTab.PROFILE)
+                                },
                                 modifier = Modifier.testTag("btn_switch_to_profile")
                             ) {
                                 Icon(
@@ -646,84 +753,29 @@ fun PokeMetaApp(
                         .widthIn(max = 760.dp)
                         .fillMaxWidth()
                 ) {
-                    if (!isProfilePanel) {
-                        if (isGuest || feedState == null) {
-                            GuestAccountPromptCard(title = "Communauté")
-                        } else {
-                            CommunityFeedScreen(
-                                feedState = feedState,
-                                likedPostIds = likedPostIds,
-                                currentUserId = currentUser.uid,
-                                canPublishActiveTeam = state.members.isNotEmpty(),
-                                spriteMode = state.spriteMode,
-                                onOpenPublishSheet = { showPublishDialog = true },
-                                onToggleLike = communityViewModel::toggleLike,
-                                onOpenComments = communityViewModel::openCommentsFor,
-                                onImportTeam = ::openPost,
-                                onDeletePost = communityViewModel::deletePost,
-                                onReportPost = communityViewModel::reportPost,
-                                onBlockUser = communityViewModel::blockUser
-                            )
-                        }
+                    if (isGuest || feedState == null) {
+                        GuestAccountPromptCard(title = "Communauté")
                     } else {
-                        if (!hasFirebase) {
-                            Text(
-                                "Le partage public nécessite une configuration Firebase.",
-                                Modifier.padding(24.dp),
-                                color = colors.textPrimary
-                            )
-                        } else if (isGuest || profileState == null || feedState == null) {
-                            GuestAccountPromptCard(title = "Profil Dresseur")
-                        } else {
-                            ProfileScreen(
-                                profileState = profileState,
-                                feedState = feedState,
-                                likedPostIds = likedPostIds,
-                                currentUserId = currentUser.uid,
-                                userEmail = currentUser.email,
-                                pokedexIndex = state.pokedexIndex,
-                                spriteMode = state.spriteMode,
-                                isSavingProfile = isSavingProfile,
-                                canPublishActiveTeam = state.members.isNotEmpty(),
-                                onSaveProfile = { name, title, bio, avType, avId, avUrl, format, bType, bId, bUrl, onDone ->
-                                    communityViewModel.saveProfile(
-                                        displayName = name,
-                                        trainerTitle = title,
-                                        bio = bio,
-                                        avatarType = avType,
-                                        avatarId = avId,
-                                        avatarUrl = avUrl,
-                                        favoriteFormat = format,
-                                        bannerType = bType,
-                                        bannerId = bId,
-                                        bannerUrl = bUrl,
-                                        onComplete = onDone
-                                    )
-                                },
-                                onOpenPublishSheet = { showPublishDialog = true },
-                                onToggleLike = communityViewModel::toggleLike,
-                                onOpenComments = communityViewModel::openCommentsFor,
-                                onImportTeam = ::openPost,
-                                onDeletePost = communityViewModel::deletePost,
-                                onSignOut = {
-                                    coroutineScope.launch { signOutUser(context) }
-                                }
-                            )
-                        }
+                        CommunityFeedScreen(
+                            feedState = feedState,
+                            likedPostIds = likedPostIds,
+                            currentUserId = currentUser.uid,
+                            canPublishActiveTeam = state.members.isNotEmpty(),
+                            spriteMode = state.spriteMode,
+                            onOpenPublishSheet = { showPublishDialog = true },
+                            onToggleLike = communityViewModel::toggleLike,
+                            onOpenComments = communityViewModel::openCommentsFor,
+                            onImportTeam = ::openPost,
+                            onDeletePost = communityViewModel::deletePost,
+                            onReportPost = communityViewModel::reportPost,
+                            onBlockUser = communityViewModel::blockUser
+                        )
                     }
                 }
             }
         }
-    } else if (panel == Panel.PRO_HUB || panel == Panel.LEGAL) {
-        val isLegal = panel == Panel.LEGAL
-        BackHandler {
-            if (!isLegal && proDestination != ProDestination.HUB) {
-                proDestination = ProDestination.HUB
-            } else {
-                panel = null
-                proDestination = ProDestination.HUB
-            }
-        }
+    } else if (panel == Panel.LEGAL) {
+        BackHandler { panel = null }
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = colors.canvasBg
@@ -743,15 +795,8 @@ fun PokeMetaApp(
                     ),
                     navigationIcon = {
                         IconButton(
-                            onClick = {
-                                if (!isLegal && proDestination != ProDestination.HUB) {
-                                    proDestination = ProDestination.HUB
-                                } else {
-                                    panel = null
-                                    proDestination = ProDestination.HUB
-                                }
-                            },
-                            modifier = Modifier.testTag("btn_close_pro_panel")
+                            onClick = { panel = null },
+                            modifier = Modifier.testTag("btn_close_legal_panel")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -761,7 +806,7 @@ fun PokeMetaApp(
                     },
                     title = {
                         Text(
-                            text = if (isLegal) "Mentions légales & données" else proDestination.titleFr,
+                            text = "Mentions légales & données",
                             style = MaterialTheme.typography.titleLarge
                         )
                     }
@@ -775,142 +820,28 @@ fun PokeMetaApp(
                         .widthIn(max = 760.dp)
                         .fillMaxWidth()
                 ) {
-                    if (isLegal) {
-                        LegalAndCreditsScreen(
-                            isSignedIn = currentUser != null,
-                            isDeletingAccount = isDeletingAccount,
-                            onExportPersonalDataJson = viewModel::exportPersonalDataJson,
-                            onDeleteAccount = {
-                                if (currentUser == null || isDeletingAccount) return@LegalAndCreditsScreen
-                                coroutineScope.launch {
-                                    isDeletingAccount = true
-                                    cloudSyncRepository?.deleteAllPrivateUserData()
-                                    val authDeleteOk = runCatching {
-                                        currentUser.delete().await()
-                                    }.isSuccess
-                                    if (!authDeleteOk) {
-                                        signOutUser(context)
-                                    }
-                                    isDeletingAccount = false
-                                    panel = null
-                                    viewModel.showFeedback("Données cloud supprimées et session fermée.")
+                    LegalAndCreditsScreen(
+                        isSignedIn = currentUser != null,
+                        isDeletingAccount = isDeletingAccount,
+                        onExportPersonalDataJson = viewModel::exportPersonalDataJson,
+                        onDeleteAccount = {
+                            if (currentUser == null || isDeletingAccount) return@LegalAndCreditsScreen
+                            coroutineScope.launch {
+                                isDeletingAccount = true
+                                cloudSyncRepository?.deleteAllPrivateUserData()
+                                val authDeleteOk = runCatching {
+                                    currentUser.delete().await()
+                                }.isSuccess
+                                if (!authDeleteOk) {
+                                    signOutUser(context)
                                 }
-                            },
-                            onFeedback = viewModel::showFeedback
-                        )
-                    } else {
-                        val mod = proDestination.module
-                        val effectiveDest = if (mod != null && !state.entitlement.hasAccess(mod)) {
-                            ProDestination.SUBSCRIPTION
-                        } else proDestination
-                        when (effectiveDest) {
-                            ProDestination.HUB -> ProHubScreen(
-                                state = state,
-                                onNavigate = { dest ->
-                                    val targetMod = dest.module
-                                    proDestination = if (targetMod != null && !state.entitlement.hasAccess(targetMod)) {
-                                        ProDestination.SUBSCRIPTION
-                                    } else dest
-                                },
-                                onOpenAiCoach = {
-                                    panel = null
-                                    viewModel.selectTab(NavTab.AI_COACH)
-                                },
-                                onOpenPreferences = { panel = Panel.PREFERENCES }
-                            )
-
-                            ProDestination.SUBSCRIPTION -> ProSubscriptionScreen(
-                                state = state,
-                                onSelectPlan = viewModel::selectBillingPlan,
-                                onSubscribe = viewModel::launchProSubscription,
-                                onRestore = viewModel::restoreProPurchases,
-                                onOpenDevToggleInfo = { panel = Panel.PREFERENCES }
-                            )
-
-                            ProDestination.SMART_OPTIMIZER -> SmartOptimizerScreen(
-                                state = state,
-                                onApplyProposal = { proposal ->
-                                    viewModel.applySmartOptimizerProposal(proposal)
-                                    panel = null
-                                    viewModel.selectTab(NavTab.TEAM)
-                                },
-                                onBackToTeam = {
-                                    panel = null
-                                    viewModel.selectTab(NavTab.TEAM)
-                                }
-                            )
-
-                            ProDestination.META_INTELLIGENCE -> MetaIntelligenceScreen(
-                                state = state,
-                                onSelectRegulation = viewModel::selectRegulation,
-                                onRefreshMeta = { viewModel.refreshMetaStats(forceRefresh = true) }
-                            )
-
-                            ProDestination.MATCHUP_LAB -> MatchupLabScreen(state = state)
-
-                            ProDestination.ADVANCED_ANALYTICS -> AdvancedAnalyticsScreen(state = state)
-
-                            ProDestination.TOURNAMENT_MODE -> TournamentModeScreen(
-                                state = state,
-                                dossiers = state.tournamentDossiers,
-                                onCreateDossier = viewModel::createTournamentDossier,
-                                onUpdateDossier = viewModel::updateTournamentDossier,
-                                onDeleteDossier = viewModel::deleteTournamentDossier
-                            )
-
-                            ProDestination.TEAM_EVOLUTION -> TeamEvolutionScreen(
-                                state = state,
-                                onSaveSnapshotNow = viewModel::saveEvolutionSnapshot,
-                                onToggleFavorite = viewModel::toggleVersionFavorite,
-                                onEditVersionMeta = viewModel::updateVersionMeta,
-                                onRestoreVersion = { vid ->
-                                    viewModel.restoreVersion(vid)
-                                    panel = null
-                                    viewModel.selectTab(NavTab.TEAM)
-                                }
-                            )
-
-                            ProDestination.CLOUD_SYNC -> CloudSyncScreen(
-                                state = state,
-                                isSignedIn = currentUser != null && cloudSyncRepository != null,
-                                syncSummary = state.cloudSyncSummary,
-                                onSyncNow = {
-                                    val repo = cloudSyncRepository ?: return@CloudSyncScreen
-                                    coroutineScope.launch {
-                                        viewModel.setCloudSyncSummary(state.cloudSyncSummary.copy(isSyncing = true))
-                                        val res = repo.syncWorkspace(
-                                            localTeams = state.savedTeams,
-                                            localDossiers = state.tournamentDossiers,
-                                            proThemeName = state.display.proTheme.name,
-                                            appearanceName = state.display.appearance.name,
-                                            defaultFormatId = state.display.defaultFormatId
-                                        )
-                                        res.onSuccess { (teams, dossiers, summary) ->
-                                            viewModel.applySyncedWorkspace(teams, dossiers, summary)
-                                        }.onFailure { err ->
-                                            viewModel.setCloudSyncSummary(
-                                                state.cloudSyncSummary.copy(
-                                                    isSyncing = false,
-                                                    statusMessageFr = "Erreur de synchronisation : ${err.localizedMessage ?: "vérifiez votre connexion."}"
-                                                )
-                                            )
-                                        }
-                                    }
-                                },
-                                onResolveConflict = { conflict, choice ->
-                                    val repo = cloudSyncRepository ?: return@CloudSyncScreen
-                                    coroutineScope.launch {
-                                        repo.resolveConflict(conflict, choice).onSuccess { resolved ->
-                                            viewModel.applyResolvedConflictTeams(conflict.teamId, resolved)
-                                        }.onFailure {
-                                            viewModel.showFeedback("Impossible de résoudre ce conflit.")
-                                        }
-                                    }
-                                },
-                                onOpenSignInInfo = { panel = Panel.PROFILE }
-                            )
-                        }
-                    }
+                                isDeletingAccount = false
+                                panel = null
+                                viewModel.showFeedback("Données cloud supprimées et session fermée.")
+                            }
+                        },
+                        onFeedback = viewModel::showFeedback
+                    )
                 }
             }
         }
@@ -939,15 +870,11 @@ fun PokeMetaApp(
                         configure = viewModel::configure,
                         onShiny = viewModel::toggleShiny,
                         onMode = viewModel::setSpriteMode,
-                        onProfile = if (hasFirebase) ({ panel = Panel.PROFILE }) else null,
-                        onOpenProHub = {
-                            proDestination = ProDestination.HUB
-                            panel = Panel.PRO_HUB
-                        },
-                        onOpenLegal = { panel = Panel.LEGAL },
-                        onSelectProTheme = viewModel::selectProTheme,
-                        onToggleDevPro = viewModel::setDevProOverride,
-                        onToggleFeatureFlag = viewModel::toggleProFeatureFlag
+                        onProfile = if (hasFirebase) ({
+                            panel = null
+                            viewModel.selectTab(NavTab.PROFILE)
+                        }) else null,
+                        onOpenLegal = { panel = Panel.LEGAL }
                     )
                     Panel.RULES -> RegulationOptions(
                         state, viewModel::refreshChampionsRegulation,
@@ -957,7 +884,7 @@ fun PokeMetaApp(
                     Panel.LIBRARY, Panel.TEMPLATES -> TeamLibraryPanel(
                         library, state, current == Panel.TEMPLATES, ::teamAction
                     )
-                    Panel.COMMUNITY, Panel.PROFILE, Panel.PRO_HUB, Panel.LEGAL -> Unit
+                    Panel.COMMUNITY, Panel.PROFILE, Panel.LEGAL -> Unit
                 }
             }
         }
@@ -1121,7 +1048,7 @@ fun PokeMetaApp(
                 viewModel.clearAiTeamGenState()
             },
             onGenerate = { prompt ->
-                if (hasFirebase) replaceEditor { viewModel.generateTeamWithAi(prompt) }
+                if (hasFirebase) viewModel.generateTeamWithAi(prompt)
                 else showAiUnavailable = true
             }
         )

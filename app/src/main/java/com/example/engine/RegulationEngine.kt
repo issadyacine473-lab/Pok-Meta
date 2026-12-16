@@ -1,5 +1,6 @@
 package com.example.engine
 
+import com.example.data.MetaDataset
 import com.example.data.MoveCatalog
 import com.example.data.PokemonDatabase
 import com.example.data.RegulationRuleset
@@ -7,8 +8,10 @@ import com.example.data.RegulationsCatalog
 import com.example.model.PokedexIndexEntry
 import com.example.model.PokemonSpecies
 import com.example.model.SpeciesCategory
+import com.example.model.StatSpread
 import com.example.model.TeamMember
 import com.example.utils.SpriteResolver
+import java.util.UUID
 
 enum class LegalityStatus(val labelFr: String) {
     LEGAL("Légal"),
@@ -49,7 +52,8 @@ data class TeamValidationReport(
     val maxRestricted: Int,
     val slotStatuses: Map<String, PokemonLegalityResult>,
     val issues: List<SlotValidationIssue>,
-    val summaryFr: String
+    val summaryFr: String,
+    val compatibleRegulationIds: List<String> = emptyList()
 ) {
     val errorCount: Int get() = issues.count { it.severity == IssueSeverity.ERROR }
     val unverifiedCount: Int get() = issues.count { it.severity == IssueSeverity.UNVERIFIED }
@@ -143,6 +147,9 @@ object RegulationEngine {
             if (!reg.allowMega) {
                 return LegalityStatus.OUT_OF_FORMAT to "Méga-Évolutions désactivées en ${reg.shortName}."
             }
+            if (reg.allowedSpecies.isNotEmpty() && normSlug !in reg.allowedSpecies) {
+                return LegalityStatus.OUT_OF_FORMAT to "Méga-Évolution absente du roster officiel de ${reg.shortName}."
+            }
             return LegalityStatus.LEGAL to "Méga-Évolution autorisée en ${reg.shortName}."
         }
 
@@ -173,6 +180,10 @@ object RegulationEngine {
             } else {
                 LegalityStatus.BANNED to "Légendaires Restreints interdits en ${reg.shortName}."
             }
+        }
+
+        if (reg.allowedSpecies.isNotEmpty() && normSlug !in reg.allowedSpecies) {
+            return LegalityStatus.OUT_OF_FORMAT to "Absent du roster officiel de ${reg.shortName}."
         }
 
         if (!reg.isOfficialRosterVerified) {
@@ -308,6 +319,17 @@ object RegulationEngine {
                                 pokemonNameFr = sp.nameFr,
                                 severity = IssueSeverity.ERROR,
                                 messageFr = "${sp.nameFr} ne possède aucune Méga-Évolution."
+                            )
+                        )
+                    } else if (regulation.allowedSpecies.isNotEmpty() &&
+                        megaForm.megaSlug.lowercase() !in regulation.allowedSpecies
+                    ) {
+                        issues.add(
+                            SlotValidationIssue(
+                                slotIndex = idx,
+                                pokemonNameFr = sp.nameFr,
+                                severity = IssueSeverity.ERROR,
+                                messageFr = "${megaForm.nameFr} n'est pas disponible dans le roster officiel de ${regulation.shortName}."
                             )
                         )
                     } else if (megaForm.megaStone.isNotBlank() &&
@@ -547,6 +569,12 @@ object RegulationEngine {
                 "$errorCount erreur${if (errorCount > 1) "s" else ""} · ${regulation.shortName}"
         }
 
+        val compatibleRegIds = if (status == ValidationStatus.NON_CONFORME && includeOtherFormats && members.isNotEmpty()) {
+            findCompatibleRegulations(members, regulation.id).map { it.id }
+        } else {
+            emptyList()
+        }
+
         return TeamValidationReport(
             status = status,
             isCompliant = isCompliant,
@@ -554,7 +582,197 @@ object RegulationEngine {
             maxRestricted = regulation.maxRestricted,
             slotStatuses = slotStatuses,
             issues = issues,
-            summaryFr = summary
+            summaryFr = summary,
+            compatibleRegulationIds = compatibleRegIds
         )
+    }
+
+    /**
+     * Finds preset regulations where this entire team is legal (preferring strict full compliance,
+     * falling back to formats where at least every species in the team is playable).
+     */
+    fun findCompatibleRegulations(
+        members: List<TeamMember>,
+        currentRegulationId: String,
+        allRegulations: List<RegulationRuleset> = RegulationsCatalog.ALL_PRESETS
+    ): List<RegulationRuleset> {
+        if (members.isEmpty()) return emptyList()
+        val candidates = allRegulations.filter { it.id != currentRegulationId && !it.isCustom }
+        val fullyCompliant = candidates.filter { reg ->
+            validateTeam(members, reg, includeOtherFormats = false).status == ValidationStatus.CONFORME
+        }
+        if (fullyCompliant.isNotEmpty()) return fullyCompliant
+        return candidates.filter { reg ->
+            val restricted = members.count { evaluateSpeciesStatus(it.species, reg) == LegalityStatus.RESTRICTED }
+            restricted <= reg.maxRestricted && members.all { isSpeciesPlayable(it.species, reg) }
+        }
+    }
+
+    /**
+     * Automatically adapts a non-compliant team so that every slot complies with [regulation]:
+     * - Replaces out-of-format / banned / duplicate / excess-restricted Pokémon with legal meta staples
+     *   matching role or typing when possible.
+     * - Replaces banned or duplicate items (Item Clause) and disables disallowed Tera / Mega toggles.
+     * - Normalizes level and EV / SP budgets.
+     */
+    fun adaptTeamToRegulation(
+        members: List<TeamMember>,
+        regulation: RegulationRuleset
+    ): Pair<List<TeamMember>, List<String>> {
+        if (members.isEmpty()) return emptyList<TeamMember>() to emptyList()
+
+        val legalPool = MetaDataset.legalThreatsFor(regulation)
+            .mapNotNull { entry ->
+                val sp = PokemonDatabase.findBySlug(entry.slug) ?: return@mapNotNull null
+                entry to sp
+            }
+        val fallbackItems = listOf(
+            "Leftovers", "Sitrus Berry", "Focus Sash", "Life Orb", "Assault Vest",
+            "Choice Scarf", "Covert Cloak", "Safety Goggles", "Rocky Helmet", "Heavy-Duty Boots"
+        )
+
+        val usedSpecies = mutableSetOf<String>()
+        val usedItems = mutableSetOf<String>()
+        var restrictedUsed = 0
+        val changes = mutableListOf<String>()
+        val adapted = mutableListOf<TeamMember>()
+
+        // Reserve already-legal unique species so replacements never collide with kept teammates
+        val keptSpeciesKeys = members.mapNotNull { m ->
+            val st = evaluateSpeciesStatus(m.species, regulation)
+            if (st == LegalityStatus.LEGAL || st == LegalityStatus.RESTRICTED) m.species.baseSpeciesKey else null
+        }.toMutableSet()
+
+        fun pickLegalItem(preferred: String, species: PokemonSpecies, allowMega: Boolean): String {
+            fun isItemOk(itemName: String): Boolean {
+                val slug = SpriteResolver.normalizeItemSlug(itemName)
+                if (slug.isBlank()) return true
+                if (slug in regulation.bannedItems) return false
+                if (regulation.itemClause && slug in usedItems) return false
+                if (slug in RegulationsCatalog.MEGA_STONES) {
+                    if (!allowMega) return false
+                    val mega = species.megaForm ?: return false
+                    if (regulation.allowedSpecies.isNotEmpty() && mega.megaSlug !in regulation.allowedSpecies) return false
+                    if (SpriteResolver.normalizeItemSlug(mega.megaStone) != slug) return false
+                }
+                return true
+            }
+            if (preferred.isNotBlank() && isItemOk(preferred)) {
+                usedItems.add(SpriteResolver.normalizeItemSlug(preferred))
+                return preferred
+            }
+            val candidate = fallbackItems.firstOrNull { isItemOk(it) } ?: ""
+            if (candidate.isNotBlank()) usedItems.add(SpriteResolver.normalizeItemSlug(candidate))
+            return candidate
+        }
+
+        for (member in members) {
+            val st = evaluateSpeciesStatus(member.species, regulation)
+            val speciesDup = regulation.speciesClause && member.species.baseSpeciesKey in usedSpecies
+            val restrictedOverflow = st == LegalityStatus.RESTRICTED && restrictedUsed >= regulation.maxRestricted
+            val needsSpeciesSwap = (st != LegalityStatus.LEGAL && st != LegalityStatus.RESTRICTED) ||
+                speciesDup || restrictedOverflow
+
+            if (needsSpeciesSwap) {
+                val origMeta = MetaDataset.ALL_META_ENTRIES.firstOrNull { it.slug == member.species.slug }
+                val origTypes = member.species.types.toSet()
+                val replacement = legalPool
+                    .filter { (_, sp) ->
+                        val candStatus = evaluateSpeciesStatus(sp, regulation)
+                        val fitsSpecies = !regulation.speciesClause ||
+                            (sp.baseSpeciesKey !in usedSpecies && sp.baseSpeciesKey !in keptSpeciesKeys)
+                        val fitsRestricted = candStatus != LegalityStatus.RESTRICTED || restrictedUsed < regulation.maxRestricted
+                        (candStatus == LegalityStatus.LEGAL || candStatus == LegalityStatus.RESTRICTED) &&
+                            fitsSpecies && fitsRestricted
+                    }
+                    .maxByOrNull { (entry, sp) ->
+                        var score = entry.usagePercent
+                        if (origMeta != null && entry.archetype == origMeta.archetype) score += 25.0
+                        if (sp.types.any { it in origTypes }) score += 12.0
+                        score
+                    }
+                    ?: legalPool.firstOrNull { (_, sp) ->
+                        val candStatus = evaluateSpeciesStatus(sp, regulation)
+                        val fitsSpecies = !regulation.speciesClause || sp.baseSpeciesKey !in usedSpecies
+                        val fitsRestricted = candStatus != LegalityStatus.RESTRICTED || restrictedUsed < regulation.maxRestricted
+                        (candStatus == LegalityStatus.LEGAL || candStatus == LegalityStatus.RESTRICTED) &&
+                            fitsSpecies && fitsRestricted
+                    }
+
+                if (replacement != null) {
+                    val (entry, sp) = replacement
+                    usedSpecies.add(sp.baseSpeciesKey)
+                    keptSpeciesKeys.add(sp.baseSpeciesKey)
+                    if (evaluateSpeciesStatus(sp, regulation) == LegalityStatus.RESTRICTED) restrictedUsed++
+                    val item = pickLegalItem(entry.item, sp, regulation.allowMega)
+                    val legalMega = regulation.allowMega && sp.megaForm != null &&
+                        SpriteResolver.normalizeItemSlug(sp.megaForm.megaStone) == SpriteResolver.normalizeItemSlug(item) &&
+                        (regulation.allowedSpecies.isEmpty() || sp.megaForm.megaSlug in regulation.allowedSpecies)
+                    val cleanEvs = entry.evs
+                    val cleanSp = if (regulation.useStatPoints) cleanEvs.toChampionsSp() else null
+                    adapted.add(
+                        TeamMember(
+                            uid = member.uid.ifBlank { UUID.randomUUID().toString() },
+                            species = sp,
+                            item = item,
+                            ability = entry.ability.ifBlank { sp.abilities.firstOrNull().orEmpty() },
+                            level = regulation.defaultLevel,
+                            teraType = entry.teraType,
+                            nature = entry.nature,
+                            evs = cleanEvs,
+                            ivs = StatSpread.PERFECT_IVS,
+                            spSpread = cleanSp,
+                            moves = entry.moves.take(4),
+                            simulateTera = false,
+                            simulateMega = legalMega
+                        )
+                    )
+                    changes.add("${member.species.nameFr} → ${sp.nameFr}")
+                }
+            } else {
+                usedSpecies.add(member.species.baseSpeciesKey)
+                if (st == LegalityStatus.RESTRICTED) restrictedUsed++
+                val cleanItem = pickLegalItem(member.item, member.species, regulation.allowMega)
+                if (SpriteResolver.normalizeItemSlug(cleanItem) != SpriteResolver.normalizeItemSlug(member.item)) {
+                    val oldFr = PokemonDatabase.translateItemToFr(member.item).ifBlank { "Sans objet" }
+                    val newFr = PokemonDatabase.translateItemToFr(cleanItem).ifBlank { "Sans objet" }
+                    changes.add("${member.species.nameFr} ($oldFr → $newFr)")
+                }
+                val legalMega = regulation.allowMega && member.simulateMega && member.activeMegaForm != null &&
+                    (regulation.allowedSpecies.isEmpty() || member.activeMegaForm!!.megaSlug in regulation.allowedSpecies)
+                val fixedSp = if (regulation.useStatPoints) {
+                    val cur = member.effectiveSpSpread
+                    if (cur.total > regulation.maxTotalSp || cur.valuesList().any { it < 0 || it > regulation.maxSingleSp }) {
+                        member.evs.toChampionsSp()
+                    } else cur
+                } else member.spSpread
+                val fixedEvs = if (!regulation.useStatPoints &&
+                    (member.evs.total > 510 || member.evs.valuesList().any { it < 0 || it > 252 })
+                ) {
+                    StatSpread.ZERO_EVS
+                } else member.evs
+                val fixedIvs = StatSpread(
+                    hp = member.ivs.hp.coerceIn(0, 31),
+                    atk = member.ivs.atk.coerceIn(0, 31),
+                    def = member.ivs.def.coerceIn(0, 31),
+                    spa = member.ivs.spa.coerceIn(0, 31),
+                    spd = member.ivs.spd.coerceIn(0, 31),
+                    spe = member.ivs.spe.coerceIn(0, 31)
+                )
+                adapted.add(
+                    member.copy(
+                        item = cleanItem,
+                        level = regulation.defaultLevel,
+                        evs = fixedEvs,
+                        ivs = fixedIvs,
+                        spSpread = fixedSp,
+                        simulateTera = if (regulation.allowTera) member.simulateTera else false,
+                        simulateMega = legalMega
+                    )
+                )
+            }
+        }
+
+        return adapted to changes
     }
 }

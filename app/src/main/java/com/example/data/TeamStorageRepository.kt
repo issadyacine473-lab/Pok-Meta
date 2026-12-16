@@ -5,6 +5,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.*
@@ -46,9 +47,9 @@ class TeamStorageRepository(private val context: Context) {
         val DEFAULT_FORMAT = stringPreferencesKey("default_format")
         val DARK_THEME_ENABLED = booleanPreferencesKey("dark_theme_enabled")
         val PRO_THEME_ID = stringPreferencesKey("pro_theme_id_v1")
-        val DEV_PRO_OVERRIDE = booleanPreferencesKey("dev_pro_override_v1")
-        val PRO_FEATURE_FLAGS = stringPreferencesKey("pro_feature_flags_v1")
-        val DISCOVERY_WINDOW_JSON = stringPreferencesKey("discovery_window_v1")
+        val DISCOVERY_WINDOW_JSON = stringPreferencesKey("discovery_window_v2")
+        fun onboardingCompleted(uid: String) = booleanPreferencesKey("onboarding_done_v1_$uid")
+        fun onboardingStep(uid: String) = intPreferencesKey("onboarding_step_v1_$uid")
     }
 
     suspend fun loadSavedTeams(): List<SavedTeam> {
@@ -176,23 +177,19 @@ class TeamStorageRepository(private val context: Context) {
         }
     }
 
-    suspend fun loadDevProOverride(): Boolean {
+    suspend fun loadAccountOnboarding(uid: String): Pair<Boolean, Int> {
+        if (uid.isBlank()) return true to 2
         val prefs = context.pokeMetaDataStore.data.first()
-        return prefs[Keys.DEV_PRO_OVERRIDE] ?: false
+        val done = prefs[Keys.onboardingCompleted(uid)] ?: false
+        val step = (prefs[Keys.onboardingStep(uid)] ?: 0).coerceIn(0, 2)
+        return done to step
     }
 
-    suspend fun saveDevProOverride(enabled: Boolean) {
-        context.pokeMetaDataStore.edit { it[Keys.DEV_PRO_OVERRIDE] = enabled }
-    }
-
-    suspend fun loadProFeatureFlags(): Map<com.example.pro.ProModule, Boolean> {
-        val prefs = context.pokeMetaDataStore.data.first()
-        return com.example.pro.PlayBillingFacade.decodeFlags(prefs[Keys.PRO_FEATURE_FLAGS])
-    }
-
-    suspend fun saveProFeatureFlags(flags: Map<com.example.pro.ProModule, Boolean>) {
+    suspend fun saveAccountOnboarding(uid: String, completed: Boolean, step: Int) {
+        if (uid.isBlank()) return
         context.pokeMetaDataStore.edit {
-            it[Keys.PRO_FEATURE_FLAGS] = com.example.pro.PlayBillingFacade.encodeFlags(flags)
+            it[Keys.onboardingCompleted(uid)] = completed
+            it[Keys.onboardingStep(uid)] = step.coerceIn(0, 2)
         }
     }
 

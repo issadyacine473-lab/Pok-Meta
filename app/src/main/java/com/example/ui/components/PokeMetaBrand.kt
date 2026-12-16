@@ -80,17 +80,23 @@ internal fun PokeMetaBrand(
 
 @Composable
 internal fun StackedLogo(style: LogoStyle, modifier: Modifier = Modifier) {
-    val background = when (style) {
-        LogoStyle.ORIGINAL -> Color(0xFFFBFAF8)
-        LogoStyle.LIME -> colorResource(R.color.pm_lime)
-        LogoStyle.SEPIA -> Color.White
+    val dark = PokeMetaTheme.colors.isDark
+    val useDarkInk = dark && style != LogoStyle.LIME
+    val background = when {
+        style == LogoStyle.LIME -> colorResource(R.color.pm_lime)
+        dark -> Color.Transparent
+        style == LogoStyle.SEPIA -> Color.White
+        else -> Color(0xFFFBFAF8)
     }
     Column(
-        modifier.background(background, BentoSubCardShape).padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)
+        modifier
+            .then(if (background != Color.Transparent) Modifier.background(background, BentoSubCardShape) else Modifier)
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Image(painterResource(style.crest), null, Modifier.fillMaxWidth().aspectRatio(836f / 1077f))
-        Wordmark(style, dark = false, modifier = Modifier.fillMaxWidth())
+        Wordmark(style, dark = useDarkInk, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -103,6 +109,12 @@ internal fun LogoPicker(current: LogoStyle, onChange: (LogoStyle) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         LogoStyle.entries.forEach { style ->
             val selected = current == style
+            val tileBg = when {
+                style == LogoStyle.LIME -> colorResource(R.color.pm_lime)
+                c.isDark -> c.surfaceCard
+                style == LogoStyle.SEPIA -> Color.White
+                else -> Color(0xFFFBFAF8)
+            }
             Column(
                 Modifier.weight(1f).clip(BentoSubCardShape)
                     .selectable(selected, role = Role.RadioButton) { onChange(style) }
@@ -112,12 +124,12 @@ internal fun LogoPicker(current: LogoStyle, onChange: (LogoStyle) -> Unit) {
                 Box(Modifier.fillMaxWidth().height(124.dp)
                     .border(if (selected) 2.dp else 1.dp,
                         if (selected) c.textPrimary else c.hairline, BentoSubCardShape)
-                    .background(if (style == LogoStyle.LIME) colorResource(R.color.pm_lime)
-                        else if (style == LogoStyle.SEPIA) Color.White else Color(0xFFFBFAF8), BentoSubCardShape),
+                    .background(tileBg, BentoSubCardShape),
                     contentAlignment = Alignment.Center) {
                     StackedLogo(style, Modifier.width(82.dp))
                     if (selected) Icon(Icons.Filled.CheckCircle, null,
-                        Modifier.align(Alignment.TopEnd).padding(6.dp).size(17.dp), tint = Color(0xFF111113))
+                        Modifier.align(Alignment.TopEnd).padding(6.dp).size(17.dp),
+                        tint = if (style == LogoStyle.LIME) Color(0xFF111113) else c.textPrimary)
                 }
                 Text(style.title, modifier = Modifier.padding(vertical = 7.dp), textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge, color = if (selected) c.textPrimary else c.textSecondary)

@@ -44,6 +44,8 @@ import com.example.data.DynamicDiscoveryEngine
 import com.example.data.RegulationsCatalog
 import com.example.data.styleLabel
 import com.example.data.TeamStorageRepository
+import com.example.engine.RegulationEngine
+import com.example.engine.ValidationStatus
 import com.example.model.*
 import com.example.ui.components.FormatLogo
 import com.example.ui.components.PokemonSprite
@@ -302,7 +304,14 @@ internal fun TeamCard(
     val style = remember(team) { team.styleLabel() }
     val score = if (team.id == state.activeTeamId && !state.isAnalyzing && !state.hasUnsavedChanges &&
         state.members.isNotEmpty()) state.analysis.scores.overall else team.savedScore
-    val format = RegulationsCatalog.findById(team.regulationId, state.customRegulation).shortName
+    val teamReg = remember(team.regulationId, team.customRules, state.customRegulation) {
+        team.customRules ?: RegulationsCatalog.findById(team.regulationId, state.customRegulation)
+    }
+    val format = teamReg.shortName
+    val isNonCompliant = remember(team.id, team.members, teamReg) {
+        team.members.isNotEmpty() &&
+            RegulationEngine.validateTeam(team.members, teamReg, includeOtherFormats = false).status == ValidationStatus.NON_CONFORME
+    }
     Box(
         Modifier.fillMaxWidth().clip(HomeCardShape).background(c.surfaceCard)
             .bounceClick(pressedScale = .98f) { onAction(TeamAction.OPEN, team) }
@@ -342,6 +351,20 @@ internal fun TeamCard(
                             FormatLogo(team.regulationId, Modifier.size(16.dp))
                             Text(if (featured) format else "$format · $style", color = if (featured) c.textPrimary else c.textSecondary,
                                 style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (isNonCompliant) {
+                            Surface(
+                                shape = PillShape,
+                                color = c.criticalSoft,
+                                modifier = Modifier.testTag("team_non_compliant_${team.id}")
+                            ) {
+                                Text(
+                                    text = "Non conforme",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = c.critical,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                         if (featured) Text(style, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
                         if (featured) {

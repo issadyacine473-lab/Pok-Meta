@@ -192,10 +192,9 @@ internal fun ProHubScreen(
         items(cards, key = { it.first.name }) { (dest, icon, subtitle) ->
             val mod = dest.module
             val unlocked = mod == null || entitlement.hasAccess(mod)
-            val flagDisabled = mod != null && !entitlement.isModuleEnabled(mod)
             ProModuleRowCard(
                 title = dest.titleFr,
-                subtitle = if (flagDisabled) "Désactivé (Préférences)" else subtitle,
+                subtitle = subtitle,
                 icon = icon,
                 unlocked = unlocked,
                 tag = "pro_hub_card_${dest.name.lowercase()}",

@@ -506,7 +506,8 @@ enum class NavTab(val labelFr: String) {
     SPEED("Speed Tiers"),
     THREATS("Menaces"),
     RECOMMENDATIONS("Conseils"),
-    AI_COACH("Audit IA")
+    AI_COACH("Coach IA"),
+    PROFILE("Profil")
 }
 
 enum class WeatherCondition(val labelFr: String) {

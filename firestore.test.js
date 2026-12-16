@@ -348,8 +348,39 @@ test("private Cloud Sync teams, tournaments, and preferences enforce strict owne
     updatedAtEpochMs: Date.now(),
     updatedAt: FieldValue.serverTimestamp(),
   };
+  // Legacy 6-field preferences document remains valid
   await assertSucceeds(aliceDb.doc("users/alice/preferences/main").set(prefPayload));
   await assertFails(bobDb.doc("users/alice/preferences/main").get());
+
+  // Extended preferences document with spriteMode + onboarding state succeeds for owner
+  const fullPrefPayload = {
+    ...prefPayload,
+    spriteMode: "HOME_3D",
+    onboardingCompleted: true,
+    onboardingStep: 2,
+  };
+  await assertSucceeds(aliceDb.doc("users/alice/preferences/main").set(fullPrefPayload));
+
+  // Reject invalid spriteMode, out-of-range onboardingStep, and cross-user writes
+  await assertFails(
+    aliceDb.doc("users/alice/preferences/main").set({
+      ...fullPrefPayload,
+      spriteMode: "INVALID_STYLE",
+    })
+  );
+  await assertFails(
+    aliceDb.doc("users/alice/preferences/main").set({
+      ...fullPrefPayload,
+      onboardingStep: 9,
+    })
+  );
+  await assertFails(
+    bobDb.doc("users/alice/preferences/main").set({
+      ...fullPrefPayload,
+      userId: "bob",
+    })
+  );
+
   await assertSucceeds(aliceDb.doc("users/alice/teams/team_1").delete());
 });
 

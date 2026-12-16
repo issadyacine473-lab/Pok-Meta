@@ -151,7 +151,7 @@ object DynamicDiscoveryEngine {
         }
 
         val additional = listOfNotNull(
-            // Champions Reg M-D (Doubles & Solo)
+            // Champions Reg M-D (Doubles & Solo) — 100% verified Pokémon Champions M-D roster
             curatedEntry(
                 id = "champ_balance_heatran",
                 name = "Champions M-D — Défensive Heatran / Drattak",
@@ -160,13 +160,13 @@ object DynamicDiscoveryEngine {
                 categoryFr = "Défensive",
                 origin = DiscoveryOrigin.POKEMETA_CURATED,
                 originDetailFr = "Core défensif Champions M-D",
-                slugs = listOf("heatran", "salamence", "incineroar", "rillaboom", "primarina", "amoonguss"),
+                slugs = listOf("heatran", "salamence", "incineroar", "rillaboom", "primarina", "farigiraf"),
                 useSp = true,
                 megaStoneBySlug = mapOf("salamence" to "Salamencite")
             ),
             curatedEntry(
                 id = "champ_offense_latios",
-                name = "Champions M-D — Offensive Latios / Dragonite",
+                name = "Champions M-D — Offensive Latios / Dracolosse",
                 regulationId = "champions_reg_md",
                 supportedRegs = setOf("champions_reg_md", "champions_reg_md_solo"),
                 categoryFr = "Offensive",
@@ -176,26 +176,52 @@ object DynamicDiscoveryEngine {
                 useSp = true
             ),
             curatedEntry(
-                id = "champ_trickroom_ursa",
-                name = "Champions M-D — Distorsion Ursaking / Chartor",
+                id = "champ_trickroom_torkoal",
+                name = "Champions M-D — Distorsion Chartor / Méga-Mysdibule",
                 regulationId = "champions_reg_md",
                 supportedRegs = setOf("champions_reg_md", "champions_reg_md_solo"),
                 categoryFr = "Distorsion",
                 origin = DiscoveryOrigin.POKEMETA_CURATED,
                 originDetailFr = "Archétype Distorsion Champions M-D",
-                slugs = listOf("ursaluna-bloodmoon", "torkoal", "farigiraf", "incineroar", "amoonguss", "primarina"),
-                useSp = true
+                slugs = listOf("torkoal", "mawile", "farigiraf", "indeedee-f", "kingambit", "incineroar"),
+                useSp = true,
+                megaStoneBySlug = mapOf("mawile" to "Mawilite")
             ),
             curatedEntry(
-                id = "champ_antimeta_gastro",
-                name = "Champions M-D — Anti-méta Tritosor / Smogogo-G",
+                id = "champ_antimeta_rotom",
+                name = "Champions M-D — Anti-méta Motisma-L / Gigansel",
                 regulationId = "champions_reg_md",
                 supportedRegs = setOf("champions_reg_md", "champions_reg_md_solo"),
                 categoryFr = "Anti-méta",
                 origin = DiscoveryOrigin.POKEMETA_CURATED,
                 originDetailFr = "Contre-méta Champions M-D",
-                slugs = listOf("gastrodon", "weezing-galar", "heatran", "latias", "scizor", "incineroar"),
-                useSp = true
+                slugs = listOf("rotom-wash", "garganacl", "heatran", "latias", "scizor", "incineroar"),
+                useSp = true,
+                megaStoneBySlug = mapOf("scizor" to "Scizorite")
+            ),
+            curatedEntry(
+                id = "champ_rain_swampert",
+                name = "Champions M-D — Pluie Pondralugon / Méga-Laggron",
+                regulationId = "champions_reg_md",
+                supportedRegs = setOf("champions_reg_md", "champions_reg_md_solo"),
+                categoryFr = "Météo",
+                origin = DiscoveryOrigin.POKEMETA_CURATED,
+                originDetailFr = "Archétype Pluie Champions M-D",
+                slugs = listOf("pelipper", "archaludon", "swampert", "gholdengo", "incineroar", "rillaboom"),
+                useSp = true,
+                megaStoneBySlug = mapOf("swampert" to "Swampertite")
+            ),
+            curatedEntry(
+                id = "champ_hyper_metagross",
+                name = "Champions M-D — Hyper Offense Farfurex / Méga-Métalosse",
+                regulationId = "champions_reg_md",
+                supportedRegs = setOf("champions_reg_md", "champions_reg_md_solo"),
+                categoryFr = "Hyper Offense",
+                origin = DiscoveryOrigin.POKEMETA_CURATED,
+                originDetailFr = "Pression rapide Champions M-D",
+                slugs = listOf("sneasler", "rillaboom", "metagross", "dragapult", "whimsicott", "primarina"),
+                useSp = true,
+                megaStoneBySlug = mapOf("metagross" to "Metagrossite")
             ),
             // VGC Reg I / Reg G / Reg H
             curatedEntry(
@@ -252,7 +278,7 @@ object DynamicDiscoveryEngine {
                 id = "vgc_regh_balance",
                 name = "VGC Reg H — Pondralugon / Bekipan",
                 regulationId = "vgc_reg_h",
-                supportedRegs = setOf("vgc_reg_h", "champions_reg_md"),
+                supportedRegs = setOf("vgc_reg_h"),
                 categoryFr = "Méta",
                 origin = DiscoveryOrigin.COMPETITIVE_TOURNAMENT,
                 originDetailFr = "Archétype Pluie VGC Reg H",

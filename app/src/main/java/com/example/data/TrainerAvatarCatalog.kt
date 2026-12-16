@@ -283,11 +283,15 @@ object TrainerAvatarCatalog {
     }
 
     /**
-     * Validates a user-provided HTTPS image/GIF URL.
+     * Validates a user-provided HTTPS image/GIF URL (automatically upgrading http:// to https://).
      * Returns the trimmed normalized URL if valid, or null otherwise.
      */
     fun validateCustomHttpsGifUrl(raw: String): String? {
-        val trimmed = raw.trim()
+        val trimmed = raw.trim().let {
+            if (it.startsWith("http://", ignoreCase = true)) "https://" + it.substring(7)
+            else if (it.startsWith("https://", ignoreCase = true)) "https://" + it.substring(8)
+            else it
+        }
         if (trimmed.length !in 12..500) return null
         if (!trimmed.startsWith("https://")) return null
         if (trimmed.any { it.isWhitespace() }) return null

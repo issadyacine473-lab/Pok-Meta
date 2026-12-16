@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +44,17 @@ import com.example.model.Appearance
 import com.example.model.DisplayOptions
 import com.example.model.NavTab
 import com.example.model.SpriteMode
-import com.example.pro.ProModule
 import com.example.ui.theme.*
 import com.example.viewmodel.AnalyzerUiState
 
-internal enum class Panel { CREATE, PREFERENCES, RULES, LIBRARY, TEMPLATES, COMMUNITY, PROFILE, PRO_HUB, LEGAL }
+internal enum class Panel { CREATE, PREFERENCES, RULES, LIBRARY, TEMPLATES, COMMUNITY, PROFILE, LEGAL }
 
-internal val analysisTabs = mapOf(
-    NavTab.AFFINITIES to "Affinités", NavTab.SPEED to "Vitesse",
-    NavTab.THREATS to "Menaces", NavTab.RECOMMENDATIONS to "Conseils"
+internal val analysisTabs = linkedMapOf(
+    NavTab.AFFINITIES to "Affinités",
+    NavTab.SPEED to "Vitesse",
+    NavTab.THREATS to "Menaces",
+    NavTab.RECOMMENDATIONS to "Conseils",
+    NavTab.AI_COACH to "Coach IA"
 )
 
 @Composable
@@ -93,16 +97,6 @@ internal fun PokeMetaHeader(
                 )
                 Icon(Icons.Default.ExpandMore, "Changer le format", Modifier.size(18.dp), tint = c.textPrimary)
             }
-            IconButton(
-                onClick = { onPanel(Panel.PRO_HUB) },
-                modifier = Modifier.testTag("header_pro_btn")
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.WorkspacePremium,
-                    contentDescription = "PokéMeta Pro",
-                    tint = c.proGold
-                )
-            }
             if (onCommunity != null) {
                 IconButton(
                     onClick = onCommunity,
@@ -116,22 +110,50 @@ internal fun PokeMetaHeader(
             }
         }
         if (!state.showWelcomeHub && state.activeTab in analysisTabs) {
-            Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 8.dp)) {
-                analysisTabs.forEach { (tab, text) ->
+            val tabEntries = remember { analysisTabs.entries.toList() }
+            val subTabListState = rememberLazyListState()
+            val selectedIndex = tabEntries.indexOfFirst { it.key == state.activeTab }
+            LaunchedEffect(selectedIndex) {
+                if (selectedIndex >= 0) {
+                    if (state.display.animations) subTabListState.animateScrollToItem(selectedIndex)
+                    else subTabListState.scrollToItem(selectedIndex)
+                }
+            }
+            LazyRow(
+                state = subTabListState,
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                items(tabEntries, key = { it.key.name }) { (tab, text) ->
                     val selected = state.activeTab == tab
                     Column(
-                        Modifier.weight(1f).selectable(selected, role = Role.Tab) { onTab(tab) }
+                        Modifier
+                            .width(IntrinsicSize.Max)
+                            .selectable(selected, role = Role.Tab) { onTab(tab) }
                             .testTag("nav_tab_${tab.name.lowercase()}"),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text, Modifier.heightIn(min = 46.dp).wrapContentHeight(),
-                            style = MaterialTheme.typography.labelLarge,
+                            text = text,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 12.dp)
+                                .wrapContentHeight(),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
                             textAlign = TextAlign.Center,
                             color = if (selected) c.textPrimary else c.textSecondary
                         )
-                        Spacer(Modifier.fillMaxWidth().height(2.dp)
-                            .background(if (selected) c.textPrimary else Color.Transparent))
+                        Spacer(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(if (selected) c.textPrimary else Color.Transparent)
+                        )
                     }
                 }
             }
@@ -175,8 +197,8 @@ internal fun PokeMetaBottomBar(
                 NavButton("Analyse", "nav_analysis", current in analysisTabs, Icons.Filled.Analytics, Icons.Outlined.Analytics) {
                     onTab(state.lastAnalysisTab)
                 }
-                NavButton("Coach IA", "nav_tab_ai_coach", current == NavTab.AI_COACH, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome) {
-                    onTab(NavTab.AI_COACH)
+                NavButton("Profil", "nav_tab_profile", current == NavTab.PROFILE, Icons.Filled.Person, Icons.Outlined.Person) {
+                    onTab(NavTab.PROFILE)
                 }
             }
         }
@@ -305,80 +327,18 @@ internal fun Preferences(
     onShiny: () -> Unit,
     onMode: (SpriteMode) -> Unit,
     onProfile: (() -> Unit)?,
-    onOpenProHub: (() -> Unit)? = null,
-    onOpenLegal: (() -> Unit)? = null,
-    onSelectProTheme: (AppThemeId) -> Unit = {},
-    onToggleDevPro: (Boolean) -> Unit = {},
-    onToggleFeatureFlag: (ProModule) -> Unit = {}
+    onOpenLegal: (() -> Unit)? = null
 ) {
     PanelColumn("Préférences") {
         val options = state.display
         val colors = PokeMetaTheme.colors
-        val isPro = state.entitlement.isPro
-        val canUseProThemes = state.entitlement.hasAccess(ProModule.CUSTOM_THEMES)
-        var showFeatureFlags by remember { mutableStateOf(false) }
-
-        if (onOpenProHub != null) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp)
-                    .clip(BentoSubCardShape)
-                    .clickable(onClick = onOpenProHub)
-                    .testTag("prefs_open_pro_hub"),
-                color = colors.surfaceCard,
-                shape = BentoSubCardShape,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.hairline)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.WorkspacePremium,
-                        contentDescription = null,
-                        tint = colors.proGold
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "PokéMeta Pro",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = if (isPro) "PRO" else "FREE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isPro) colors.electricGreenOnSoft else colors.textSecondary,
-                                modifier = Modifier
-                                    .background(
-                                        if (isPro) colors.electricGreenSoft else colors.surfaceMuted,
-                                        PillShape
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                        Text(
-                            text = state.entitlement.effectiveStatus.labelFr,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                    Icon(Icons.Default.ChevronRight, null, tint = colors.textSecondary)
-                }
-            }
-        }
 
         if (onProfile != null) Option("Mon profil", Icons.Outlined.Person, onClick = onProfile)
         Text("Apparence", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).selectableGroup()
             .background(colors.surfaceCard, PillShape).padding(4.dp)) {
             Appearance.entries.forEach { mode ->
-                val selected = mode == options.appearance && options.proTheme == AppThemeId.DEFAULT
+                val selected = mode == options.appearance
                 Box(Modifier.weight(1f).clip(PillShape).background(if (selected) colors.textPrimary else Color.Transparent)
                     .selectable(selected, role = Role.RadioButton) {
                         configure(options.copy(appearance = mode, proTheme = AppThemeId.DEFAULT))
@@ -387,74 +347,6 @@ internal fun Preferences(
                     .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                     Text(mode.title, style = MaterialTheme.typography.labelLarge,
                         color = if (selected) colors.surfaceCard else colors.textPrimary)
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Thèmes PokéMeta Pro", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
-            Text(
-                text = if (canUseProThemes) "7 thèmes débloqués" else "PRO",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textSecondary
-            )
-        }
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(AppThemeId.entries) { themeId ->
-                val preview = if (themeId == AppThemeId.DEFAULT) {
-                    if (colors.isDark) DarkPokeMetaColors else LightPokeMetaColors
-                } else {
-                    ProThemes.forThemeId(themeId)
-                }
-                val selected = options.proTheme == themeId
-                val locked = themeId.isPro && !canUseProThemes
-                Column(
-                    modifier = Modifier
-                        .width(108.dp)
-                        .clip(BentoSubCardShape)
-                        .background(preview.surfaceCard)
-                        .border(
-                            width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) preview.textPrimary else preview.hairline,
-                            shape = BentoSubCardShape
-                        )
-                        .clickable {
-                            if (locked && onOpenProHub != null) onOpenProHub()
-                            else onSelectProTheme(themeId)
-                        }
-                        .testTag("theme_swatch_${themeId.name.lowercase()}")
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(Modifier.size(12.dp).background(preview.electricGreen, CircleShape))
-                            Box(Modifier.size(12.dp).background(preview.mauve, CircleShape))
-                        }
-                        if (locked) {
-                            Icon(Icons.Outlined.Lock, "Pro", Modifier.size(14.dp), tint = preview.textMuted)
-                        } else if (selected) {
-                            Icon(Icons.Default.CheckCircle, "Actif", Modifier.size(14.dp), tint = preview.textPrimary)
-                        }
-                    }
-                    Text(
-                        text = themeId.labelFr,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = preview.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
@@ -489,43 +381,9 @@ internal fun Preferences(
             configure(options.copy(defaultFormatId = id))
         }
 
-        Spacer(Modifier.height(12.dp))
-        HorizontalDivider(color = colors.hairline)
-        Text("Mode Développeur (Test Pro)", style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-        Column(Modifier.fillMaxWidth().background(colors.surfaceCard, BentoCardShape).padding(vertical = 4.dp)) {
-            DisplaySwitch(
-                label = "Simuler PokéMeta Pro",
-                icon = Icons.Outlined.Science,
-                checked = state.entitlement.devProOverride,
-                modifier = Modifier.testTag("dev_pro_override_switch")
-            ) { onToggleDevPro(!state.entitlement.devProOverride) }
-            Text(
-                text = "Paiements réels désactivés. Basculez librement entre Free et Pro sans perte de données.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
-            )
-            Option(
-                label = if (showFeatureFlags) "Masquer les drapeaux de modules" else "Drapeaux de modules Pro",
-                icon = Icons.Outlined.Tune,
-                detail = "${state.entitlement.featureFlags.values.count { it }}/${ProModule.entries.size} modules actifs",
-                modifier = Modifier.testTag("dev_feature_flags_toggle")
-            ) { showFeatureFlags = !showFeatureFlags }
-            if (showFeatureFlags) {
-                HorizontalDivider(color = colors.hairline, modifier = Modifier.padding(horizontal = 12.dp))
-                ProModule.entries.forEach { module ->
-                    DisplaySwitch(
-                        label = module.titleFr,
-                        icon = Icons.Outlined.Extension,
-                        checked = state.entitlement.isModuleEnabled(module),
-                        modifier = Modifier.testTag("flag_${module.key}")
-                    ) { onToggleFeatureFlag(module) }
-                }
-            }
-        }
-
         if (onOpenLegal != null) {
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = colors.hairline)
             Spacer(Modifier.height(10.dp))
             Option(
                 label = "Mentions légales, crédits & confidentialité",

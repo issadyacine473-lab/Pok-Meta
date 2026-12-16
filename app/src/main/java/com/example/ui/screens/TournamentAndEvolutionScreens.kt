@@ -213,7 +213,7 @@ internal fun TournamentModeScreen(
                                 Text("${selected.eventDateLabel} · ${selected.teamName}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
                             }
                             IconButton(onClick = { onDeleteDossier(selected.id) }) {
-                                Icon(Icons.Outlined.Delete, "Supprimer le dossier", tint = c.critical)
+                                Icon(Icons.Outlined.Delete, "Supprimer le dossier", tint = c.textPrimary)
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

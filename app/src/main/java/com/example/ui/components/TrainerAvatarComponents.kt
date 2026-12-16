@@ -50,6 +50,9 @@ import com.example.data.PokemonDatabase
 import com.example.data.TrainerAvatarCatalog
 import com.example.model.PokedexIndexEntry
 import com.example.ui.theme.*
+import com.example.utils.ExternalGifResolver
+import com.example.utils.GifResolveResult
+import kotlinx.coroutines.launch
 
 /**
  * Circular Trainer, Pokémon, or Animated GIF Avatar (PDP).
@@ -69,7 +72,10 @@ fun TrainerAvatarBadge(
     val normalizedType = TrainerAvatarCatalog.normalizeAvatarType(avatarType)
     val isTrainer = normalizedType == "trainer"
     val isCustomGif = normalizedType == "custom_gif"
-    val safeUrl = TrainerAvatarCatalog.trustedAvatarUrl(normalizedType, avatarUrl)
+    val safeUrl = remember(normalizedType, avatarUrl) {
+        val normalized = if (isCustomGif) ExternalGifResolver.normalizeDirectCandidate(avatarUrl) ?: avatarUrl else avatarUrl
+        TrainerAvatarCatalog.trustedAvatarUrl(normalizedType, normalized)
+    }
 
     Box(
         modifier = modifier
@@ -145,7 +151,10 @@ fun ProfileBannerView(
     val preset = remember(bannerId) { TrainerAvatarCatalog.findBannerPreset(bannerId) }
     val gifOption = remember(bannerId) { TrainerAvatarCatalog.findGifBanner(bannerId) }
     val safeUrl = remember(normalizedType, bannerUrl) {
-        TrainerAvatarCatalog.trustedBannerUrl(normalizedType, bannerUrl)
+        val normalized = if (normalizedType == "custom_gif") {
+            ExternalGifResolver.normalizeDirectCandidate(bannerUrl) ?: bannerUrl
+        } else bannerUrl
+        TrainerAvatarCatalog.trustedBannerUrl(normalizedType, normalized)
     }
 
     val startColor = when (normalizedType) {
@@ -252,6 +261,7 @@ fun AvatarSpritePickerDialog(
     onSelectAvatar: (avatarType: String, avatarId: String, avatarUrl: String) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
+    val coroutineScope = rememberCoroutineScope()
     var selectedTab by remember {
         mutableIntStateOf(
             when (TrainerAvatarCatalog.normalizeAvatarType(currentAvatarType)) {
@@ -263,6 +273,7 @@ fun AvatarSpritePickerDialog(
     }
     var searchQuery by remember { mutableStateOf("") }
     var customGifUrl by remember { mutableStateOf("") }
+    var isResolvingCustomUrl by remember { mutableStateOf(false) }
     var customUrlError by remember { mutableStateOf<String?>(null) }
 
     val filteredTrainers = remember(searchQuery) {
@@ -423,9 +434,10 @@ fun AvatarSpritePickerDialog(
                                         customGifUrl = it
                                         customUrlError = null
                                     },
+                                    enabled = !isResolvingCustomUrl,
                                     placeholder = {
                                         Text(
-                                            "https://…/avatar.gif",
+                                            "https://tenor.com/view/… ou .gif",
                                             color = colors.textMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -447,14 +459,24 @@ fun AvatarSpritePickerDialog(
                                 )
                                 Button(
                                     onClick = {
-                                        val valid = TrainerAvatarCatalog.validateCustomHttpsGifUrl(customGifUrl)
-                                        if (valid != null) {
-                                            onSelectAvatar("custom_gif", "custom", valid)
-                                            onDismiss()
-                                        } else {
-                                            customUrlError = "Entrez une URL HTTPS valide (sans espaces)."
+                                        if (isResolvingCustomUrl) return@Button
+                                        isResolvingCustomUrl = true
+                                        customUrlError = null
+                                        coroutineScope.launch {
+                                            when (val result = ExternalGifResolver.resolve(customGifUrl)) {
+                                                is GifResolveResult.Success -> {
+                                                    isResolvingCustomUrl = false
+                                                    onSelectAvatar("custom_gif", "custom", result.directUrl)
+                                                    onDismiss()
+                                                }
+                                                is GifResolveResult.Error -> {
+                                                    isResolvingCustomUrl = false
+                                                    customUrlError = result.messageFr
+                                                }
+                                            }
                                         }
                                     },
+                                    enabled = !isResolvingCustomUrl && customGifUrl.isNotBlank(),
                                     shape = UberButtonShape,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = colors.buttonPrimaryBg,
@@ -465,7 +487,15 @@ fun AvatarSpritePickerDialog(
                                         .heightIn(min = 48.dp)
                                         .testTag("btn_apply_custom_avatar_gif")
                                 ) {
-                                    Text("Appliquer", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    if (isResolvingCustomUrl) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = colors.buttonPrimaryFg
+                                        )
+                                    } else {
+                                        Text("Appliquer", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
                                 }
                             }
                             if (customUrlError != null) {
@@ -599,6 +629,7 @@ fun BannerPickerDialog(
     onSelectBanner: (bannerType: String, bannerId: String, bannerUrl: String) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
+    val coroutineScope = rememberCoroutineScope()
     val normalizedCurrent = TrainerAvatarCatalog.normalizeBannerType(currentBannerType)
     var selectedTab by remember {
         mutableIntStateOf(if (normalizedCurrent == "preset") 0 else 1)
@@ -606,6 +637,7 @@ fun BannerPickerDialog(
     var customBannerUrl by remember {
         mutableStateOf(if (normalizedCurrent == "custom_gif") currentBannerUrl else "")
     }
+    var isResolvingBannerUrl by remember { mutableStateOf(false) }
     var customUrlError by remember { mutableStateOf<String?>(null) }
 
     Dialog(
@@ -754,9 +786,10 @@ fun BannerPickerDialog(
                                         customBannerUrl = it
                                         customUrlError = null
                                     },
+                                    enabled = !isResolvingBannerUrl,
                                     placeholder = {
                                         Text(
-                                            "https://…/banner.gif",
+                                            "https://tenor.com/view/… ou .gif",
                                             color = colors.textMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -778,14 +811,24 @@ fun BannerPickerDialog(
                                 )
                                 Button(
                                     onClick = {
-                                        val valid = TrainerAvatarCatalog.validateCustomHttpsGifUrl(customBannerUrl)
-                                        if (valid != null) {
-                                            onSelectBanner("custom_gif", "custom", valid)
-                                            onDismiss()
-                                        } else {
-                                            customUrlError = "Entrez une URL HTTPS valide (sans espaces)."
+                                        if (isResolvingBannerUrl) return@Button
+                                        isResolvingBannerUrl = true
+                                        customUrlError = null
+                                        coroutineScope.launch {
+                                            when (val result = ExternalGifResolver.resolve(customBannerUrl)) {
+                                                is GifResolveResult.Success -> {
+                                                    isResolvingBannerUrl = false
+                                                    onSelectBanner("custom_gif", "custom", result.directUrl)
+                                                    onDismiss()
+                                                }
+                                                is GifResolveResult.Error -> {
+                                                    isResolvingBannerUrl = false
+                                                    customUrlError = result.messageFr
+                                                }
+                                            }
                                         }
                                     },
+                                    enabled = !isResolvingBannerUrl && customBannerUrl.isNotBlank(),
                                     shape = UberButtonShape,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = colors.buttonPrimaryBg,
@@ -796,7 +839,15 @@ fun BannerPickerDialog(
                                         .heightIn(min = 48.dp)
                                         .testTag("btn_apply_custom_banner_url")
                                 ) {
-                                    Text("Appliquer", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    if (isResolvingBannerUrl) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = colors.buttonPrimaryFg
+                                        )
+                                    } else {
+                                        Text("Appliquer", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
                                 }
                             }
                             if (customUrlError != null) {

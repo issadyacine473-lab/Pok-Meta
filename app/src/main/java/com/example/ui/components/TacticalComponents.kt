@@ -512,8 +512,8 @@ fun LegalityBadge(
     val (bg, fg) = when (status) {
         LegalityStatus.LEGAL -> colors.surfaceElevated to colors.textPrimary
         LegalityStatus.RESTRICTED -> colors.surfaceElevated to colors.textPrimary
-        LegalityStatus.BANNED -> colors.criticalSoft to colors.critical
-        else -> colors.watchSoft to colors.watch
+        LegalityStatus.BANNED, LegalityStatus.OUT_OF_FORMAT -> colors.criticalSoft to colors.critical
+        LegalityStatus.UNVERIFIED -> colors.watchSoft to colors.watch
     }
     val text = if (status == LegalityStatus.RESTRICTED && restrictedCounter != null) {
         "Restreint $restrictedCounter"

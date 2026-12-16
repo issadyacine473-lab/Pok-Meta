@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.example.data.RegulationsCatalog
 import com.example.engine.*
 import com.example.model.*
 import com.example.ui.components.*
@@ -64,7 +66,10 @@ fun TeamScreen(
     onOpenPublishTeam: (() -> Unit)?,
     onDismissAiStrategy: () -> Unit,
     onRefreshChampionsRegulation: () -> Unit,
-    onOpenHistory: () -> Unit = {}
+    onOpenHistory: () -> Unit = {},
+    onReplaceMemberSlot: (Int) -> Unit = {},
+    onAdaptTeamToFormat: () -> Unit = {},
+    onSelectRegulation: (String) -> Unit = {}
 ) {
     val colors = PokeMetaTheme.colors
     var showIssuesDetail by rememberSaveable { mutableStateOf(false) }
@@ -128,6 +133,113 @@ fun TeamScreen(
                 if (list.firstVisibleItemIndex > 0) scope.launch { list.scrollToItem(1) }
             }
         }
+        if (validation.status == ValidationStatus.NON_CONFORME) {
+            item("non_compliant_alert") {
+                val bestCompatible = validation.compatibleRegulationIds.firstOrNull()?.let { id ->
+                    RegulationsCatalog.findById(id, state.customRegulation)
+                }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .testTag("compliance_banner"),
+                    shape = BentoSubCardShape,
+                    color = colors.surfaceCard,
+                    border = BorderStroke(1.dp, colors.critical.copy(alpha = 0.4f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ErrorOutline,
+                                contentDescription = validation.summaryFr,
+                                tint = colors.critical,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Équipe non conforme · ${rules.shortName}",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${validation.errorCount} problème${if (validation.errorCount > 1) "s" else ""} détecté${if (validation.errorCount > 1) "s" else ""} · Touche une ligne pour corriger",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
+                        HorizontalDivider(color = colors.hairline)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            validation.issues.filter { it.severity == IssueSeverity.ERROR }.forEach { issue ->
+                                val targetMember = state.members.getOrNull(issue.slotIndex)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(SoftChipShape)
+                                        .then(
+                                            if (targetMember != null) {
+                                                Modifier.clickable {
+                                                    selected = targetMember.uid
+                                                    section = 0
+                                                }
+                                            } else Modifier
+                                        )
+                                        .heightIn(min = 48.dp)
+                                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Cancel,
+                                        contentDescription = null,
+                                        tint = colors.critical,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = issue.messageFr,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (targetMember != null) {
+                                        Icon(
+                                            imageVector = Icons.Default.ChevronRight,
+                                            contentDescription = "Voir ${targetMember.species.nameFr}",
+                                            tint = colors.textSecondary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            UberPrimaryButton(
+                                text = "Adapter l'équipe à ${rules.shortName}",
+                                onClick = onAdaptTeamToFormat,
+                                modifier = Modifier.fillMaxWidth().testTag("btn_adapt_team_format"),
+                                leadingIcon = Icons.Default.AutoFixHigh
+                            )
+                            if (bestCompatible != null) {
+                                UberSecondaryButton(
+                                    text = "Passer en ${bestCompatible.shortName}",
+                                    onClick = { onSelectRegulation(bestCompatible.id) },
+                                    modifier = Modifier.fillMaxWidth().testTag("btn_switch_compatible_format")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item("team_detail") {
             Box(Modifier.padding(horizontal = 16.dp)) {
                 if (member == null) {
@@ -146,12 +258,17 @@ fun TeamScreen(
                                 onEdit = { onEditMember(current, section) },
                                 onShiny = { onUpdate(current.copy(isShiny = !current.isShiny)) },
                                 onLock = { onToggleLock(current.uid) }, onRemove = { removing = current },
-                                onTera = { onToggleTera(current.uid) }, onMega = { onToggleMega(current.uid) })
+                                onTera = { onToggleTera(current.uid) }, onMega = { onToggleMega(current.uid) },
+                                onReplaceSpecies = {
+                                    val idx = state.members.indexOfFirst { it.uid == current.uid }
+                                    if (idx >= 0) onReplaceMemberSlot(idx)
+                                })
                         }
                     }
                 }
             }
         }
+        if (validation.status != ValidationStatus.NON_CONFORME) {
         item("rules") {
             Column(Modifier.padding(horizontal = 16.dp)) {
 
@@ -282,6 +399,7 @@ fun TeamScreen(
 
             }
         }
+        }
         // Unresolved Poképaste entries alert (only when present)
         if (state.lastImportUnresolved.isNotEmpty()) {
             item {
@@ -383,9 +501,15 @@ private fun Roster(
         repeat(6) { index ->
             val m = members.getOrNull(index)
             val active = m != null && m.uid == selected
+            val slotLegality = m?.let { state.analysis.validation.slotStatuses[it.uid] }
+            val hasSlotError = m != null && (
+                (slotLegality != null && !slotLegality.isPlayable) ||
+                    state.analysis.validation.issues.any { it.slotIndex == index && it.severity == IssueSeverity.ERROR }
+            )
             val fill = when {
                 index == target -> c.electricGreenSoft
                 active -> m.activeTypes.firstOrNull()?.coverColor?.copy(alpha = .21f) ?: c.surfaceMuted
+                hasSlotError -> c.criticalSoft.copy(alpha = 0.7f)
                 else -> Color.Transparent
             }
             if (m == null) {
@@ -430,7 +554,16 @@ private fun Roster(
                     PokemonSprite(m.activeSpriteId, m.species.nameFr, m.activeTypes.firstOrNull() ?: PokemonType.NORMAL,
                         state.spriteMode, state.shinyEnabled || m.isShiny, size = 49.dp, clean = true,
                         heldItem = m.item.takeIf { it.isNotBlank() })
-                    if (m.isLocked) Icon(Icons.Filled.Lock, "Verrouillé", Modifier.align(Alignment.TopStart).size(14.dp), tint = c.textPrimary)
+                    if (hasSlotError) {
+                        Icon(
+                            Icons.Filled.Error,
+                            "Hors format ou non conforme",
+                            Modifier.align(Alignment.TopStart).padding(2.dp).size(14.dp),
+                            tint = c.critical
+                        )
+                    } else if (m.isLocked) {
+                        Icon(Icons.Filled.Lock, "Verrouillé", Modifier.align(Alignment.TopStart).size(14.dp), tint = c.textPrimary)
+                    }
                     if (m.isShiny || m.simulateMega || m.simulateTera) {
                         Icon(if (m.isShiny) Icons.Filled.AutoAwesome else Icons.Filled.Diamond,
                             when { m.isShiny -> "Chromatique"; m.simulateMega -> "Méga"; else -> "Téra" },

@@ -30,6 +30,12 @@ import java.util.UUID
 
 private const val TAG = "AnalyzerViewModel"
 
+sealed class OnboardingGateState {
+    data object Loading : OnboardingGateState()
+    data class NeedsOnboarding(val step: Int = 0) : OnboardingGateState()
+    data object Completed : OnboardingGateState()
+}
+
 data class AnalyzerUiState(
     val libraryReady: Boolean = false,
     val lastAnalysisTab: NavTab = NavTab.AFFINITIES,
@@ -85,7 +91,10 @@ data class AnalyzerUiState(
     val discoveryItems: List<DiscoveryItem> = emptyList(),
     val tournamentDossiers: List<TournamentDossier> = emptyList(),
     val aiQuotaStatus: AiQuotaStatus = AiQuotaStatus(0, AiCoachQuotaManager.FREE_DAILY_LIMIT, false),
-    val cloudSyncSummary: CloudSyncSummary = CloudSyncSummary()
+    val cloudSyncSummary: CloudSyncSummary = CloudSyncSummary(),
+    val syncedAccountUid: String? = null,
+    val onboardingState: OnboardingGateState = OnboardingGateState.Completed,
+    val isCompletingOnboarding: Boolean = false
 ) {
     val history: List<TeamVersion> get() = histories[activeTeamId].orEmpty()
 
@@ -99,7 +108,7 @@ data class AnalyzerUiState(
     fun navigateTo(tab: NavTab) = copy(
         showWelcomeHub = false,
         activeTab = tab,
-        lastAnalysisTab = if (tab == NavTab.TEAM || tab == NavTab.AI_COACH) lastAnalysisTab else tab
+        lastAnalysisTab = if (tab == NavTab.TEAM || tab == NavTab.PROFILE) lastAnalysisTab else tab
     )
 }
 
@@ -110,9 +119,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
     private val regSync = RegulationSyncRepository(application.applicationContext)
     private val metaRepo = MetaRepository(application.applicationContext)
     private val aiCoach = AiCoachService()
-    private val aiQuota = AiCoachQuotaManager(application.applicationContext)
     private val tournamentRepo = TournamentRepository(application.applicationContext)
-    private val billingFacade = PlayBillingFacade()
 
     private val _uiState = MutableStateFlow(AnalyzerUiState())
     val uiState: StateFlow<AnalyzerUiState> = _uiState.asStateFlow()
@@ -122,6 +129,8 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
     private var aiAuditJob: Job? = null
     private var aiTeamGenJob: Job? = null
     private var metaSyncJob: Job? = null
+    private var sessionLoadJob: Job? = null
+    private var activeCloudSync: Pair<String, CloudSyncRepository>? = null
     private var latestSyncedChampionsReg: RegulationRuleset? = null
     private var lastDiscoverySnapshot: DiscoveryWindowSnapshot? = null
 
@@ -173,8 +182,6 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 val histories = storage.loadHistories(saved.map { it.id }.toSet() + initialTeamId)
-                val devPro = storage.loadDevProOverride()
-                val proFlags = storage.loadProFeatureFlags()
                 val persistedDiscovery = storage.loadDiscoveryWindowSnapshot()
                 val dossiers = runCatching { tournamentRepo.loadAll() }.getOrDefault(emptyList())
                 val effectiveReg = if (draft != null) regulation else
@@ -188,14 +195,7 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                 if (nextDiscoverySnap != persistedDiscovery) {
                     runCatching { storage.saveDiscoveryWindowSnapshot(nextDiscoverySnap) }
                 }
-                val initialEntitlement = _uiState.value.entitlement.copy(
-                    devProOverride = devPro,
-                    featureFlags = proFlags,
-                    dynamicPrices = billingFacade.loadCatalogPrices()
-                )
-                val quotaStatus = runCatching {
-                    aiQuota.getStatus(initialEntitlement.hasAccess(ProModule.AI_COACH_PRO))
-                }.getOrDefault(AiQuotaStatus(0, AiCoachQuotaManager.FREE_DAILY_LIMIT, false))
+                val sanitizedOptions = options.copy(proTheme = AppThemeId.DEFAULT)
 
                 _uiState.update { state ->
                     state.copy(
@@ -209,12 +209,10 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                         customRegulation = customReg,
                         spriteMode = spritePrefs.first,
                         shinyEnabled = spritePrefs.second,
-                        display = options,
-                        isDarkTheme = options.appearance == Appearance.DARK,
-                        entitlement = initialEntitlement,
+                        display = sanitizedOptions,
+                        isDarkTheme = sanitizedOptions.appearance == Appearance.DARK,
                         discoveryItems = initialDiscovery,
-                        tournamentDossiers = dossiers,
-                        aiQuotaStatus = quotaStatus
+                        tournamentDossiers = dossiers
                     )
                 }
             } catch (e: CancellationException) {
@@ -524,7 +522,10 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
     fun setSpriteMode(mode: SpriteMode) {
         _uiState.update { it.copy(spriteMode = mode) }
-        viewModelScope.launch { runCatching { storage.saveSpritePrefs(mode, _uiState.value.shinyEnabled) } }
+        viewModelScope.launch {
+            runCatching { storage.saveSpritePrefs(mode, _uiState.value.shinyEnabled) }
+            syncPreferencesToCloud()
+        }
     }
 
     fun toggleShiny() {
@@ -535,7 +536,182 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
     fun configure(options: DisplayOptions) {
         _uiState.update { it.copy(display = options, isDarkTheme = options.appearance == Appearance.DARK) }
-        viewModelScope.launch { runCatching { storage.saveDisplayOptions(options) } }
+        viewModelScope.launch {
+            runCatching { storage.saveDisplayOptions(options) }
+            syncPreferencesToCloud()
+        }
+    }
+
+    // =========================================================================
+    // Account Session, Cross-Device Preferences & First-Login Personalization
+    // =========================================================================
+
+    fun onUserSignedIn(uid: String, cloudSyncRepository: CloudSyncRepository) {
+        if (activeCloudSync?.first == uid &&
+            _uiState.value.syncedAccountUid == uid &&
+            _uiState.value.onboardingState != OnboardingGateState.Loading
+        ) {
+            return
+        }
+        sessionLoadJob?.cancel()
+        activeCloudSync = uid to cloudSyncRepository
+        _uiState.update {
+            it.copy(
+                syncedAccountUid = uid,
+                onboardingState = OnboardingGateState.Loading,
+                isCompletingOnboarding = false
+            )
+        }
+
+        sessionLoadJob = viewModelScope.launch {
+            try {
+                val (localCompleted, localStep) = runCatching {
+                    storage.loadAccountOnboarding(uid)
+                }.getOrDefault(false to 0)
+
+                val remoteResult = cloudSyncRepository.loadRemotePreferences()
+                val remote = remoteResult.getOrNull()
+
+                if (remote != null) {
+                    val current = _uiState.value
+                    val nextDisplay = current.display.copy(
+                        appearance = remote.appearance ?: current.display.appearance,
+                        proTheme = AppThemeId.DEFAULT,
+                        defaultFormatId = remote.defaultFormatId ?: current.display.defaultFormatId
+                    )
+                    val nextSprite = remote.spriteMode ?: current.spriteMode
+                    _uiState.update { state ->
+                        state.copy(
+                            display = nextDisplay,
+                            isDarkTheme = nextDisplay.appearance == Appearance.DARK,
+                            spriteMode = nextSprite
+                        )
+                    }
+                    runCatching {
+                        storage.saveDisplayOptions(nextDisplay)
+                        storage.saveSpritePrefs(nextSprite, _uiState.value.shinyEnabled)
+                    }
+                }
+
+                // When Firestore responds cleanly, cloud preferences are authoritative across devices
+                // (also self-heals any stale local completed flag if preferences/main was never saved).
+                val isCompleted = if (remoteResult.isSuccess) {
+                    remote?.onboardingCompleted == true || remote?.isLegacyExistingUser == true
+                } else {
+                    localCompleted
+                }
+
+                if (isCompleted) {
+                    runCatching { storage.saveAccountOnboarding(uid, completed = true, step = 2) }
+                    _uiState.update { it.copy(onboardingState = OnboardingGateState.Completed) }
+                } else {
+                    val resumeStep = when {
+                        remote != null -> remote.onboardingStep.coerceIn(0, 2)
+                        !localCompleted -> localStep.coerceIn(0, 2)
+                        else -> 0
+                    }
+                    runCatching { storage.saveAccountOnboarding(uid, completed = false, step = resumeStep) }
+                    _uiState.update { it.copy(onboardingState = OnboardingGateState.NeedsOnboarding(resumeStep)) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Account preference sync fell back to local state", e)
+                val (localCompleted, localStep) = runCatching {
+                    storage.loadAccountOnboarding(uid)
+                }.getOrDefault(false to 0)
+                _uiState.update {
+                    it.copy(
+                        onboardingState = if (localCompleted) OnboardingGateState.Completed
+                        else OnboardingGateState.NeedsOnboarding(localStep.coerceIn(0, 2))
+                    )
+                }
+            }
+        }
+    }
+
+    fun onUserSignedOut() {
+        sessionLoadJob?.cancel()
+        sessionLoadJob = null
+        activeCloudSync = null
+        _uiState.update { state ->
+            state.copy(
+                entitlement = state.entitlement.copy(serverSnapshot = ServerEntitlementSnapshot()),
+                cloudSyncSummary = CloudSyncSummary(),
+                syncedAccountUid = null,
+                onboardingState = OnboardingGateState.Completed,
+                isCompletingOnboarding = false
+            )
+        }
+    }
+
+    fun updateOnboardingStep(step: Int) {
+        val safeStep = step.coerceIn(0, 2)
+        _uiState.update { it.copy(onboardingState = OnboardingGateState.NeedsOnboarding(safeStep)) }
+        val (uid, _) = activeCloudSync ?: return
+        viewModelScope.launch {
+            runCatching { storage.saveAccountOnboarding(uid, completed = false, step = safeStep) }
+            syncPreferencesToCloud(onboardingCompleted = false, onboardingStep = safeStep)
+        }
+    }
+
+    fun completeFirstLoginOnboarding() {
+        val snapshot = _uiState.value
+        if (snapshot.isCompletingOnboarding) return
+        _uiState.update { it.copy(isCompletingOnboarding = true) }
+        viewModelScope.launch {
+            val session = activeCloudSync
+            runCatching {
+                storage.saveDisplayOptions(snapshot.display)
+                storage.saveSpritePrefs(snapshot.spriteMode, snapshot.shinyEnabled)
+                if (session != null) {
+                    storage.saveAccountOnboarding(session.first, completed = true, step = 2)
+                }
+            }
+            if (session != null) {
+                runCatching {
+                    session.second.saveUserPreferences(
+                        appearance = snapshot.display.appearance,
+                        proTheme = snapshot.display.proTheme,
+                        spriteMode = snapshot.spriteMode,
+                        defaultFormatId = snapshot.display.defaultFormatId,
+                        onboardingCompleted = true,
+                        onboardingStep = 2
+                    )
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    isCompletingOnboarding = false,
+                    onboardingState = OnboardingGateState.Completed,
+                    showWelcomeHub = true
+                )
+            }
+        }
+    }
+
+    private suspend fun syncPreferencesToCloud(
+        onboardingCompleted: Boolean? = null,
+        onboardingStep: Int? = null
+    ) {
+        val session = activeCloudSync ?: return
+        val snapshot = _uiState.value
+        val resolvedCompleted = onboardingCompleted ?: (snapshot.onboardingState is OnboardingGateState.Completed)
+        val resolvedStep = onboardingStep ?: when (val gate = snapshot.onboardingState) {
+            is OnboardingGateState.NeedsOnboarding -> gate.step
+            is OnboardingGateState.Completed -> 2
+            is OnboardingGateState.Loading -> return
+        }
+        runCatching {
+            session.second.saveUserPreferences(
+                appearance = snapshot.display.appearance,
+                proTheme = snapshot.display.proTheme,
+                spriteMode = snapshot.spriteMode,
+                defaultFormatId = snapshot.display.defaultFormatId,
+                onboardingCompleted = resolvedCompleted,
+                onboardingStep = resolvedStep
+            )
+        }
     }
 
     private fun updateLibrary(teams: List<SavedTeam>) {
@@ -588,6 +764,31 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             _uiState.update { it.copy(discoveryItems = nextDiscovery) }
         }
         refreshMetaStats(forceRefresh = false)
+    }
+
+    fun adaptCurrentTeamToActiveRegulation() {
+        val state = _uiState.value
+        if (state.members.isEmpty()) return
+        val reg = state.activeRegulation
+        val (adapted, changes) = RegulationEngine.adaptTeamToRegulation(state.members, reg)
+        if (changes.isEmpty() && adapted == state.members) {
+            _uiState.update { it.copy(snackbarMessage = "L'équipe est déjà conforme à ${reg.shortName}.") }
+            return
+        }
+        val summary = if (changes.isNotEmpty()) {
+            "Adaptée à ${reg.shortName} : ${changes.take(2).joinToString(", ")}" +
+                if (changes.size > 2) " (+${changes.size - 2})" else ""
+        } else {
+            "Équipe adaptée à ${reg.shortName}."
+        }
+        aiAuditJob?.cancel()
+        updateAndRecompute { current ->
+            current.copy(
+                members = adapted,
+                aiAuditState = AiAuditState.Idle,
+                snackbarMessage = summary
+            )
+        }
     }
 
     fun updateCustomRegulation(updatedCustom: RegulationRuleset) {
@@ -1263,39 +1464,22 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        val isCoachPro = state.entitlement.hasAccess(ProModule.AI_COACH_PRO)
         val deterministicJson = state.analysis.toDeterministicJsonReport(state.members)
         aiAuditJob?.cancel()
         aiAuditJob = viewModelScope.launch {
-            val quota = runCatching { aiQuota.getStatus(isCoachPro) }
-                .getOrDefault(AiQuotaStatus(0, AiCoachQuotaManager.FREE_DAILY_LIMIT, isCoachPro))
-            _uiState.update { it.copy(aiQuotaStatus = quota) }
-            if (!quota.canRequest) {
-                _uiState.update {
-                    it.copy(
-                        aiAuditState = AiAuditState.Error(
-                            "Quota quotidien Coach IA atteint (${quota.usedToday}/${quota.dailyLimit}). Revenez demain ou passez à PokéMeta Pro pour des quotas étendus."
-                        )
-                    )
-                }
-                return@launch
-            }
-
-            val proSupplement = if (isCoachPro) {
-                val adv = withContext(Dispatchers.Default) {
-                    ProAnalyticsEngine.computeAdvancedAnalytics(state.members, state.analysis)
-                }
+            val contextSupplement = withContext(Dispatchers.Default) {
+                val adv = ProAnalyticsEngine.computeAdvancedAnalytics(state.members, state.analysis)
                 val radarSummary = adv.radarAxes.joinToString(", ") { "${it.labelFr}=${it.score}/100" }
                 val metaSource = "${state.metaSyncMetadata.sourceLabelFr} (${state.metaSyncMetadata.lastUpdatedLabelFr})"
                 "Radar 6 axes : $radarSummary | Polyvalence : ${adv.versatilityScore}/100 | " +
                     "Faiblesses critiques : ${state.analysis.affinity.criticalWeaknesses.size} | Live Meta : $metaSource"
-            } else null
+            }
 
             _uiState.update { it.copy(aiAuditState = AiAuditState.Loading) }
             try {
                 val fullText = aiCoach.streamStrategicAudit(
                     deterministicReportJson = deterministicJson,
-                    proContextSupplement = proSupplement,
+                    proContextSupplement = contextSupplement,
                     onStartAttempt = {
                         _uiState.update { it.copy(aiAuditState = AiAuditState.Loading) }
                     },
@@ -1304,12 +1488,8 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                     }
                 )
                 if (fullText.isNotBlank()) {
-                    val updatedQuota = runCatching { aiQuota.recordUsage(isCoachPro) }.getOrDefault(quota)
                     _uiState.update {
-                        it.copy(
-                            aiAuditState = AiAuditState.Success(fullText),
-                            aiQuotaStatus = updatedQuota
-                        )
+                        it.copy(aiAuditState = AiAuditState.Success(fullText))
                     }
                 } else {
                     _uiState.update {
@@ -1361,7 +1541,10 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
                     val validationResult = AiTeamValidator.validateBlueprint(
                         blueprint = blueprint,
                         regulation = activeReg,
-                        speciesResolver = { slug -> pokeApi.getSpeciesDetails(slug) }
+                        speciesResolver = { slug ->
+                            pokeApi.findCachedSpeciesSync(slug) ?: pokeApi.getSpeciesDetails(slug)
+                        },
+                        allowAutoAdapt = attempt == 2
                     )
                     if (validationResult.isAccepted) {
                         acceptedResult = blueprint to validationResult
@@ -1386,12 +1569,23 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
                 val (blueprint, validated) = acceptedResult
                 updateAndRecompute(newDraft = true) { state ->
+                    val preservedHistories = if (state.members.isNotEmpty() && state.hasUnsavedChanges) {
+                        val beforeVersion = TeamVersion(
+                            label = "Avant génération IA",
+                            draft = state.draftSnapshot(),
+                            overallScore = state.analysis.scores.overall
+                        )
+                        val key = state.activeTeamId
+                        val currentList = state.histories[key].orEmpty()
+                        state.histories + (key to (listOf(beforeVersion) + currentList).take(TeamHistory.LIMIT))
+                    } else state.histories
                     state.copy(
                         showWelcomeHub = false,
                         activeTab = NavTab.TEAM,
                         activeTeamId = "",
                         teamName = blueprint.teamName,
                         members = validated.members,
+                        histories = preservedHistories,
                         lastAiTeamStrategy = blueprint.strategySummary.takeIf { it.isNotBlank() },
                         lastImportUnresolved = emptyList(),
                         aiAuditState = AiAuditState.Idle,
@@ -1436,78 +1630,6 @@ class AnalyzerViewModel(application: Application) : AndroidViewModel(application
 
     fun clearSnackbar() {
         _uiState.update { it.copy(snackbarMessage = null, undoVersionId = null) }
-    }
-
-    // =========================================================================
-    // PokéMeta 2.5 — Centralized Entitlements, Billing Prep & Pro Themes
-    // =========================================================================
-
-    fun setDevProOverride(enabled: Boolean) {
-        _uiState.update { state ->
-            state.copy(
-                entitlement = state.entitlement.copy(devProOverride = enabled),
-                snackbarMessage = if (enabled) {
-                    "Mode Développeur : PokéMeta Pro activé (paiements réels désactivés)."
-                } else {
-                    "Mode Développeur : retour en PokéMeta Free (toutes vos données sont conservées)."
-                }
-            )
-        }
-        viewModelScope.launch { runCatching { storage.saveDevProOverride(enabled) } }
-    }
-
-    fun toggleProFeatureFlag(module: ProModule) {
-        val current = _uiState.value.entitlement.featureFlags
-        val next = current.toMutableMap().apply { put(module, !(current[module] ?: true)) }
-        _uiState.update { state ->
-            state.copy(entitlement = state.entitlement.copy(featureFlags = next))
-        }
-        viewModelScope.launch { runCatching { storage.saveProFeatureFlags(next) } }
-    }
-
-    fun selectBillingPlan(plan: BillingPlan) {
-        _uiState.update { state ->
-            state.copy(entitlement = state.entitlement.copy(selectedBillingPlan = plan))
-        }
-    }
-
-    fun launchProSubscription(plan: BillingPlan) {
-        val result = billingFacade.launchSubscriptionFlow(plan)
-        _uiState.update { state ->
-            state.copy(
-                entitlement = state.entitlement.copy(selectedBillingPlan = plan),
-                snackbarMessage = result.messageFr
-            )
-        }
-    }
-
-    fun restoreProPurchases() {
-        viewModelScope.launch {
-            val result = billingFacade.restorePurchases(_uiState.value.entitlement.serverSnapshot)
-            _uiState.update { state ->
-                state.copy(
-                    entitlement = state.entitlement.copy(lastRestoreMessageFr = result.messageFr),
-                    snackbarMessage = result.messageFr
-                )
-            }
-        }
-    }
-
-    fun updateServerEntitlement(snapshot: ServerEntitlementSnapshot) {
-        _uiState.update { state ->
-            state.copy(entitlement = state.entitlement.copy(serverSnapshot = snapshot))
-        }
-    }
-
-    fun selectProTheme(themeId: AppThemeId) {
-        val state = _uiState.value
-        if (themeId.isPro && !state.entitlement.hasAccess(ProModule.CUSTOM_THEMES)) {
-            _uiState.update {
-                it.copy(snackbarMessage = "Le thème ${themeId.labelFr} fait partie de PokéMeta Pro.")
-            }
-            return
-        }
-        configure(state.display.copy(proTheme = themeId))
     }
 
     fun showFeedback(message: String) {

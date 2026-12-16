@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.SubcomposeAsyncImage
 import com.example.data.MoveCatalog
 import com.example.data.PokemonDatabase
 import com.example.engine.RegulationEngine
@@ -44,6 +45,7 @@ import com.example.ui.theme.*
 import com.example.ui.screens.MemberSections
 import com.example.ui.screens.StatChart
 import com.example.ui.screens.TeamBackdrop
+import com.example.utils.SpriteResolver
 import com.example.viewmodel.AnalyzerUiState
 
 @Composable
@@ -481,69 +483,53 @@ fun PokemonSlotEditorDialog(
                             }
                         }
 
-                        // Held item selector
+                        // Held item selector (opens searchable item picker dialog)
                         Text(
                             text = "Objet tenu",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = colors.textPrimary
                         )
-                        Box {
-                            Surface(
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(BentoSubCardShape)
+                                .testTag("btn_open_item_picker")
+                                .clickable { itemMenuOpen = true },
+                            shape = BentoSubCardShape,
+                            color = colors.surfaceMuted
+                        ) {
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(BentoSubCardShape)
-                                    .clickable { itemMenuOpen = true },
-                                shape = BentoSubCardShape,
-                                color = colors.surfaceMuted
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = if (item.isBlank()) "Aucun objet" else "${PokemonDatabase.translateItemToFr(item)} ($item)",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
-                                }
-                            }
-                            DropdownMenu(
-                                expanded = itemMenuOpen,
-                                onDismissRequest = { itemMenuOpen = false },
-                                containerColor = colors.surfaceCard,
-                                modifier = Modifier.heightIn(max = 300.dp)
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Aucun objet", color = colors.textPrimary) },
-                                    onClick = { item = ""; itemMenuOpen = false }
-                                )
-                                member.species.megaForms.forEach { mf ->
-                                    if (mf.megaStone.isNotBlank()) {
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    "★ ${PokemonDatabase.translateItemToFr(mf.megaStone)} (${mf.megaStone})",
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = colors.electricGreen
-                                                )
-                                            },
-                                            onClick = { item = mf.megaStone; itemMenuOpen = false }
+                                if (item.isNotBlank()) {
+                                    val itemSpriteUrl = remember(item) { SpriteResolver.resolveItemUrl(item) }
+                                    if (itemSpriteUrl != null) {
+                                        SubcomposeAsyncImage(
+                                            model = itemSpriteUrl,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }
-                                PokemonDatabase.ITEMS_CATALOG.forEach { (en, fr) ->
-                                    DropdownMenuItem(
-                                        text = { Text("$fr ($en)", color = colors.textPrimary) },
-                                        onClick = { item = en; itemMenuOpen = false }
-                                    )
-                                }
+                                Text(
+                                    text = if (item.isBlank()) "Rechercher un objet…" else "${PokemonDatabase.translateItemToFr(item)} ($item)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (item.isBlank()) colors.textMuted else colors.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = "Rechercher un objet",
+                                    tint = colors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
 
@@ -927,6 +913,238 @@ fun PokemonSlotEditorDialog(
                 }
             }
         }
+    }
+
+    // Searchable Held Item picker sub-dialog (all Pokémon Champions items + Mega Stones + Berries + Type Boosters)
+    if (itemMenuOpen) {
+        var itemQuery by remember { mutableStateOf("") }
+        var selectedCategory by remember { mutableStateOf(PokemonDatabase.ItemCategory.ALL) }
+        val speciesMegaStones = remember(member.species) {
+            member.species.megaForms
+                .mapNotNull { it.megaStone.takeIf { s -> s.isNotBlank() } }
+                .distinctBy { PokemonDatabase.normalizeKey(it) }
+        }
+        val speciesMegaKeys = remember(speciesMegaStones) {
+            speciesMegaStones.map { PokemonDatabase.normalizeKey(it) }.toSet()
+        }
+        val filteredItems = remember(itemQuery, selectedCategory, speciesMegaStones) {
+            val q = PokemonDatabase.normalizeKey(itemQuery)
+            val baseEntries = buildList {
+                speciesMegaStones.forEach { stone ->
+                    add(
+                        PokemonDatabase.HeldItemEntry(
+                            nameEn = stone,
+                            nameFr = PokemonDatabase.translateItemToFr(stone),
+                            category = PokemonDatabase.ItemCategory.MEGA_STONE
+                        )
+                    )
+                }
+                PokemonDatabase.ITEMS_ENTRIES.forEach { entry ->
+                    if (PokemonDatabase.normalizeKey(entry.nameEn) !in speciesMegaKeys) {
+                        add(entry)
+                    }
+                }
+            }
+            baseEntries.filter { entry ->
+                val catMatch = selectedCategory == PokemonDatabase.ItemCategory.ALL || entry.category == selectedCategory
+                val queryMatch = q.isBlank() ||
+                    PokemonDatabase.normalizeKey(entry.nameFr).contains(q) ||
+                    PokemonDatabase.normalizeKey(entry.nameEn).contains(q) ||
+                    PokemonDatabase.normalizeKey(entry.category.labelFr).contains(q)
+                catMatch && queryMatch
+            }
+        }
+
+        AlertDialog(
+            onDismissRequest = { itemMenuOpen = false },
+            containerColor = colors.surfaceCard,
+            shape = BentoCardShape,
+            title = {
+                Text(
+                    text = "Choisir un objet",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary
+                )
+            },
+            text = {
+                Column(modifier = Modifier.heightIn(max = 420.dp)) {
+                    OutlinedTextField(
+                        value = itemQuery,
+                        onValueChange = { itemQuery = it },
+                        placeholder = { Text("Rechercher (FR ou EN)…", color = colors.textMuted) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = null,
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        trailingIcon = if (itemQuery.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { itemQuery = "" }) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = "Effacer la recherche",
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        } else null,
+                        singleLine = true,
+                        shape = PillShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("item_picker_search_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.textPrimary,
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedContainerColor = colors.surfaceMuted,
+                            unfocusedContainerColor = colors.surfaceMuted,
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary
+                        )
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        PokemonDatabase.ItemCategory.entries.forEach { cat ->
+                            val selected = selectedCategory == cat
+                            Surface(
+                                modifier = Modifier
+                                    .heightIn(min = 36.dp)
+                                    .clip(PillShape)
+                                    .testTag("item_cat_${cat.name.lowercase()}")
+                                    .clickable { selectedCategory = cat },
+                                shape = PillShape,
+                                color = if (selected) colors.buttonPrimaryBg else colors.surfaceMuted
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = cat.labelFr,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = if (selected) colors.buttonPrimaryFg else colors.textPrimary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (item.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clip(SoftChipShape)
+                                .testTag("btn_clear_held_item")
+                                .clickable {
+                                    item = ""
+                                    itemMenuOpen = false
+                                },
+                            shape = SoftChipShape,
+                            color = colors.criticalSoft
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = colors.critical, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = "Retirer l'objet tenu",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.critical
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (filteredItems.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Aucun objet trouvé",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textMuted
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.testTag("item_picker_list")
+                        ) {
+                            items(filteredItems, key = { it.nameEn }) { entry ->
+                                val isSpeciesMega = PokemonDatabase.normalizeKey(entry.nameEn) in speciesMegaKeys
+                                val isCurrent = entry.nameEn.equals(item, ignoreCase = true)
+                                val spriteUrl = remember(entry.nameEn) { SpriteResolver.resolveItemUrl(entry.nameEn) }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clip(SoftChipShape)
+                                        .background(if (isCurrent) colors.surfaceMuted else Color.Transparent)
+                                        .clickable {
+                                            item = entry.nameEn
+                                            itemMenuOpen = false
+                                        }
+                                        .padding(vertical = 8.dp, horizontal = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (spriteUrl != null) {
+                                        SubcomposeAsyncImage(
+                                            model = spriteUrl,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    } else {
+                                        Spacer(Modifier.size(24.dp))
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = entry.nameFr,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontWeight = if (isSpeciesMega || isCurrent) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            color = if (isSpeciesMega) colors.electricGreen else colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (isSpeciesMega) "${entry.nameEn} · Méga compatible" else "${entry.nameEn} · ${entry.category.labelFr}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isSpeciesMega) colors.electricGreen else colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { itemMenuOpen = false }) {
+                    Text("Fermer", color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
     }
 
     // Move picker sub-dialog (uses full MoveCatalog including hydrated PokéAPI moves, clear option & duplicate detection)

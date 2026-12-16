@@ -20,6 +20,7 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ResponseStoppedException
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
@@ -31,6 +32,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
+import org.json.JSONException
 import org.json.JSONObject
 
 private const val TAG = "AiCoachService"
@@ -95,19 +97,84 @@ data class AiTeamValidationResult(
 )
 
 /**
- * Deterministic validation gate for AI-generated teams.
+ * Deterministic validation gate + safe auto-sanitization for AI-generated teams.
  * Guarantees that an illegal species, move, ability, item, EV/SP spread, or clause violation
- * from Gemini can NEVER be accepted as a compliant team.
+ * from Gemini can NEVER be accepted as a compliant team, while deterministically normalizing
+ * minor LLM slips (Mega ability vs base ability, EV/SP rounding, duplicate items, unlearnable moves).
  */
 object AiTeamValidator {
+
+    private val FALLBACK_COMPETITIVE_ITEMS = listOf(
+        "Focus Sash",
+        "Sitrus Berry",
+        "Leftovers",
+        "Life Orb",
+        "Assault Vest",
+        "Clear Amulet",
+        "Covert Cloak",
+        "Rocky Helmet",
+        "Safety Goggles",
+        "Choice Scarf",
+        "Choice Specs",
+        "Choice Band",
+        "Lum Berry",
+        "Mental Herb",
+        "Expert Belt"
+    )
+
+    private fun clampSpread(raw: StatSpread, maxSingle: Int, maxTotal: Int): StatSpread {
+        val vals = intArrayOf(
+            raw.hp.coerceIn(0, maxSingle),
+            raw.atk.coerceIn(0, maxSingle),
+            raw.def.coerceIn(0, maxSingle),
+            raw.spa.coerceIn(0, maxSingle),
+            raw.spd.coerceIn(0, maxSingle),
+            raw.spe.coerceIn(0, maxSingle)
+        )
+        var excess = vals.sum() - maxTotal
+        if (excess > 0) {
+            // Trim excess from lowest non-zero stats first to preserve main investments
+            val order = vals.indices.sortedBy { if (vals[it] == 0) Int.MAX_VALUE else vals[it] }
+            for (idx in order) {
+                if (excess <= 0) break
+                val take = minOf(vals[idx], excess)
+                vals[idx] -= take
+                excess -= take
+            }
+        }
+        return StatSpread(vals[0], vals[1], vals[2], vals[3], vals[4], vals[5])
+    }
+
+    private fun normalizeBaseSlug(rawSlug: String): Pair<String, String?> {
+        val clean = rawSlug.trim().lowercase().replace(" ", "-")
+        return when {
+            clean.endsWith("-mega-x") -> clean.removeSuffix("-mega-x") to "x"
+            clean.endsWith("-mega-y") -> clean.removeSuffix("-mega-y") to "y"
+            clean.endsWith("-mega") -> clean.removeSuffix("-mega") to ""
+            else -> clean to null
+        }
+    }
+
+    private fun findEmbeddedSpeciesFallback(slug: String): PokemonSpecies? {
+        val key = PokemonDatabase.normalizeKey(slug)
+        if (key.isEmpty()) return null
+        return PokemonDatabase.EMBEDDED_SPECIES.firstOrNull { sp ->
+            PokemonDatabase.normalizeKey(sp.slug) == key ||
+                PokemonDatabase.normalizeKey(sp.nameEn) == key ||
+                PokemonDatabase.normalizeKey(sp.nameFr) == key ||
+                PokemonDatabase.normalizeKey(sp.showdownName) == key
+        }
+    }
 
     suspend fun validateBlueprint(
         blueprint: GeneratedTeamBlueprint,
         regulation: RegulationRuleset,
-        speciesResolver: suspend (String) -> PokemonSpecies?
+        speciesResolver: suspend (String) -> PokemonSpecies?,
+        allowAutoAdapt: Boolean = false
     ): AiTeamValidationResult {
         val rejectionReasons = mutableListOf<String>()
         val resolvedMembers = mutableListOf<TeamMember>()
+        val usedItems = mutableSetOf<String>()
 
         if (blueprint.members.isEmpty()) {
             return AiTeamValidationResult(
@@ -119,7 +186,11 @@ object AiTeamValidator {
         }
 
         for ((idx, bp) in blueprint.members.take(6).withIndex()) {
-            val species = speciesResolver(bp.speciesSlug)
+            val (baseSlug, megaSuffix) = normalizeBaseSlug(bp.speciesSlug)
+            val species = speciesResolver(baseSlug)
+                ?: speciesResolver(bp.speciesSlug)
+                ?: findEmbeddedSpeciesFallback(baseSlug)
+                ?: findEmbeddedSpeciesFallback(bp.speciesSlug)
             if (species == null) {
                 rejectionReasons.add("Slot ${idx + 1} : espèce « ${bp.speciesSlug} » introuvable.")
                 continue
@@ -127,23 +198,79 @@ object AiTeamValidator {
 
             val rawSpread = StatSpread(bp.evHp, bp.evAtk, bp.evDef, bp.evSpa, bp.evSpd, bp.evSpe)
             val isDirectChampionsSp = regulation.useStatPoints &&
-                rawSpread.total <= regulation.maxTotalSp &&
-                rawSpread.valuesList().all { it in 0..regulation.maxSingleSp }
+                rawSpread.total <= regulation.maxTotalSp + 8 &&
+                rawSpread.valuesList().all { it in 0..(regulation.maxSingleSp + 4) }
             val spSpread = if (regulation.useStatPoints) {
-                if (isDirectChampionsSp) rawSpread else rawSpread.toChampionsSp()
+                val baseSp = if (isDirectChampionsSp) rawSpread else rawSpread.toChampionsSp()
+                clampSpread(baseSp, regulation.maxSingleSp, regulation.maxTotalSp)
             } else null
-            val evSpread = if (isDirectChampionsSp && spSpread != null) {
+            val evSpread = if (regulation.useStatPoints && spSpread != null) {
                 spSpread.toEvSpread()
-            } else rawSpread
+            } else {
+                clampSpread(rawSpread, 252, 510)
+            }
 
-            val resolvedMoves = bp.moves.mapNotNull { mv ->
+            // Sanitize moves: keep learnable, deduplicate, backfill up to 4 legal moves if needed
+            val candidateMoves = bp.moves.mapNotNull { mv ->
                 val found = PokemonDatabase.findMove(mv)?.nameEn ?: mv.trim()
                 found.takeIf { it.isNotBlank() }
-            }.distinctBy { it.lowercase() }.take(4)
+            }.distinctBy { PokemonDatabase.normalizeKey(it) }
+            val learnableMoves = candidateMoves
+                .filter { species.canLearnMove(it) != false }
+                .toMutableList()
+            if (learnableMoves.size < 4) {
+                val backfillPool = buildList {
+                    addAll(species.notableMoves)
+                    addAll(species.learnset.mapNotNull { com.example.data.MoveCatalog.findMove(it)?.nameEn })
+                }
+                for (mv in backfillPool) {
+                    if (learnableMoves.size >= 4) break
+                    if (learnableMoves.none { PokemonDatabase.normalizeKey(it) == PokemonDatabase.normalizeKey(mv) }) {
+                        learnableMoves.add(mv)
+                    }
+                }
+            }
+            val resolvedMoves = learnableMoves.take(4)
 
-            val resolvedAbility = PokemonDatabase.normalizeAbilityToEn(bp.ability)
-                .ifBlank { species.abilities.firstOrNull().orEmpty() }
-            val resolvedItem = PokemonDatabase.normalizeItemToEn(bp.item)
+            // Sanitize ability: ensure base species legal ability (snaps Mega ability like Aerilate back to Intimidate)
+            val rawAbility = PokemonDatabase.normalizeAbilityToEn(bp.ability)
+            val resolvedAbility = when {
+                species.abilities.isEmpty() -> rawAbility
+                species.abilities.any { it.equals(rawAbility, ignoreCase = true) } ->
+                    species.abilities.first { it.equals(rawAbility, ignoreCase = true) }
+                else -> species.abilities.first()
+            }
+
+            // Sanitize item + auto-equip Mega Stone if slug requested a Mega form + resolve Item Clause duplicates
+            var resolvedItem = PokemonDatabase.normalizeItemToEn(bp.item)
+            if (regulation.allowMega && megaSuffix != null && species.megaForms.isNotEmpty() &&
+                species.megaForms.none { it.megaStone.equals(resolvedItem, ignoreCase = true) }
+            ) {
+                val preferredMega = when (megaSuffix) {
+                    "x" -> species.megaForms.firstOrNull { it.megaStone.endsWith("X", ignoreCase = true) }
+                    "y" -> species.megaForms.firstOrNull { it.megaStone.endsWith("Y", ignoreCase = true) }
+                    else -> species.megaForms.firstOrNull()
+                } ?: species.megaForms.firstOrNull()
+                if (preferredMega != null && preferredMega.megaStone.isNotBlank()) {
+                    resolvedItem = preferredMega.megaStone
+                }
+            }
+            if (!regulation.allowMega && species.megaForms.any { it.megaStone.equals(resolvedItem, ignoreCase = true) }) {
+                resolvedItem = ""
+            }
+            if (regulation.itemClause && resolvedItem.isNotBlank()) {
+                val itemKey = PokemonDatabase.normalizeKey(resolvedItem)
+                if (itemKey in usedItems) {
+                    val replacement = FALLBACK_COMPETITIVE_ITEMS.firstOrNull {
+                        PokemonDatabase.normalizeKey(it) !in usedItems
+                    } ?: ""
+                    resolvedItem = replacement
+                }
+            }
+            if (resolvedItem.isNotBlank()) {
+                usedItems.add(PokemonDatabase.normalizeKey(resolvedItem))
+            }
+
             val resolvedTera = PokemonType.fromString(bp.teraType) ?: species.types.firstOrNull() ?: PokemonType.NORMAL
             val resolvedNature = Nature.fromString(bp.nature)
 
@@ -171,21 +298,66 @@ object AiTeamValidator {
             )
         }
 
-        if (resolvedMembers.size < 6) {
-            rejectionReasons.add("Équipe incomplète (${resolvedMembers.size}/6 Pokémon valides résolus).")
+        // On final retry, automatically adapt any remaining out-of-format species/clauses so mobile users always get a legal 6-mon team
+        val finalMembers = if (allowAutoAdapt && resolvedMembers.isNotEmpty()) {
+            val initialReport = RegulationEngine.validateTeam(resolvedMembers, regulation)
+            val needsAdapt = resolvedMembers.size < 6 || initialReport.status == ValidationStatus.NON_CONFORME
+            if (needsAdapt) {
+                val adapted = RegulationEngine.adaptTeamToRegulation(resolvedMembers, regulation).first.toMutableList()
+                // Backfill missing slots up to 6 with legal meta staples if Gemini resolved fewer than 6 species
+                if (adapted.size < 6) {
+                    val usedSpeciesKeys = adapted.map { PokemonDatabase.normalizeKey(it.species.baseSpeciesKey) }.toMutableSet()
+                    val usedItemKeys = adapted.mapNotNull { it.item.takeIf { i -> i.isNotBlank() }?.let(PokemonDatabase::normalizeKey) }.toMutableSet()
+                    for (entry in MetaDataset.legalThreatsFor(regulation)) {
+                        if (adapted.size >= 6) break
+                        val sp = findEmbeddedSpeciesFallback(entry.slug) ?: continue
+                        val spKey = PokemonDatabase.normalizeKey(sp.baseSpeciesKey)
+                        if (spKey in usedSpeciesKeys) continue
+                        val baseItem = entry.item.takeIf { it.isNotBlank() && PokemonDatabase.normalizeKey(it) !in usedItemKeys }
+                            ?: FALLBACK_COMPETITIVE_ITEMS.firstOrNull { PokemonDatabase.normalizeKey(it) !in usedItemKeys }.orEmpty()
+                        val spSpread = if (regulation.useStatPoints) clampSpread(entry.evs.toChampionsSp(), regulation.maxSingleSp, regulation.maxTotalSp) else null
+                        val megaIdx = if (regulation.allowMega) sp.megaForms.indexOfFirst { it.megaStone.equals(baseItem, ignoreCase = true) } else -1
+                        adapted.add(
+                            TeamMember(
+                                species = sp,
+                                item = baseItem,
+                                ability = sp.abilities.firstOrNull { it.equals(entry.ability, ignoreCase = true) } ?: sp.abilities.firstOrNull().orEmpty(),
+                                level = regulation.defaultLevel,
+                                teraType = entry.teraType,
+                                nature = entry.nature,
+                                evs = if (spSpread != null) spSpread.toEvSpread() else entry.evs,
+                                spSpread = spSpread,
+                                moves = entry.moves.filter { sp.canLearnMove(it) != false }.ifEmpty { sp.notableMoves }.take(4),
+                                simulateMega = megaIdx >= 0,
+                                selectedMegaIndex = megaIdx.coerceAtLeast(0)
+                            )
+                        )
+                        usedSpeciesKeys.add(spKey)
+                        if (baseItem.isNotBlank()) usedItemKeys.add(PokemonDatabase.normalizeKey(baseItem))
+                    }
+                }
+                adapted.take(6)
+            } else resolvedMembers
+        } else resolvedMembers
+
+        if (finalMembers.size < 6) {
+            rejectionReasons.add("Équipe incomplète (${finalMembers.size}/6 Pokémon valides résolus).")
+        } else if (allowAutoAdapt) {
+            // Clear earlier species resolution messages if auto-adapt filled all 6 legal slots
+            rejectionReasons.clear()
         }
 
-        val report = RegulationEngine.validateTeam(resolvedMembers, regulation)
+        val report = RegulationEngine.validateTeam(finalMembers, regulation)
         val errors = report.issues.filter { it.severity == IssueSeverity.ERROR }
         errors.forEach { rejectionReasons.add(it.messageFr) }
 
         val accepted = rejectionReasons.isEmpty() &&
-            resolvedMembers.size == 6 &&
+            finalMembers.size == 6 &&
             report.status != ValidationStatus.NON_CONFORME
 
         return AiTeamValidationResult(
             isAccepted = accepted,
-            members = resolvedMembers,
+            members = finalMembers,
             validationReport = report,
             rejectionReasonsFr = rejectionReasons.distinct()
         )
@@ -298,7 +470,13 @@ class AiCoachService {
         if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
             return false
         }
-        if (e is RequestTimeoutException || e is QuotaExceededException || e.cause is java.net.SocketTimeoutException) {
+        if (e is RequestTimeoutException ||
+            e is QuotaExceededException ||
+            e is ResponseStoppedException ||
+            e is JSONException ||
+            e is IllegalStateException ||
+            e.cause is java.net.SocketTimeoutException
+        ) {
             return true
         }
         if (e is ServerException) {
@@ -324,7 +502,7 @@ class AiCoachService {
             if (!isTransientAiFailure(e)) {
                 throw e
             }
-            Log.w(TAG, "Primary model hit transient error; falling back", e)
+            Log.w(TAG, "Primary model hit transient/parse error (${e.javaClass.simpleName}); falling back", e)
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
@@ -368,7 +546,9 @@ class AiCoachService {
                     onChunkAccumulated(accumulated.toString())
                 }
             }
-            accumulated.toString()
+            val result = accumulated.toString()
+            if (result.isBlank()) throw IllegalStateException("Réponse vide du modèle principal.")
+            result
         }
     }
 
@@ -381,6 +561,23 @@ class AiCoachService {
         val metaSummary = topMetaThreats.joinToString(", ") {
             "${it.slug} (${it.usagePercent}%)"
         }
+        val allowedRosterNote = if (regulation.allowedSpecies.isNotEmpty()) {
+            // Prioritize embedded competitive species & meta staples that are whitelisted in this regulation
+            val legalEmbedded = PokemonDatabase.EMBEDDED_SPECIES
+                .filter { sp ->
+                    val key = PokemonDatabase.normalizeKey(sp.baseSpeciesKey)
+                    val slugKey = PokemonDatabase.normalizeKey(sp.slug)
+                    regulation.allowedSpecies.any {
+                        val ak = PokemonDatabase.normalizeKey(it)
+                        ak == key || ak == slugKey
+                    }
+                }
+                .map { it.slug }
+            val combinedLegal = (topMetaThreats.map { it.slug } + legalEmbedded + regulation.allowedSubLegendaries)
+                .distinct()
+                .take(80)
+            "- ROSTER STRICTEMENT AUTORISÉ (${regulation.shortName}) — choisis OBLIGATOIREMENT tes 6 Pokémon parmi cette liste vérifiée (NE CHOISIS AUCUN Pokémon absent de ${regulation.shortName}, ex. pas d'Amoonguss, Flutter Mane, Urshifu, Ogerpon, Ursaluna, Calyrex) : ${combinedLegal.joinToString(", ")}"
+        } else ""
         val allowedSubLegNote = if (regulation.allowedSubLegendaries.isNotEmpty()) {
             "- Sous-Légendaires autorisés UNIQUEMENT parmi : ${regulation.allowedSubLegendaries.joinToString(", ")}"
         } else {
@@ -412,34 +609,40 @@ class AiCoachService {
             - Téracristallisation active : ${if (regulation.allowTera) "OUI" else "NON"}
             - Item Clause (6 objets différents) : ${if (regulation.itemClause) "OUI" else "NON"}
             - Species Clause (6 espèces différentes) : ${if (regulation.speciesClause) "OUI" else "NON"}
+            $allowedRosterNote
 
             Top menaces de la meta actuelle dans ce format :
             $metaSummary$feedbackSection
 
-            Construis exactement 6 Pokémon 100 % légaux respectant toutes ces règles, avec uniquement des talents et attaques réellement apprenables par chaque espèce.
+            Construis exactement 6 Pokémon 100 % légaux respectant toutes ces règles, avec uniquement des talents de base légaux et 4 attaques réellement apprenables par chaque espèce.
         """.trimIndent()
 
-        val rawJson = runWithFallback(primaryTeamModel, fallbackTeamModel) { model ->
+        return runWithFallback(primaryTeamModel, fallbackTeamModel) { model ->
             val buffer = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 buffer.append(chunk.text.orEmpty())
             }
-            buffer.toString()
+            val rawJson = buffer.toString()
+            if (rawJson.isBlank()) {
+                throw IllegalStateException("Gemini a renvoyé une réponse vide.")
+            }
+            parseTeamBlueprintJson(rawJson)
         }
-
-        if (rawJson.isBlank()) {
-            throw IllegalStateException("Gemini a renvoyé une réponse vide.")
-        }
-
-        return parseTeamBlueprintJson(rawJson)
     }
 
     internal fun parseTeamBlueprintJson(rawJson: String): GeneratedTeamBlueprint {
-        val normalizedJson = rawJson.trim()
+        val cleaned = rawJson.trim()
             .removePrefix("```json")
             .removePrefix("```")
             .removeSuffix("```")
             .trim()
+        // Extract outermost JSON object if the model wrapped it in commentary text
+        val startIdx = cleaned.indexOf('{')
+        val endIdx = cleaned.lastIndexOf('}')
+        val normalizedJson = if (startIdx >= 0 && endIdx > startIdx) {
+            cleaned.substring(startIdx, endIdx + 1)
+        } else cleaned
+
         val root = JSONObject(normalizedJson)
         val teamName = root.optString("teamName", "Équipe générée par IA").trim()
             .ifBlank { "Équipe générée par IA" }

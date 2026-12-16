@@ -379,10 +379,9 @@ internal fun LegalAndCreditsScreen(
 
         item("terms_of_use") {
             LegalInfoSection(
-                title = "Conditions générales d'utilisation & PokéMeta Pro",
-                body = "• Offre Free : inclut l'éditeur, l'analyse complète, Dynamic Discovery (12h), Live Meta (24h), la communauté et 5 versions d'historique.\n" +
-                    "• Offre PokéMeta Pro : 2,99 €/mois ou 24,99 €/an (~30 % d'économie), facturée via Google Play Billing une fois activée en production. Renouvellement automatique annulable à tout moment depuis Google Play.\n" +
-                    "• Conservation des données : l'expiration ou l'annulation de PokéMeta Pro ne supprime jamais vos équipes, historiques ou notes personnelles.\n" +
+                title = "Conditions générales d'utilisation",
+                body = "• Accès complet : éditeur d'équipes, analyse compétitive, Live Meta, Coach IA, communauté et historique de versions.\n" +
+                    "• Conservation des données : vos équipes, préférences et publications restent associées à votre compte et exportables en JSON à tout moment.\n" +
                     "• Modération communautaire : tout contenu inapproprié peut être signalé et tout auteur peut être bloqué instantanément."
             )
         }

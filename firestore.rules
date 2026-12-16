@@ -336,9 +336,13 @@ service cloud.firestore {
     }
 
     function isValidPrivatePreferences(data, userId) {
-      return data.size() == 6
-        && data.keys().hasAll([
+      return data.keys().hasAll([
           'userId', 'proTheme', 'appearance', 'defaultFormatId',
+          'updatedAtEpochMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'proTheme', 'appearance', 'defaultFormatId',
+          'spriteMode', 'onboardingCompleted', 'onboardingStep',
           'updatedAtEpochMs', 'updatedAt'
         ])
         && data.userId == userId
@@ -346,6 +350,9 @@ service cloud.firestore {
         && isNonEmptyString(data.proTheme, 40)
         && isNonEmptyString(data.appearance, 30)
         && isBoundedString(data.defaultFormatId, 50)
+        && (!('spriteMode' in data) || data.spriteMode in ['HD_2D', 'HOME_3D', 'OFFICIAL_ARTWORK'])
+        && (!('onboardingCompleted' in data) || data.onboardingCompleted is bool)
+        && (!('onboardingStep' in data) || (data.onboardingStep is int && data.onboardingStep >= 0 && data.onboardingStep <= 2))
         && data.updatedAtEpochMs is int && data.updatedAtEpochMs > 0
         && isValidTimestamp(data.updatedAt);
     }

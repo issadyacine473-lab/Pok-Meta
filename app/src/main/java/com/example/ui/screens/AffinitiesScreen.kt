@@ -16,13 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -47,8 +43,7 @@ fun AffinitiesScreen(
     state: AnalyzerUiState,
     onSelectType: (PokemonType?) -> Unit,
     onToggleTera: (String) -> Unit,
-    onToggleMega: (String) -> Unit,
-    onOpenProDestination: ((ProDestination) -> Unit)? = null
+    onToggleMega: (String) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
     val affinity = state.analysis.affinity
@@ -70,59 +65,6 @@ fun AffinitiesScreen(
             return@LazyColumn
         }
         item("coverage_overview") { CoverageOverview(state, onSelectType) }
-        if (onOpenProDestination != null) {
-            item("pro_analysis_shortcuts") {
-                val shortcuts = listOf(
-                    Triple(ProDestination.SMART_OPTIMIZER, "Optimizer", Icons.Outlined.AutoFixHigh),
-                    Triple(ProDestination.ADVANCED_ANALYTICS, "Radar Pro", Icons.Outlined.Radar),
-                    Triple(ProDestination.MATCHUP_LAB, "Matchup Lab", Icons.AutoMirrored.Outlined.CompareArrows),
-                    Triple(ProDestination.META_INTELLIGENCE, "Meta Intel", Icons.Outlined.Insights)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Outils avancés",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.textSecondary
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        shortcuts.forEach { (dest, label, icon) ->
-                            Surface(
-                                modifier = Modifier
-                                    .clip(PillShape)
-                                    .clickable { onOpenProDestination(dest) }
-                                    .testTag("analysis_shortcut_${dest.name.lowercase()}"),
-                                shape = PillShape,
-                                color = colors.surfaceCard,
-                                border = BorderStroke(1.dp, colors.hairline)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = colors.textPrimary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = colors.textPrimary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
         // 1. Live Tera / Mega Simulator Strip
         val hasSimulatable = members.any {
             state.activeRegulation.allowTera || (state.activeRegulation.allowMega && it.activeMegaForm != null)

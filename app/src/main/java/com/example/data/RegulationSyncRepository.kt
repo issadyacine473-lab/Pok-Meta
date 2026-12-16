@@ -35,9 +35,9 @@ class RegulationSyncRepository(private val context: Context) {
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    // Bumped to v2 to automatically clear any stale v1 cache that had isOfficialRosterVerified = false
+    // Bumped to v3 to enforce the verified Pokémon Champions M-D allowedSpecies roster & bannedItems
     private val cacheFile: File
-        get() = File(context.filesDir, "champions_regulation_manifest_v2.json")
+        get() = File(context.filesDir, "champions_regulation_manifest_v3.json")
 
     suspend fun loadOrSyncChampionsRegulation(forceRemoteCheck: Boolean = false): Pair<RegulationRuleset, RegulationSyncStatus> =
         withContext(Dispatchers.IO) {
@@ -124,22 +124,37 @@ class RegulationSyncRepository(private val context: Context) {
     }
 
     /**
-     * Checks live Pokémon Showdown format definitions to detect any NEWER Champions regulation
-     * strictly greater than M-D (e.g., M-E, M-F), without ever downgrading from M-D or
-     * flipping isOfficialRosterVerified to false.
+     * Checks live Pokémon Showdown format definitions and the official Champions roster
+     * (`data/mods/champions/formats-data.ts`) to keep the playable species whitelist and
+     * regulation version up to date without ever downgrading from M-D.
      */
     private fun fetchLatestChampionsRegulationInfo(): RegulationRuleset? {
         return try {
-            val req = Request.Builder()
-                .url("https://raw.githubusercontent.com/smogon/pokemon-showdown/master/config/formats.ts")
-                .build()
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val body = resp.body?.string() ?: return null
-                resolveDetectedRegulation(body)
+            val formatsBody = fetchText("https://raw.githubusercontent.com/smogon/pokemon-showdown/master/config/formats.ts")
+                ?: return null
+            var resolved = resolveDetectedRegulation(formatsBody)
+            val rosterBody = fetchText("https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/formats-data.ts")
+            if (rosterBody != null) {
+                val parsedRoster = parseChampionsAllowedSpecies(rosterBody)
+                if (parsedRoster.size >= 150) {
+                    resolved = resolved.copy(allowedSpecies = parsedRoster)
+                }
             }
+            resolved
         } catch (e: Exception) {
             Log.w(REG_SYNC_TAG, "Live Champions regulation check unavailable: ${e.message}")
+            null
+        }
+    }
+
+    private fun fetchText(url: String): String? {
+        return try {
+            val req = Request.Builder().url(url).build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                resp.body?.string()
+            }
+        } catch (_: Exception) {
             null
         }
     }
@@ -176,6 +191,93 @@ class RegulationSyncRepository(private val context: Context) {
                     sourceFr = "Pokémon Champions $newest (vérifié)",
                     isOfficialRosterVerified = true
                 )
+            }
+        }
+
+        /**
+         * Parses Pokémon Showdown's `data/mods/champions/formats-data.ts` and returns normalized
+         * PokéAPI slugs for all species playable in Pokémon Champions (excluding Past/Illegal/Unobtainable).
+         */
+        internal fun parseChampionsAllowedSpecies(formatsDataTsBody: String): Set<String> {
+            val result = mutableSetOf<String>()
+            val entryRegex = Regex("""^\s*([a-z0-9]+)\s*:\s*\{([^}]*)\}""", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE))
+            val nonstandardBlocked = Regex("""isNonstandard\s*:\s*["'](Past|Future|Unobtainable|CAP|LGPE|Custom)["']""", RegexOption.IGNORE_CASE)
+            val illegalTier = Regex("""tier\s*:\s*["'](Illegal|LC|NFE)["']""", RegexOption.IGNORE_CASE)
+
+            for (match in entryRegex.findAll(formatsDataTsBody)) {
+                val rawId = match.groupValues[1].lowercase(Locale.US)
+                val body = match.groupValues[2]
+                if (nonstandardBlocked.containsMatchIn(body)) continue
+                if (illegalTier.containsMatchIn(body) && rawId != "pikachu") continue
+                val slug = showdownIdToPokeApiSlug(rawId)
+                result.add(slug)
+                // Keep compatibility aliases for gender/form variants used across PokéAPI & embedded DB
+                if (slug == "indeedee-f") result.add("indeedee-female")
+                if (slug == "indeedee-female") result.add("indeedee-f")
+                if (slug == "indeedee-m") result.add("indeedee-male")
+                if (slug == "tatsugiri") {
+                    result.addAll(listOf("tatsugiri-curly", "tatsugiri-droopy", "tatsugiri-stretchy"))
+                }
+            }
+            return result
+        }
+
+        private val SPECIAL_SHOWDOWN_SLUGS = mapOf(
+            "porygonz" to "porygon-z",
+            "kommoo" to "kommo-o",
+            "hooh" to "ho-oh",
+            "mrmime" to "mr-mime",
+            "mrrime" to "mr-rime",
+            "indeedee" to "indeedee-male",
+            "indeedeef" to "indeedee-f",
+            "meowstic" to "meowstic-male",
+            "meowsticf" to "meowstic-female",
+            "basculegion" to "basculegion-male",
+            "basculegionf" to "basculegion-female",
+            "aegislash" to "aegislash-shield",
+            "greninjabond" to "greninja-battle-bond",
+            "toxtricity" to "toxtricity-amped",
+            "toxtricitylowkey" to "toxtricity-low-key",
+            "lycanroc" to "lycanroc-midday",
+            "lycanrocmidnight" to "lycanroc-midnight",
+            "lycanrocdusk" to "lycanroc-dusk",
+            "taurospaldeacombat" to "tauros-paldea-combat-breed",
+            "taurospaldeablaze" to "tauros-paldea-blaze-breed",
+            "taurospaldeaaqua" to "tauros-paldea-aqua-breed",
+            "rotomheat" to "rotom-heat",
+            "rotomwash" to "rotom-wash",
+            "rotomfrost" to "rotom-frost",
+            "rotomfan" to "rotom-fan",
+            "rotommow" to "rotom-mow",
+            "ursalunabloodmoon" to "ursaluna-bloodmoon",
+            "weezinggalar" to "weezing-galar",
+            "ninetalesalola" to "ninetales-alola",
+            "raichualola" to "raichu-alola",
+            "arcaninehisui" to "arcanine-hisui",
+            "zoroarkhisui" to "zoroark-hisui",
+            "typhlosionhisui" to "typhlosion-hisui",
+            "samurotthisui" to "samurott-hisui",
+            "decidueyehisui" to "decidueye-hisui",
+            "lilliganthisui" to "lilligant-hisui",
+            "goodrahisui" to "goodra-hisui",
+            "avalugghisui" to "avalugg-hisui",
+            "qwilfishhisui" to "qwilfish-hisui",
+            "slowbrogalar" to "slowbro-galar",
+            "slowkinggalar" to "slowking-galar"
+        )
+
+        internal fun showdownIdToPokeApiSlug(rawId: String): String {
+            SPECIAL_SHOWDOWN_SLUGS[rawId]?.let { return it }
+            return when {
+                rawId.endsWith("megax") -> "${rawId.removeSuffix("megax")}-mega-x"
+                rawId.endsWith("megay") -> "${rawId.removeSuffix("megay")}-mega-y"
+                rawId.endsWith("megaz") -> "${rawId.removeSuffix("megaz")}-mega-z"
+                rawId.endsWith("mega") && rawId != "yanmega" && rawId != "meganium" -> "${rawId.removeSuffix("mega")}-mega"
+                rawId.endsWith("alola") -> "${rawId.removeSuffix("alola")}-alola"
+                rawId.endsWith("galar") -> "${rawId.removeSuffix("galar")}-galar"
+                rawId.endsWith("hisui") -> "${rawId.removeSuffix("hisui")}-hisui"
+                rawId.endsWith("paldea") -> "${rawId.removeSuffix("paldea")}-paldea"
+                else -> rawId
             }
         }
 

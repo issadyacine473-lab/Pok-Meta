@@ -3,8 +3,11 @@ package com.example
 import com.example.ai.AiTeamValidator
 import com.example.ai.GeneratedMemberBlueprint
 import com.example.ai.GeneratedTeamBlueprint
+import com.example.data.DynamicDiscoveryEngine
+import com.example.data.MetaDataset
 import com.example.data.MoveCatalog
 import com.example.data.PokemonDatabase
+import com.example.data.RegulationSyncRepository
 import com.example.data.RegulationsCatalog
 import com.example.data.TeamStorageRepository
 import com.example.engine.*
@@ -614,5 +617,95 @@ class PokeMetaEngineAndPersistenceTest {
         assertEquals(252, firstMember.evs.spd)
         assertEquals(4, firstMember.evs.atk)
         assertTrue("Converted EVs must never exceed 510", firstMember.evs.total <= 510)
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. Pokémon Champions Reg M-D official roster enforcement & Gliscor Toxic Orb
+    // -------------------------------------------------------------------------
+    @Test
+    fun `Champions Reg M-D rejects non-Champions species and Eviolite, Gliscor uses Toxic Orb, and Discovery teams are legal`() {
+        val regMd = RegulationsCatalog.CHAMPIONS_REG_MD
+        val regMdSolo = RegulationsCatalog.CHAMPIONS_REG_MD_SOLO
+
+        val nonChampionsSlugs = listOf(
+            "weezing-galar", "amoonguss", "ursaluna", "ursaluna-bloodmoon",
+            "gastrodon", "porygon2", "murkrow", "clefairy",
+            "clodsire", "lapras", "dachsbun"
+        )
+        for (slug in nonChampionsSlugs) {
+            val sp = requireNotNull(PokemonDatabase.findBySlug(slug)) { "Missing embedded species $slug" }
+            val evalDuo = RegulationEngine.evaluateSpecies(sp, regMd)
+            val evalSolo = RegulationEngine.evaluateSpecies(sp, regMdSolo)
+            assertFalse("$slug must NOT be playable in Champions M-D Duo", evalDuo.isPlayable)
+            assertEquals(LegalityStatus.OUT_OF_FORMAT, evalDuo.status)
+            assertFalse("$slug must NOT be playable in Champions M-D Solo", evalSolo.isPlayable)
+        }
+
+        // Legal Champions M-D staples remain playable
+        for (slug in listOf("salamence", "salamence-mega", "heatran", "latias", "latios", "incineroar", "rillaboom", "primarina", "gliscor", "rotom-wash", "garganacl", "mawile", "dondozo", "tatsugiri")) {
+            val sp = requireNotNull(PokemonDatabase.findBySlug(slug))
+            assertTrue("$slug must be playable in Champions M-D", RegulationEngine.isSpeciesPlayable(sp, regMd))
+        }
+
+        // Eviolite is banned in Pokémon Champions
+        val evioliteTest = TeamMember(
+            uid = "evio1",
+            species = requireNotNull(PokemonDatabase.findBySlug("incineroar")),
+            item = "Eviolite",
+            ability = "Intimidate",
+            moves = listOf("Fake Out", "Flare Blitz", "Knock Off", "Parting Shot")
+        )
+        val evioliteReport = RegulationEngine.validateTeam(listOf(evioliteTest), regMd)
+        assertFalse("Eviolite must make team non-compliant in Champions M-D", evioliteReport.isCompliant)
+
+        // Gliscor (Poison Heal) must hold Toxic Orb, NEVER Flame Orb
+        val gliscorMeta = requireNotNull(MetaDataset.ALL_META_ENTRIES.firstOrNull { it.slug == "gliscor" })
+        assertEquals("Poison Heal", gliscorMeta.ability)
+        assertEquals("Toxic Orb", gliscorMeta.item)
+
+        // Meta threats for Champions M-D must exclude all non-Champions species
+        val championsThreats = MetaDataset.legalThreatsFor(regMd).map { it.slug }.toSet()
+        for (slug in nonChampionsSlugs) {
+            assertFalse("$slug must not appear in Champions M-D threats", slug in championsThreats)
+        }
+
+        // Every Discovery team surfaced for Champions M-D must be 100% CONFORME
+        val (discoveryItems, _) = DynamicDiscoveryEngine.selectDiscoveryItems(regMd, maxItems = 10)
+        assertTrue("Expected at least 5 legal Champions M-D discovery teams", discoveryItems.size >= 5)
+        for (item in discoveryItems) {
+            val report = RegulationEngine.validateTeam(item.team.members, regMd)
+            assertEquals(
+                "Discovery team '${item.team.name}' must be CONFORME (issues: ${report.issues.map { it.messageFr }})",
+                ValidationStatus.CONFORME,
+                report.status
+            )
+            for (m in item.team.members) {
+                assertFalse(
+                    "Discovery team '${item.team.name}' must not contain ${m.species.slug}",
+                    m.species.slug in nonChampionsSlugs
+                )
+            }
+        }
+
+        // Showdown Champions formats-data.ts parser excludes Past/Illegal entries and maps slugs accurately
+        val sampleFormatsData = """
+            export const FormatsData = {
+                incineroar: { tier: "Champions OU" },
+                weezinggalar: { isNonstandard: "Past", tier: "Illegal" },
+                amoonguss: { isNonstandard: "Past" },
+                rotomwash: { tier: "Champions OU" },
+                salamencemega: { tier: "Champions OU" },
+                porygon2: { isNonstandard: "Past", tier: "NFE" },
+                porygonz: { tier: "Champions OU" },
+            };
+        """.trimIndent()
+        val parsed = RegulationSyncRepository.parseChampionsAllowedSpecies(sampleFormatsData)
+        assertTrue("incineroar" in parsed)
+        assertTrue("rotom-wash" in parsed)
+        assertTrue("salamence-mega" in parsed)
+        assertTrue("porygon-z" in parsed)
+        assertFalse("weezing-galar" in parsed)
+        assertFalse("amoonguss" in parsed)
+        assertFalse("porygon2" in parsed)
     }
 }

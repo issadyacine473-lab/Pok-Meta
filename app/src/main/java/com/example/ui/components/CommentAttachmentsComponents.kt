@@ -49,6 +49,9 @@ import com.example.model.SpriteMode
 import com.example.model.TeamComment
 import com.example.model.TeamPost
 import com.example.ui.theme.*
+import com.example.utils.ExternalGifResolver
+import com.example.utils.GifResolveResult
+import kotlinx.coroutines.launch
 
 /**
  * Inline animated GIF card rendered inside a community comment.
@@ -61,7 +64,11 @@ fun CommentGifAttachmentCard(
 ) {
     val colors = PokeMetaTheme.colors
     val context = LocalContext.current
-    val safeUrl = remember(gifUrl) { TrainerAvatarCatalog.validateCustomHttpsGifUrl(gifUrl) ?: return@remember "" }
+    val safeUrl = remember(gifUrl) {
+        ExternalGifResolver.normalizeDirectCandidate(gifUrl)
+            ?: TrainerAvatarCatalog.validateCustomHttpsGifUrl(gifUrl)
+            ?: return@remember ""
+    }
     if (safeUrl.isBlank()) return
     val isShowdownSprite = remember(safeUrl) { safeUrl.contains("play.pokemonshowdown.com/sprites/ani/") }
 
@@ -315,8 +322,10 @@ fun CommentGifPickerDialog(
     onSelectGif: (String) -> Unit
 ) {
     val colors = PokeMetaTheme.colors
+    val coroutineScope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
     var customGifUrl by remember { mutableStateOf("") }
+    var isResolvingUrl by remember { mutableStateOf(false) }
     var urlError by remember { mutableStateOf<String?>(null) }
 
     val filteredGifs = remember(searchQuery) {
@@ -354,19 +363,20 @@ fun CommentGifPickerDialog(
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
                         color = colors.textPrimary
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceMuted)
-                            .bounceClick(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = "Fermer", tint = colors.textPrimary, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = onDismiss) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(colors.surfaceMuted),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Fermer", tint = colors.textPrimary, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
 
-                // Custom HTTPS GIF URL bar
+                // Custom external GIF URL bar (supports direct .gif, Tenor, Giphy, Imgur, etc.)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = BentoSubCardShape,
@@ -383,7 +393,7 @@ fun CommentGifPickerDialog(
                         ) {
                             Icon(Icons.Default.Link, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(16.dp))
                             Text(
-                                text = "Coller un lien GIF (HTTPS)",
+                                text = "Coller un lien GIF (Tenor, Giphy, Imgur ou .gif)",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.textPrimary
                             )
@@ -399,8 +409,9 @@ fun CommentGifPickerDialog(
                                     customGifUrl = it
                                     urlError = null
                                 },
+                                enabled = !isResolvingUrl,
                                 placeholder = {
-                                    Text("https://…/reaction.gif", color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("https://tenor.com/view/… ou .gif", color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 },
                                 singleLine = true,
                                 shape = BentoSubCardShape,
@@ -410,14 +421,24 @@ fun CommentGifPickerDialog(
                             )
                             Button(
                                 onClick = {
-                                    val valid = TrainerAvatarCatalog.validateCustomHttpsGifUrl(customGifUrl)
-                                    if (valid != null) {
-                                        onSelectGif(valid)
-                                        onDismiss()
-                                    } else {
-                                        urlError = "URL HTTPS invalide (sans espaces)."
+                                    if (isResolvingUrl) return@Button
+                                    isResolvingUrl = true
+                                    urlError = null
+                                    coroutineScope.launch {
+                                        when (val result = ExternalGifResolver.resolve(customGifUrl)) {
+                                            is GifResolveResult.Success -> {
+                                                isResolvingUrl = false
+                                                onSelectGif(result.directUrl)
+                                                onDismiss()
+                                            }
+                                            is GifResolveResult.Error -> {
+                                                isResolvingUrl = false
+                                                urlError = result.messageFr
+                                            }
+                                        }
                                     }
                                 },
+                                enabled = !isResolvingUrl && customGifUrl.isNotBlank(),
                                 shape = UberButtonShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = colors.buttonPrimaryBg,
@@ -428,7 +449,15 @@ fun CommentGifPickerDialog(
                                     .heightIn(min = 48.dp)
                                     .testTag("btn_apply_comment_custom_gif")
                             ) {
-                                Text("Joindre", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                if (isResolvingUrl) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = colors.buttonPrimaryFg
+                                    )
+                                } else {
+                                    Text("Joindre", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
                         }
                         if (urlError != null) {

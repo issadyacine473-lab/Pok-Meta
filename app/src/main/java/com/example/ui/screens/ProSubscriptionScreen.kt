@@ -83,8 +83,7 @@ internal fun ProSubscriptionScreen(
     state: AnalyzerUiState,
     onSelectPlan: (BillingPlan) -> Unit,
     onSubscribe: (BillingPlan) -> Unit,
-    onRestore: () -> Unit,
-    onOpenDevToggleInfo: () -> Unit
+    onRestore: () -> Unit
 ) {
     val c = PokeMetaTheme.colors
     val entitlement = state.entitlement
@@ -184,6 +183,21 @@ internal fun ProSubscriptionScreen(
                         val slashIndex = fullPrice.indexOf('/')
                         val amountText = if (slashIndex > 0) fullPrice.substring(0, slashIndex).trim() else fullPrice
                         val periodText = if (slashIndex > 0) fullPrice.substring(slashIndex).trim() else ""
+                        val cardBrush = if (plan == BillingPlan.YEARLY) {
+                            Brush.linearGradient(
+                                listOf(
+                                    c.electricGreenSoft,
+                                    c.electricGreen.copy(alpha = if (c.isDark) 0.24f else 0.16f)
+                                )
+                            )
+                        } else {
+                            Brush.linearGradient(
+                                listOf(
+                                    c.mauveSoft,
+                                    c.mauve.copy(alpha = if (c.isDark) 0.24f else 0.15f)
+                                )
+                            )
+                        }
 
                         Surface(
                             modifier = Modifier
@@ -202,6 +216,7 @@ internal fun ProSubscriptionScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .background(cardBrush)
                                     .padding(16.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -227,7 +242,7 @@ internal fun ProSubscriptionScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .size(18.dp)
-                                                    .border(1.5.dp, c.hairline, CircleShape)
+                                                    .border(1.5.dp, c.textSecondary.copy(alpha = 0.45f), CircleShape)
                                             )
                                         }
                                     }
@@ -270,9 +285,9 @@ internal fun ProSubscriptionScreen(
                                         Text(
                                             text = "-30 %",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                            color = c.electricGreenOnSoft,
+                                            color = c.surfaceCard,
                                             modifier = Modifier
-                                                .background(c.electricGreenSoft, PillShape)
+                                                .background(c.textPrimary, PillShape)
                                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                                         )
                                         Text(
@@ -504,7 +519,7 @@ internal fun ProSubscriptionScreen(
             }
         }
 
-        // 5. Subscription terms & discreet developer preview link
+        // 5. Production Google Play subscription terms
         item("terms") {
             Column(
                 modifier = Modifier
@@ -514,27 +529,11 @@ internal fun ProSubscriptionScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Abonnement renouvelé automatiquement via Google Play, résiliable à tout moment. Les paiements réels sont désactivés pendant la prévisualisation et vos données restent conservées même après expiration.",
+                    text = "Abonnement renouvelé automatiquement via Google Play, résiliable à tout moment depuis les paramètres de votre compte Google Play. Vos équipes et données restent conservées même après expiration.",
                     style = MaterialTheme.typography.labelSmall,
                     color = c.textMuted,
                     textAlign = TextAlign.Center
                 )
-                if (!entitlement.billingLiveEnabled) {
-                    Text(
-                        text = if (entitlement.devProOverride) {
-                            "Aperçu Développeur Pro actif · Aucun paiement facturé"
-                        } else {
-                            "Tester PokéMeta Pro gratuitement via le Mode Développeur (Préférences)"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = c.textSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .clip(PillShape)
-                            .clickable(onClick = onOpenDevToggleInfo)
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
             }
         }
     }

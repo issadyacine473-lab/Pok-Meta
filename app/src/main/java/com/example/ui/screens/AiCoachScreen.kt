@@ -63,13 +63,8 @@ fun AiCoachScreen(
                     Icon(Icons.Default.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(28.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Coach IA", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-                        val isProCoach = state.entitlement.hasAccess(com.example.pro.ProModule.AI_COACH_PRO)
                         Text(
-                            text = if (isProCoach) {
-                                "Pro · Live Meta & Radar · ${state.aiQuotaStatus.usedToday}/${state.aiQuotaStatus.dailyLimit} aujourd'hui"
-                            } else {
-                                "Quota quotidien : ${state.aiQuotaStatus.usedToday}/${state.aiQuotaStatus.dailyLimit}"
-                            },
+                            text = "Analyse stratégique · ${state.activeRegulation.shortName}",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.85f)
                         )

@@ -28,6 +28,7 @@ data class RegulationRuleset(
     val effectivePeriodFr: String = "",
     val sourceFr: String = "Règles embarquées",
     val isOfficialRosterVerified: Boolean = true,
+    val allowedSpecies: Set<String> = emptySet(), // Non-empty = curated official roster whitelist (e.g. Pokémon Champions)
     val allowedSubLegendaries: Set<String> = emptySet(), // Non-empty = curated whitelist of sub-legendaries
     val bannedSpecies: Set<String> = emptySet(),
     val bannedItems: Set<String> = emptySet(),
@@ -60,6 +61,9 @@ data class RegulationRuleset(
         obj.put("effectivePeriodFr", effectivePeriodFr)
         obj.put("sourceFr", sourceFr)
         obj.put("isOfficialRosterVerified", isOfficialRosterVerified)
+        if (allowedSpecies.isNotEmpty()) {
+            obj.put("allowedSpecies", JSONArray(allowedSpecies.toList()))
+        }
         obj.put("allowedSubLegendaries", JSONArray(allowedSubLegendaries.toList()))
         obj.put("bannedSpecies", JSONArray(bannedSpecies.toList()))
         obj.put("bannedItems", JSONArray(bannedItems.toList()))
@@ -76,6 +80,7 @@ data class RegulationRuleset(
                     return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }.toSet()
                 }
                 val parsedId = if (forceCustomId) "custom" else obj.optString("id", fallback.id)
+                val parsedAllowedSpecies = readSet("allowedSpecies")
                 RegulationRuleset(
                     id = parsedId,
                     nameFr = obj.optString("nameFr", fallback.nameFr),
@@ -101,9 +106,10 @@ data class RegulationRuleset(
                     effectivePeriodFr = obj.optString("effectivePeriodFr", fallback.effectivePeriodFr),
                     sourceFr = obj.optString("sourceFr", fallback.sourceFr),
                     isOfficialRosterVerified = obj.optBoolean("isOfficialRosterVerified", fallback.isOfficialRosterVerified),
+                    allowedSpecies = parsedAllowedSpecies.ifEmpty { if (forceCustomId) emptySet() else fallback.allowedSpecies },
                     allowedSubLegendaries = readSet("allowedSubLegendaries").ifEmpty { fallback.allowedSubLegendaries },
                     bannedSpecies = readSet("bannedSpecies"),
-                    bannedItems = readSet("bannedItems"),
+                    bannedItems = readSet("bannedItems").ifEmpty { if (forceCustomId) emptySet() else fallback.bannedItems },
                     bannedMoves = readSet("bannedMoves"),
                     isCustom = forceCustomId
                 )
@@ -122,16 +128,145 @@ object RegulationsCatalog {
     const val DEFAULT_REGULATION_ID = "champions_reg_md"
 
     val CHAMPIONS_MD_SUB_LEGENDARIES: Set<String> = setOf(
-        "heatran", "latias", "latios", "latias-mega", "latios-mega",
+        "heatran", "heatran-mega", "latias", "latios", "latias-mega", "latios-mega",
         "regirock", "regice", "registeel", "regigigas", "regieleki", "regidrago",
         "cobalion", "terrakion", "virizion"
     )
+
+    /**
+     * Verified Pokémon Champions Regulation M-D playable species roster (cumulative M-A + M-B + M-C + M-D).
+     * Excludes species absent from Pokémon Champions (e.g. Galarian Weezing, Amoonguss, Ursaluna/Bloodmoon,
+     * Gastrodon, Clodsire, Lapras, Dachsbun, and NFE Pokémon such as Porygon2/Murkrow/Clefairy).
+     * Dynamically refreshed from Pokémon Showdown's official `data/mods/champions/formats-data.ts` when online.
+     */
+    val CHAMPIONS_MD_ALLOWED_SPECIES: Set<String> = CHAMPIONS_MD_SUB_LEGENDARIES + setOf(
+        // Kanto
+        "venusaur", "venusaur-mega",
+        "charizard", "charizard-mega-x", "charizard-mega-y",
+        "blastoise", "blastoise-mega",
+        "beedrill", "beedrill-mega",
+        "pidgeot", "pidgeot-mega",
+        "arbok", "pikachu", "raichu", "raichu-alola",
+        "clefable",
+        "ninetales", "ninetales-alola",
+        "vileplume",
+        "arcanine", "arcanine-hisui",
+        "alakazam", "alakazam-mega",
+        "machamp", "victreebel",
+        "slowbro", "slowbro-mega", "slowbro-galar",
+        "gengar", "gengar-mega",
+        "kangaskhan", "kangaskhan-mega",
+        "starmie",
+        "pinsir", "pinsir-mega",
+        "tauros", "tauros-paldea-combat-breed", "tauros-paldea-blaze-breed", "tauros-paldea-aqua-breed",
+        "gyarados", "gyarados-mega",
+        "ditto", "vaporeon", "jolteon", "flareon",
+        "aerodactyl", "aerodactyl-mega",
+        "snorlax",
+        "dragonite", "dragonite-mega",
+        // Johto
+        "meganium", "typhlosion", "typhlosion-hisui", "feraligatr",
+        "ariados",
+        "ampharos", "ampharos-mega",
+        "azumarill", "politoed", "espeon", "umbreon",
+        "slowking", "slowking-galar",
+        "forretress",
+        "steelix", "steelix-mega",
+        "qwilfish", "qwilfish-hisui",
+        "scizor", "scizor-mega",
+        "heracross", "heracross-mega",
+        "skarmory",
+        "houndoom", "houndoom-mega",
+        "kingdra", "smeargle", "blissey",
+        "tyranitar", "tyranitar-mega",
+        // Hoenn
+        "sceptile", "sceptile-mega",
+        "blaziken", "blaziken-mega",
+        "swampert", "swampert-mega",
+        "pelipper",
+        "gardevoir", "gardevoir-mega",
+        "sableye", "sableye-mega",
+        "mawile", "mawile-mega",
+        "aggron", "aggron-mega",
+        "medicham", "medicham-mega",
+        "manectric", "manectric-mega",
+        "sharpedo", "sharpedo-mega",
+        "camerupt", "camerupt-mega",
+        "torkoal", "grumpig", "flygon",
+        "altaria", "altaria-mega",
+        "zangoose", "seviper", "milotic", "kecleon",
+        "banette", "banette-mega",
+        "absol", "absol-mega",
+        "glalie", "glalie-mega",
+        "salamence", "salamence-mega",
+        "metagross", "metagross-mega",
+        // Sinnoh
+        "torterra", "infernape", "empoleon",
+        "staraptor", "roserade",
+        "lopunny", "lopunny-mega",
+        "garchomp", "garchomp-mega",
+        "lucario", "lucario-mega",
+        "hippowdon",
+        "abomasnow", "abomasnow-mega",
+        "weavile", "magnezone", "rhyperior", "electivire", "magmortar",
+        "togekiss", "leafeon", "glaceon", "gliscor", "mamoswine",
+        "porygon-z",
+        "gallade", "gallade-mega",
+        "froslass",
+        "rotom", "rotom-heat", "rotom-wash", "rotom-frost", "rotom-fan", "rotom-mow",
+        // Unova
+        "serperior", "emboar", "samurott", "samurott-hisui",
+        "musharna", "excadrill",
+        "audino", "audino-mega",
+        "conkeldurr", "scolipede",
+        "whimsicott", "lilligant", "lilligant-hisui",
+        "krookodile", "scrafty", "cofagrigus",
+        "zoroark", "zoroark-hisui",
+        "gothitelle", "reuniclus", "eelektross", "chandelure",
+        "haxorus", "cryogonal", "mienshao", "hydreigon", "volcarona",
+        // Kalos
+        "chesnaught", "delphox", "greninja", "greninja-battle-bond",
+        "talonflame", "vivillon", "pyroar", "florges",
+        "meowstic-male", "meowstic-female", "aegislash-shield",
+        "malamar", "barbaracle", "dragalge", "clawitzer", "heliolisk",
+        "hawlucha", "sylveon", "goodra", "goodra-hisui",
+        "klefki", "trevenant", "avalugg", "avalugg-hisui", "noivern",
+        // Alola
+        "decidueye", "decidueye-hisui", "incineroar", "primarina",
+        "vikavolt", "ribombee",
+        "lycanroc-midday", "lycanroc-midnight", "lycanroc-dusk",
+        "toxapex", "mudsdale", "araquanid", "salazzle", "tsareena",
+        "comfey", "oranguru", "golisopod", "golisopod-mega",
+        "mimikyu", "drampa", "kommo-o",
+        // Galar & Hisui
+        "rillaboom", "cinderace", "inteleon",
+        "corviknight", "drednaw", "coalossal",
+        "toxtricity-amped", "toxtricity-low-key",
+        "hatterene", "grimmsnarl", "alcremie", "falinks", "frosmoth",
+        "indeedee-male", "indeedee-female", "indeedee-f", "indeedee-m",
+        "duraludon", "dragapult",
+        "wyrdeer", "kleavor", "basculegion-male", "basculegion-female",
+        "sneasler", "overqwil",
+        // Paldea
+        "meowscarada", "skeledirge", "quaquaval",
+        "maushold", "garganacl", "armarouge", "ceruledge",
+        "bellibolt", "kilowattrel", "grafaiai", "scovillain",
+        "espathra", "tinkaton", "palafin", "orthworm",
+        "glimmora", "glimmora-mega", "houndstone", "flamigo", "cetitan",
+        "dondozo",
+        "tatsugiri", "tatsugiri-curly", "tatsugiri-droopy", "tatsugiri-stretchy", "tatsugiri-mega",
+        "annihilape", "farigiraf", "kingambit",
+        "baxcalibur", "baxcalibur-mega",
+        "gholdengo", "sinistcha", "archaludon", "hydrapple"
+    )
+
+    val CHAMPIONS_MD_BANNED_ITEMS: Set<String> = setOf("eviolite")
 
     val CHAMPIONS_REG_MD = RegulationRuleset(
         id = "champions_reg_md",
         nameFr = "Pokémon Champions — Règlement M-D (Duo)",
         shortName = "Champions M-D",
-        descriptionFr = "Règlement actuel Pokémon Champions (2 déc. 2026 – 3 mars 2027) : Duo Nv. 50, Stat Points (66 SP max / 32 par stat), Méga-Évolution ON, Téra OFF, sans Restreints ni Paradoxes, Sous-Légendaires sélectionnés (Heatran, Latias/Latios, Regis, Lames de la Justice).",
+        descriptionFr = "Règlement actuel Pokémon Champions (2 déc. 2026 – 3 mars 2027) : Duo Nv. 50, Stat Points (66 SP max / 32 par stat), Méga-Évolution ON, Téra OFF, sans Restreints ni Paradoxes, roster officiel M-D (évolutions finales + Heatran, Latias/Latios, Regis, Lames de la Justice).",
         formatFamily = "Pokémon Champions",
         isDoubles = true,
         defaultLevel = 50,
@@ -152,15 +287,17 @@ object RegulationsCatalog {
         effectivePeriodFr = "2 déc. 2026 – 3 mars 2027",
         sourceFr = "Pokémon Champions Officiel — Règlement M-D",
         isOfficialRosterVerified = true,
+        allowedSpecies = CHAMPIONS_MD_ALLOWED_SPECIES,
         allowedSubLegendaries = CHAMPIONS_MD_SUB_LEGENDARIES,
-        bannedSpecies = setOf("rayquaza-mega", "mewtwo-mega-x", "mewtwo-mega-y")
+        bannedSpecies = setOf("rayquaza-mega", "mewtwo-mega-x", "mewtwo-mega-y"),
+        bannedItems = CHAMPIONS_MD_BANNED_ITEMS
     )
 
     val CHAMPIONS_REG_MD_SOLO = RegulationRuleset(
         id = "champions_reg_md_solo",
         nameFr = "Pokémon Champions — Règlement M-D (Solo 3v3)",
         shortName = "Champions M-D Solo",
-        descriptionFr = "Règlement Solo 3v3 Pokémon Champions M-D : Nv. 50, Stat Points (66 SP / 32 par stat), Méga-Évolution ON, Téra OFF, pool M-D.",
+        descriptionFr = "Règlement Solo 3v3 Pokémon Champions M-D : Nv. 50, Stat Points (66 SP / 32 par stat), Méga-Évolution ON, Téra OFF, roster officiel M-D.",
         formatFamily = "Pokémon Champions",
         isDoubles = false,
         defaultLevel = 50,
@@ -181,8 +318,10 @@ object RegulationsCatalog {
         effectivePeriodFr = "2 déc. 2026 – 3 mars 2027",
         sourceFr = "Pokémon Champions Officiel — Règlement M-D Solo",
         isOfficialRosterVerified = true,
+        allowedSpecies = CHAMPIONS_MD_ALLOWED_SPECIES,
         allowedSubLegendaries = CHAMPIONS_MD_SUB_LEGENDARIES,
-        bannedSpecies = setOf("rayquaza-mega", "mewtwo-mega-x", "mewtwo-mega-y")
+        bannedSpecies = setOf("rayquaza-mega", "mewtwo-mega-x", "mewtwo-mega-y"),
+        bannedItems = CHAMPIONS_MD_BANNED_ITEMS
     )
 
     val VGC_REG_I = RegulationRuleset(
@@ -432,6 +571,6 @@ object RegulationsCatalog {
         "salamencite", "kangaskhanite", "charizardite-y", "charizardite-x", "gengarite",
         "metagrossite", "mawilite", "lucarionite", "scizorite", "swampertite", "blazikenite",
         "lopunnite", "tyranitarite", "gardevoirite", "venusaurite", "blastoisinite", "garchompite",
-        "latiasite", "latiosite", "mewtwonite-x", "mewtwonite-y"
+        "latiasite", "latiosite", "heatranite", "tatsugirinite", "baxcalibrite", "mewtwonite-x", "mewtwonite-y"
     )
 }

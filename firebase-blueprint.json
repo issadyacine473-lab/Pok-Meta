@@ -305,13 +305,16 @@
     },
     "PrivatePreferences": {
       "title": "PrivatePreferences",
-      "description": "Synced user preferences (theme, appearance, default format).",
+      "description": "Synced per-account user preferences (theme, appearance, Pokémon sprite style, default format, and first-login personalization state).",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "proTheme": { "type": "string" },
         "appearance": { "type": "string" },
         "defaultFormatId": { "type": "string" },
+        "spriteMode": { "type": "string", "enum": ["HD_2D", "HOME_3D", "OFFICIAL_ARTWORK"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "onboardingStep": { "type": "integer" },
         "updatedAtEpochMs": { "type": "integer" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

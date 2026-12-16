@@ -178,11 +178,14 @@ object SpriteResolver {
     fun normalizeItemSlug(raw: String): String {
         if (raw.isEmpty()) return ""
         ITEM_SLUG_CACHE[raw]?.let { return it }
-        val lowered = raw.trim().lowercase()
+        val canonicalEn = com.example.data.PokemonDatabase.normalizeItemToEn(raw).ifBlank { raw }
+        val lowered = canonicalEn.trim().lowercase()
             .replace("é", "e").replace("è", "e").replace("ê", "e")
-            .replace("à", "a").replace("ô", "o").replace("î", "i").replace("ç", "c")
+            .replace("à", "a").replace("ô", "o").replace("î", "i")
+            .replace("ï", "i").replace("ç", "c").replace("œ", "oe")
         val resolved = FR_TO_EN_ITEMS[lowered] ?: lowered
             .replace("'", "")
+            .replace("’", "")
             .replace(".", "")
             .replace(WHITESPACE_REGEX, "-")
         if (ITEM_SLUG_CACHE.size < 512) ITEM_SLUG_CACHE[raw] = resolved
